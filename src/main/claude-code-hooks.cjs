@@ -238,11 +238,18 @@ function createHub(options = {}) {
     try { wait.res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(text ? { reply: text } : { cancel: true })); } catch {}
     return true;
   }
+  function holdConnection(map, id, res, timeoutMs, onTimeout) {
+    const timer = setTimeout(onTimeout, timeoutMs);
+    timer.unref?.();
+    map.set(id, { res, timer });
+    res.on('close', () => {
+      if (map.get(id)?.res === res) { clearTimeout(timer); map.delete(id); onChange(); }
+    });
+  }
   function holdReply(id, res) {
     if (!id) { res.writeHead(400).end(); return; }
     answer(id, ''); // an older wait for this session is stale
-    replies.set(id, { res, timer: setTimeout(() => { answer(id, ''); onChange(); }, REPLY_WAIT_S * 1000) });
-    res.on('close', () => { if (replies.get(id)?.res === res) { replies.delete(id); onChange(); } });
+    holdConnection(replies, id, res, REPLY_WAIT_S * 1000, () => { answer(id, ''); onChange(); });
     onChange();
   }
   function reply(sessionId, text) {
@@ -415,8 +422,7 @@ function createHub(options = {}) {
         s.question = s.ask ? s.ask.map(q => q.question).join('\n') : s.plan ? t('status.planCreated', { name: who.short }) : s.permission.tool + (s.permission.what ? ':\n' + s.permission.what : '');
         if (agent === 'codex') { setDetail(s, 'status.permissionCodexTerminal'); s.permission = null; s.ask = null; s.plan = null; }
         if (res) {
-          waiting.set(id, { res, timer: setTimeout(() => { release(id); onChange(); }, PERMISSION_WAIT_S * 1000) });
-          res.on('close', () => { if (waiting.get(id)?.res === res) { waiting.delete(id); onChange(); } });
+          holdConnection(waiting, id, res, PERMISSION_WAIT_S * 1000, () => { release(id); onChange(); });
           held = true;
         }
         onFinish(s); break;
@@ -486,7 +492,7 @@ function createHub(options = {}) {
     });
     server.listen(PORT, '127.0.0.1', () => { listening = true; serverError = ''; serverErrorKey = ''; onChange(); });
   }
-  function stop() { for (const id of [...waiting.keys()]) release(id); for (const id of [...replies.keys()]) answer(id, ''); try { server?.close(); } catch {} server = null; listening = false; }
+  function stop() { for (const id of [...waiting.keys()]) release(id); for (const id of [...replies.keys()]) answer(id, ''); try { server?.closeAllConnections?.(); server?.close(); } catch {} server = null; listening = false; }
 
   // One entry for the island: the session that needs you most first.
   let codexCache = false, geminiCache = false, cursorCache = false;

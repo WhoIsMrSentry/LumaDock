@@ -14,6 +14,26 @@ function temp() {
   return { dir, settingsFile: path.join(dir, 'claude', 'settings.json'), cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
+async function waitFor(predicate, timeoutMs = 5000, message = 'condition timed out') {
+  const deadline = Date.now() + timeoutMs;
+  while (true) {
+    const value = predicate();
+    if (value) return value;
+    if (Date.now() >= deadline) throw new Error(message);
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+}
+
+async function startListening(hub) {
+  hub.install();
+  hub.start();
+  await waitFor(() => {
+    const view = hub.view();
+    if (view.error) throw new Error(view.error);
+    return view.connected;
+  }, 5000, 'hook server did not start listening');
+}
+
 test('install keeps existing settings and hooks, uninstall removes only ours', () => {
   const t = temp();
   try {
@@ -63,20 +83,22 @@ test('permission waits for Allow in the island and answers Claude Code; a later 
   setLanguage('en');
   const hub = createHub({ userData: t.dir, settingsFile: t.settingsFile });
   try {
-    hub.install(); hub.start();
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await startListening(hub);
     const token = fs.readFileSync(path.join(t.dir, 'claude-code-hook-token'), 'utf8');
     const post = body => fetch('http://127.0.0.1:' + PORT + '/lumadock-hook?v=2', { method: 'POST', headers: { 'content-type': 'application/json', 'x-lumadock-token': token }, body: JSON.stringify(body) });
     const asking = post({ session_id: 'p', cwd: '/w/site', hook_event_name: 'PermissionRequest', tool_name: 'Bash', tool_input: { command: 'npm i' } });
-    await new Promise(resolve => setTimeout(resolve, 100));
-    const view = hub.view(); assert.equal(view.state, 'question'); assert.equal(view.permission.what, 'npm i');
+    const view = await waitFor(() => {
+      const v = hub.view();
+      return v.state === 'question' && v.permission ? v : null;
+    }, 5000, 'permission view did not become ready');
+    assert.equal(view.state, 'question'); assert.equal(view.permission.what, 'npm i');
     hub.decide('p', 'allow');
     const answer = await (await asking).json();
     assert.deepEqual(answer, { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'allow', updatedInput: { command: 'npm i' } } } });
     assert.throws(() => hub.decide('p', 'allow'), /already answered/);
     // Answered in the terminal instead: the next tool event releases the open request with an empty body.
     const second = post({ session_id: 'p', hook_event_name: 'PermissionRequest', tool_name: 'Edit', tool_input: { file_path: '/w/a.js' } });
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await waitFor(() => hub.view().permission, 5000, 'second permission did not arrive');
     await post({ session_id: 'p', hook_event_name: 'PostToolUse', tool_name: 'Edit' });
     assert.equal(await (await second).text(), ''); assert.equal(hub.view().permission, null);
   } finally { hub.stop(); t.cleanup(); }
@@ -87,14 +109,13 @@ test('multiple-choice questions and plans are answered from the island; tool cou
   setLanguage('en');
   const hub = createHub({ userData: t.dir, settingsFile: t.settingsFile });
   try {
-    hub.install(); hub.start();
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await startListening(hub);
     const token = fs.readFileSync(path.join(t.dir, 'claude-code-hook-token'), 'utf8');
     const post = body => fetch('http://127.0.0.1:' + PORT + '/lumadock-hook', { method: 'POST', headers: { 'content-type': 'application/json', 'x-lumadock-token': token }, body: JSON.stringify(body) });
     const questions = [{ question: 'Which color?', header: 'Color', multiSelect: false, options: [{ label: 'Blue', description: 'calm' }, { label: 'Green', description: '' }] },
       { question: 'Which parts?', header: 'Parts', multiSelect: true, options: [{ label: 'Button', description: '' }, { label: 'Title', description: '' }] }];
     const asking = post({ session_id: 'q', hook_event_name: 'PermissionRequest', tool_name: 'AskUserQuestion', tool_input: { questions } });
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await waitFor(() => hub.view().ask?.length === 2, 5000, 'multiple-choice question did not arrive');
     assert.equal(hub.view().ask.length, 2); assert.equal(hub.view().ask[0].options[0].label, 'Blue');
     assert.throws(() => hub.answerQuestions('q', { 'Which color?': 'Blue' }), /each question/);
     hub.answerQuestions('q', { 'Which color?': 'Blue', 'Which parts?': ['Button', 'Title'] });
@@ -102,7 +123,7 @@ test('multiple-choice questions and plans are answered from the island; tool cou
     assert.deepEqual(sent.hookSpecificOutput.decision, { behavior: 'allow', updatedInput: { questions, answers: { 'Which color?': 'Blue', 'Which parts?': 'Button, Title' } } });
 
     const planning = post({ session_id: 'q', hook_event_name: 'PermissionRequest', tool_name: 'ExitPlanMode', tool_input: { plan: '# Plan\n- step 1' } });
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await waitFor(() => hub.view().plan, 5000, 'plan approval request did not arrive');
     assert.equal(hub.view().plan, '# Plan\n- step 1');
     hub.decidePlan('q', false, 'First run the tests');
     const back = await (await planning).json();
@@ -119,8 +140,7 @@ test('seen: green, red and questions go quiet after you looked; nothing else cha
   const t = temp();
   const hub = createHub({ userData: t.dir, settingsFile: t.settingsFile });
   try {
-    hub.install(); hub.start();
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await startListening(hub);
     hub.apply({ session_id: 'g', hook_event_name: 'Stop', last_assistant_message: 'Done.' });
     hub.apply({ session_id: 'r', hook_event_name: 'StopFailure', error_type: 'overloaded' });
     assert.equal(hub.view().state, 'error');
@@ -137,8 +157,7 @@ test('status line prints usage and forwards it to the ring; your own status line
   setLanguage('en');
   const hub = createHub({ userData: t.dir, settingsFile: t.settingsFile });
   try {
-    hub.install(); hub.start();
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await startListening(hub);
     const settings = JSON.parse(fs.readFileSync(t.settingsFile, 'utf8'));
     assert.match(settings.statusLine.command, /lumadock-statusline\.cjs" [a-f0-9]{48}$/);
     const token = settings.statusLine.command.split(' ').at(-1);
@@ -149,8 +168,10 @@ test('status line prints usage and forwards it to the ring; your own status line
     const isolatedEnv = { ...process.env, APPDATA: t.dir, XDG_CONFIG_HOME: t.dir };
     const out = execFileSync(process.execPath, [path.join(__dirname, '..', 'src', 'main', 'lumadock-statusline.cjs'), token], { input, encoding: 'utf8', env: isolatedEnv });
     assert.equal(out.trim(), 'LumaDock · 5h: 24% · week: 41% · context: 8% used');
-    await new Promise(resolve => setTimeout(resolve, 150));
-    const usage = hub.view().usage;
+    const usage = await waitFor(() => {
+      const u = hub.view().usage;
+      return u.fiveHour && u.sevenDay && u.context != null ? u : null;
+    }, 5000, 'status line usage did not arrive');
     assert.equal(usage.fiveHour.used, 24); assert.equal(usage.sevenDay.used, 41); assert.equal(usage.context, 8);
 
     const own = { type: 'command', command: 'echo my own status line' };
@@ -172,15 +193,14 @@ test('answer typed in the island wakes Claude (exit 2); typing in the terminal c
     return new Promise(resolve => child.on('exit', code => resolve({ code, stderr })));
   };
   try {
-    hub.install(); hub.start();
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await startListening(hub);
     const stop = JSON.parse(fs.readFileSync(t.settingsFile, 'utf8')).hooks.Stop.flatMap(g => g.hooks).find(h => h.type === 'command');
     assert.equal(stop.asyncRewake, true); assert.match(stop.command, /lumadock-reply\.cjs/);
     const token = stop.command.split(' ').at(-1);
 
     hub.apply({ session_id: 'r', hook_event_name: 'Stop', last_assistant_message: 'Which color do you want?' });
     const woke = run(token, 'r');
-    await new Promise(resolve => setTimeout(resolve, 400));
+    await waitFor(() => hub.view().canReply, 5000, 'reply wait did not open');
     assert.equal(hub.view().canReply, true);
     hub.reply('r', 'Blue please');
     const result = await woke;
@@ -188,7 +208,7 @@ test('answer typed in the island wakes Claude (exit 2); typing in the terminal c
     assert.equal(hub.view().state, 'running');
 
     const cancelled = run(token, 'r');
-    await new Promise(resolve => setTimeout(resolve, 400));
+    await waitFor(() => hub.view().canReply, 5000, 'second reply wait did not open');
     hub.apply({ session_id: 'r', hook_event_name: 'UserPromptSubmit' });
     assert.equal((await cancelled).code, 0);
     assert.throws(() => hub.reply('r', 'too late'), /no longer waiting/);
@@ -199,8 +219,7 @@ test('server only accepts posts with the right token', async () => {
   const t = temp();
   const hub = createHub({ userData: t.dir, settingsFile: t.settingsFile });
   try {
-    hub.install(); hub.start();
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await startListening(hub);
     const token = fs.readFileSync(path.join(t.dir, 'claude-code-hook-token'), 'utf8');
     const post = (headers, body) => fetch('http://127.0.0.1:' + PORT + '/lumadock-hook', { method: 'POST', headers, body: JSON.stringify(body) });
     const evil = await post({ 'content-type': 'application/json', 'x-lumadock-token': 'wrong' }, { session_id: 'x', hook_event_name: 'UserPromptSubmit' });
