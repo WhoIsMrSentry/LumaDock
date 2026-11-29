@@ -4,7 +4,6 @@
 <head>
 
 <meta charset="UTF-8">
-<title>LumaDock Island</title>
 
 <style>
 
@@ -369,20 +368,12 @@ function resize() {
 }
 
 
-let prevInnerWidth = innerWidth;
 resize();
 
 
 addEventListener(
   'resize',
-  () => {
-    const deltaX = (innerWidth - prevInnerWidth) / 2;
-    if (pointer.known && Number.isFinite(deltaX) && deltaX !== 0) {
-      pointer.x += deltaX;
-    }
-    prevInnerWidth = innerWidth;
-    resize();
-  }
+  resize
 );
 
 
@@ -4258,7 +4249,6 @@ window.lumadock?.onMediaStateChanged?.(data => {
     spotifyState = {
       active: true,
       is_playing: Boolean(data.is_playing),
-      source: String(data.source || ''),
       progress_ms: finalPos,
       duration_ms: Number(data.duration || 0),
       track: {
@@ -4519,10 +4509,6 @@ window.lumadock.onPointer(
       return;
     }
 
-
-    if (window.lumadock?.platform === 'linux' && !position.insideWindow && document.querySelector(':hover')) {
-      return;
-    }
 
     pointer = {
       x:
@@ -5152,56 +5138,6 @@ function typingNow() {
 }
 
 
-let lastLinuxBoxKey = '';
-let lastLinuxBoxObj = { width: 320, height: 52 };
-function computeLinuxTargetBox() {
-  if (window.__lumadockDragging?.()) return { width: 860, height: 320 };
-  if (mode === 'expanded') return { width: 860, height: 320 };
-  const hasExtras = Boolean(hit.splitPill || hit.actionStrip);
-  if (mode === 'rest' && introFinished && Math.round(visual.width) <= UI.REST_W + 6 && Math.round(visual.height) <= UI.BAR_H + 4) {
-    const restW = Math.min(860, Math.max(144, Math.ceil(Math.max(islandBounds.width, UI.REST_W) + 8) + (hit.splitPill ? 164 : 0)));
-    const restH = hasExtras ? 96 : Math.max(42, Math.ceil(Math.max(islandBounds.height, UI.BAR_H) + 2));
-    return { width: restW, height: restH };
-  }
-  if (!introFinished || mode === 'intro' || mode === 'compact') {
-    const w = Math.min(860, Math.max(320, Math.ceil(Math.max(UI.COMPACT_W || 300, visual.width) + (hit.splitPill ? 176 : 28))));
-    const h = Math.min(320, Math.max(48, Math.ceil(Math.max(UI.COMPACT_H || UI.BAR_H || 40, visual.height) + (hit.actionStrip ? 56 : 12))));
-    return { width: w, height: h };
-  }
-  return lastLinuxBoxObj;
-}
-
-function sendLinuxShape() {
-  if (window.lumadock?.platform !== 'linux') return;
-  if (window.lumadock?.setIslandBox) {
-    const box = computeLinuxTargetBox();
-    lastLinuxBoxObj = box;
-    const boxKey = `${box.width}x${box.height}`;
-    if (boxKey !== lastLinuxBoxKey) {
-      lastLinuxBoxKey = boxKey;
-      window.lumadock.setIslandBox(box.width, box.height);
-    }
-  }
-  if (!window.lumadock?.setIslandShape) return;
-  if (window.__lumadockDragging?.()) {
-    window.lumadock.setIslandShape([{ x: 0, y: 0, width: Math.ceil(innerWidth), height: Math.ceil(innerHeight) }]);
-    return;
-  }
-  const rects = [];
-  const addPad = (b, padX = 12, padTop = 0, padBot = 14) => {
-    if (!b || !(b.width > 0) || !(b.height > 0)) return;
-    const x = Math.max(0, Math.floor(b.x - padX));
-    const y = Math.max(0, Math.floor(b.y - padTop));
-    const right = Math.min(Math.ceil(innerWidth), Math.ceil(b.x + b.width + padX));
-    const bottom = Math.min(Math.ceil(innerHeight), Math.ceil(b.y + b.height + padBot));
-    if (right > x && bottom > y) rects.push({ x, y, width: right - x, height: bottom - y });
-  };
-  addPad(islandBounds, 12, 0, 14);
-  if (hit.splitPill) addPad(hit.splitPill, 8, 6, 8);
-  if (hit.actionStrip) addPad(hit.actionStrip, 8, 6, 8);
-  if (rects.length) window.lumadock.setIslandShape(rects);
-}
-
 // ============================================================
 // RENDER
 // ============================================================
@@ -5259,7 +5195,9 @@ function drawIslandFrame(
       false
     );
 
-    sendLinuxShape();
+
+    
+
 
     return;
   }
@@ -5388,8 +5326,6 @@ function drawIslandFrame(
     overHit
   );
 
-  sendLinuxShape();
-
 
   const cursorNow = overHit ? 'pointer' : 'default';
 
@@ -5459,29 +5395,8 @@ addEventListener(
 
     pointer.known =
       true;
-  },
-
-  true
+  }
 );
-
-document.addEventListener('mouseleave', () => {
-  if (!window.__lumadockDragging?.()) pointer.known = false;
-});
-
-addEventListener('blur', () => {
-  if (!window.__lumadockDragging?.() && !document.querySelector(':hover')) {
-    pointer.known = false;
-  }
-  if (window.lumadock?.platform === 'linux' && mode === 'expanded' && !isTyping() && !window.__lumadockDragging?.()) {
-    collapseIdle();
-  }
-});
-
-addEventListener('contextmenu', e => {
-  if (mode === 'expanded' || !window.lumadock?.hideIslandTemp) return;
-  e.preventDefault();
-  window.lumadock.hideIslandTemp(5000);
-});
 
 
 // ============================================================
@@ -5761,10 +5676,6 @@ canvas.addEventListener(
 
 
       return;
-    }
-
-    if (mode === 'expanded' && !inside(x, y, islandBounds)) {
-      collapseIdle();
     }
   }
 );

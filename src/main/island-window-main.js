@@ -23,15 +23,12 @@
       '$1[hidden]'
     );
 
-  const log = (name, details = {}) => {
-    try {
-      console.log(
-        '[LumaDock window]',
-        name,
-        safe(JSON.stringify(details))
-      );
-    } catch {}
-  };
+  const log = (name, details = {}) =>
+    console.log(
+      '[LumaDock window]',
+      name,
+      safe(JSON.stringify(details))
+    );
 
   async function inspectUI(win, code) {
     let timer;
@@ -199,8 +196,8 @@
       async () => {
         if (recovering) return;
 
-        const allWins = BrowserWindow.getAllWindows().filter(item => !item.isDestroyed());
-        const win = allWins.find(item => /mascot\.html/.test(item.webContents.getURL())) || allWins[0];
+        const win = BrowserWindow.getAllWindows()
+          .find(item => !item.isDestroyed());
 
         if (!win) {
           log('no-window');
@@ -211,20 +208,6 @@
 
         try {
           log('before-restore', nativeState(win));
-
-          if (win.isVisible() && !win.isMinimized() && !app.lumadockIsHidden?.()) {
-            if (typeof app.lumadockSetHidden === 'function') {
-              app.lumadockSetHidden(true);
-            } else {
-              win.hide();
-            }
-            log('toggled-hide');
-            return;
-          }
-
-          if (typeof app.lumadockSetHidden === 'function') {
-            app.lumadockSetHidden(false);
-          }
 
           if (win.isMinimized()) {
             win.restore();
