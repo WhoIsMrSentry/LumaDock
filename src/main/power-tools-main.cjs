@@ -11,6 +11,15 @@ const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 const { generateQrDataUrl } = require('../shared/qr.cjs');
+const {
+  readLinuxBrightness,
+  setLinuxBrightness,
+  readLinuxFileLocks,
+  readLinuxTopProcesses,
+  scanLinuxApps,
+  launchLinuxCommand,
+  launchLinuxSsh
+} = require('./linux-helpers.cjs');
 const { explainCron, nextCronRuns, testRegex, encryptVaultBackup, decryptVaultBackup } = require('../shared/dev-kit.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
@@ -29,6 +38,13 @@ const execFileAsync = (bin, args, timeout = 5000) => new Promise((resolve, rejec
 });
 
 async function execHwJson(action, target = '', value = '', timeout = 6500) {
+  if (process.platform === 'linux') {
+    if (action === 'brightness-list') return readLinuxBrightness();
+    if (action === 'brightness-set') return setLinuxBrightness(target, value);
+    if (action === 'file-locks') return readLinuxFileLocks(target);
+    if (action === 'top-procs') return readLinuxTopProcesses();
+    return { ok: false, unsupported: true };
+  }
   if (process.platform !== 'win32') return { ok: false, unsupported: true };
   const args = ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', HW_TOOLS_PS, '-Action', action];
   if (target) args.push('-Target', String(target));
@@ -531,6 +547,11 @@ function setupPowerTools(electron, deps) {
       const list = Array.isArray(res?.processes) ? res.processes : [];
       return { ...res, processes: list, procs: list };
     }
+    if (process.platform === 'linux') {
+      const res = await readLinuxTopProcesses().catch(() => ({ ok: true, processes: [] }));
+      const list = Array.isArray(res?.processes) ? res.processes : [];
+      return { ...res, processes: list, procs: list };
+    }
     if (process.platform === 'darwin') {
       try {
         const out = await execFileAsync('ps', ['-axo', 'pid=,rss=,pcpu=,comm='], 4000);
@@ -555,6 +576,7 @@ function setupPowerTools(electron, deps) {
   async function findFileLocks(target) {
     if (!target) return { ok: true, target: '', locks: [] };
     if (process.platform === 'win32') return execHwJson('file-locks', target);
+    if (process.platform === 'linux') return readLinuxFileLocks(target);
     if (process.platform === 'darwin') {
       try {
         const out = await execFileAsync('lsof', ['-F', 'pcn', '--', target], 4000);
@@ -577,8 +599,12 @@ function setupPowerTools(electron, deps) {
     return { ok: true, target, locks: [], unsupported: true };
   }
   handle('power:brightness-list', async () => {
-    if (process.platform !== 'win32') return { ok: true, monitors: [], unsupported: true };
-    const res = await execHwJson('brightness-list');
+    if (process.platform !== 'win32' && process.platform !== 'linux') {
+      return { ok: true, monitors: [], unsupported: true };
+    }
+    const res = process.platform === 'linux'
+      ? await readLinuxBrightness()
+      : await execHwJson('brightness-list');
     const monitors = (Array.isArray(res?.monitors) ? res.monitors : []).map(m => {
       const val = Number(m.value ?? m.brightness ?? 0);
       return { ...m, value: val, brightness: val };
@@ -864,7 +890,7 @@ function setupPowerTools(electron, deps) {
   }
   function loadLauncherItems() {
     if (launcherCache && Date.now() - launcherAt < 60000) return launcherCache;
-    const apps = scanStartMenuApps();
+    const apps = process.platform === 'linux' ? scanLinuxApps() : scanStartMenuApps();
     let ssh = [];
     try {
       const cfgPath = path.join(os.homedir(), '.ssh', 'config');
@@ -904,15 +930,24 @@ function setupPowerTools(electron, deps) {
     if (kind === 'app') {
       const allowed = loadLauncherItems().some(it => it.kind === 'app' && it.target === target);
       if (!allowed) throw new Error('Application path not in indexed launcher allowlist.');
-      await shell.openPath(target);
+      if (process.platform === 'linux') launchLinuxCommand(target);
+      else await shell.openPath(target);
       return { ok: true };
     }
     if (kind === 'project') {
-      execFile('code', [target], { windowsHide: true }, err => { if (err) shell.openPath(target).catch(() => {}); });
+      execFile('code', [target], { windowsHide: true }, err => {
+        if (err && process.platform === 'linux') {
+          execFile('antigravity', [target], err2 => { if (err2) shell.openPath(target).catch(() => {}); });
+        } else if (err) {
+          shell.openPath(target).catch(() => {});
+        }
+      });
       return { ok: true };
     }
     if (kind === 'ssh' && /^[a-zA-Z0-9._@-]+$/.test(target)) {
-      if (process.platform === 'darwin') {
+      if (process.platform === 'linux') {
+        launchLinuxSsh(target);
+      } else if (process.platform === 'darwin') {
         execFile('osascript', ['-e', `tell application "Terminal" to do script "ssh ${target}"`, '-e', 'tell application "Terminal" to activate'], () => {});
       } else {
         execFile('wt.exe', ['new-tab', 'ssh', target], { windowsHide: false }, err => {
