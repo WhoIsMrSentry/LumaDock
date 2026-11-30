@@ -11,6 +11,10 @@ const { setupDevTools } = require('./dev-tools-main.cjs');
 const { setupStudio } = require('./studio-main.cjs');
 const { setupGitHub } = require('./github-main.cjs');
 const { setupPowerTools } = require('./power-tools-main.cjs');
+const { setupStickyNotes } = require('./sticky-notes-main.cjs');
+const { getSystemVolume, applyVolumeCommand, readLinuxBluetooth } = require('./linux-helpers.cjs');
+const { readLinuxFullscreenState } = require('./linux-window.cjs');
+const { normalizeAccelerator } = require('../shared/slash-commands.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const BLANK_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
@@ -149,9 +153,17 @@ function setup(electron) {
   });
 
   // ---------- volume + privacy (mic/cam) + fullscreen watcher ----------
-  let volumeChild = null, stopping = false, hasClipSeqWatcher = false, lastClipSeq = '', clipReadTimer = null;
+  let volumeChild = null, linuxPollTimer = null, stopping = false, hasClipSeqWatcher = false, lastClipSeq = '', clipReadTimer = null;
+  let lastLinuxVolKey = '', lastLinuxFs = null;
   const volCmdFile = path.join(os.tmpdir(), 'lumadock-vol-cmd.txt');
   function writeVolCmd(cmd) {
+    if (process.platform === 'linux') {
+      applyVolumeCommand(cmd).then(async () => {
+        const v = await getSystemVolume().catch(() => null);
+        if (v) send('extras:volume', v);
+      }).catch(() => {});
+      return;
+    }
     try { fs.appendFileSync(volCmdFile, cmd + '\n', 'utf8'); } catch {}
   }
   handle('extras:volume-set', async payload => {
@@ -174,6 +186,31 @@ function setup(electron) {
   }
 
   function startVolume() {
+    if (process.platform === 'linux') {
+      if (linuxPollTimer || stopping) return;
+      const pollLinux = async () => {
+        if (stopping || app.isQuitting) return;
+        try {
+          const [vol, fsActive] = await Promise.all([
+            getSystemVolume().catch(() => null),
+            readLinuxFullscreenState().catch(() => false)
+          ]);
+          if (vol) {
+            const vk = `${vol.level}:${vol.muted ? 1 : 0}`;
+            if (vk !== lastLinuxVolKey) { lastLinuxVolKey = vk; send('extras:volume', vol); }
+          }
+          if (fsActive !== lastLinuxFs) {
+            lastLinuxFs = fsActive;
+            app.emit('lumadock-fullscreen', fsActive);
+            send('extras:fullscreen', { fullscreen: fsActive });
+          }
+        } catch {}
+      };
+      pollLinux();
+      linuxPollTimer = setInterval(pollLinux, 1500);
+      linuxPollTimer.unref?.();
+      return;
+    }
     if (process.platform !== 'win32' || volumeChild || stopping) return;
     volumeChild = spawn(POWERSHELL, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '..', 'native', 'volume-watch.ps1'), '-Parent', String(process.pid)],
       { windowsHide: true, shell: false, stdio: ['ignore', 'pipe', 'ignore'] });
@@ -240,6 +277,10 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
   $b = (Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName $k -ErrorAction SilentlyContinue).Data
   if ($b -ne $null) { "$b|$($_.FriendlyName)" } }`;
   function readBluetooth() {
+    if (process.platform === 'linux') {
+      readLinuxBluetooth().then(devices => send('extras:bluetooth', { devices })).catch(() => {});
+      return;
+    }
     if (process.platform !== 'win32') return;
     const child = spawn(POWERSHELL, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', BT_SCRIPT], { windowsHide: true, shell: false });
     let out = ''; child.stdout.on('data', d => { out += d; });
@@ -474,7 +515,8 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
     return clipsView();
   });
 
-  // ---------- quick note: one note saved on this PC ----------
+  // ---------- quick note + isolated desktop sticky notes ----------
+  setupStickyNotes(electron, { handle, readJson, writeJson, send, onAppQuit: fn => app.on('before-quit', fn) });
   handle('extras:note-get', async () => ({ text: readJson('note.json', { text: '' }).text || '' }));
   handle('extras:note-set', async payload => { writeJson('note.json', { text: String(payload?.text || '').slice(0, 20000) }); return {}; });
   handle('extras:copy-text', async payload => {
@@ -485,39 +527,96 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
     return {};
   });
 
-  // ---------- keyboard shortcuts: Ctrl+Alt+1..8, Space, S (Snip), P (Pin), H (Shield) ----------
-  const SHORTCUTS = { 1: 'home', 2: 'spotify', 3: 'claude', 4: 'focus', 5: 'clips', 6: 'note', 7: 'github', 8: 'weather', Space: 'command' };
+  // ---------- keyboard shortcuts (customizable + persistent in shortcuts.json) ----------
+  const DEFAULT_SHORTCUTS = {
+    home: 'CommandOrControl+Alt+1',
+    spotify: 'CommandOrControl+Alt+2',
+    claude: 'CommandOrControl+Alt+3',
+    focus: 'CommandOrControl+Alt+4',
+    clips: 'CommandOrControl+Alt+5',
+    note: 'CommandOrControl+Alt+6',
+    github: 'CommandOrControl+Alt+7',
+    weather: 'CommandOrControl+Alt+8',
+    command: 'CommandOrControl+Alt+Space',
+    snip: 'CommandOrControl+Alt+S',
+    pin: 'CommandOrControl+Alt+P',
+    shield: 'CommandOrControl+Alt+H',
+    hide: '',
+    sticky: ''
+  };
+  let shortcutCfg = { ...DEFAULT_SHORTCUTS, ...(readJson('shortcuts.json', {}) || {}) };
+  const activeAccels = new Set();
+
+  function unregisterAllShortcuts() {
+    for (const acc of activeAccels) {
+      try { electron.globalShortcut.unregister(acc); } catch {}
+    }
+    activeAccels.clear();
+  }
+
+  function runShortcutAction(action) {
+    if (action === 'snip') { studio?.startSnip?.().catch(() => {}); return; }
+    if (action === 'pin') { studio?.togglePinActiveWindow?.().catch(() => {}); return; }
+    if (action === 'shield') { studio?.toggleShield?.(); return; }
+    if (action === 'hide') { app.lumadockHideTemporarily?.(8000); return; }
+    if (action === 'sticky') { app.lumadockCreateStickyNote?.(); return; }
+    const isl = BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && trusted({ sender: w.webContents }));
+    if (isl) {
+      app.lumadockEnsureVisible?.('shortcut');
+      if (action === 'command') { isl.show(); isl.focus(); }
+      else isl.showInactive();
+    }
+    send('extras:shortcut', action);
+  }
+
+  function registerAllShortcuts() {
+    unregisterAllShortcuts();
+    const failed = [];
+    for (const [action, rawAcc] of Object.entries(shortcutCfg)) {
+      if (!(action in DEFAULT_SHORTCUTS)) continue;
+      const norm = normalizeAccelerator(rawAcc);
+      if (!norm.valid || !norm.value) continue;
+      try {
+        if (electron.globalShortcut.register(norm.value, () => runShortcutAction(action))) {
+          activeAccels.add(norm.value);
+        } else {
+          failed.push(action);
+        }
+      } catch {
+        failed.push(action);
+      }
+    }
+    return failed;
+  }
+
+  handleBoth('extras:shortcuts-get', async () => ({ shortcuts: shortcutCfg, defaults: DEFAULT_SHORTCUTS }));
+  handleBoth('extras:shortcuts-set', async payload => {
+    if (payload?.reset) {
+      shortcutCfg = { ...DEFAULT_SHORTCUTS };
+    } else if (payload?.shortcuts && typeof payload.shortcuts === 'object') {
+      const next = { ...shortcutCfg };
+      for (const [k, v] of Object.entries(payload.shortcuts)) {
+        if (!(k in DEFAULT_SHORTCUTS)) continue;
+        const norm = normalizeAccelerator(v);
+        if (!norm.valid) throw new Error(`${k}: ${v}`);
+        next[k] = norm.value;
+      }
+      shortcutCfg = next;
+    }
+    writeJson('shortcuts.json', shortcutCfg);
+    const failed = app.isReady() ? registerAllShortcuts() : [];
+    return { shortcuts: shortcutCfg, defaults: DEFAULT_SHORTCUTS, failed };
+  });
+
   app.on('will-quit', () => {
-    try {
-      for (const n of Object.keys(SHORTCUTS)) electron.globalShortcut.unregister('CommandOrControl+Alt+' + n);
-      electron.globalShortcut.unregister('CommandOrControl+Alt+S');
-      electron.globalShortcut.unregister('CommandOrControl+Alt+P');
-      electron.globalShortcut.unregister('CommandOrControl+Alt+H');
-    } catch {}
+    unregisterAllShortcuts();
   });
 
   app.whenReady().then(() => {
     // Only poll clipboard on non-Windows or if volume-watch sequence watcher is inactive
     const poll = setInterval(() => { if (!hasClipSeqWatcher) readClipboard().catch(() => {}); }, 1800); poll.unref?.();
     const dlPoll = setInterval(() => { if (lastActiveTemps.size) scanDownloads(); }, 1800); dlPoll.unref?.();
-    for (const [n, view] of Object.entries(SHORTCUTS)) {
-      try {
-        electron.globalShortcut.register('CommandOrControl+Alt+' + n, () => {
-          const isl = BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && trusted({ sender: w.webContents }));
-          if (isl) {
-            if (isl.isMinimized()) isl.restore();
-            if (view === 'command') { isl.show(); isl.focus(); }
-            else isl.showInactive();
-          }
-          send('extras:shortcut', view);
-        });
-      } catch {}
-    }
-    try {
-      electron.globalShortcut.register('CommandOrControl+Alt+S', () => { studio?.startSnip?.().catch(() => {}); });
-      electron.globalShortcut.register('CommandOrControl+Alt+P', () => { studio?.togglePinActiveWindow?.().catch(() => {}); });
-      electron.globalShortcut.register('CommandOrControl+Alt+H', () => { studio?.toggleShield?.(); });
-    } catch {}
+    registerAllShortcuts();
     // Never capture screen video/DXGI desktop frames in background from transparent overlay window
     electron.session.defaultSession.setDisplayMediaRequestHandler((_request, callback) => callback({}));
     startVolume();
@@ -526,6 +625,7 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
   });
   app.on('before-quit', () => {
     stopping = true;
+    if (linuxPollTimer) { clearInterval(linuxPollTimer); linuxPollTimer = null; }
     try { studio?.closeAll?.(); } catch {}
     try { volumeChild?.kill(); } catch {}
     try { dlWatcher?.close(); } catch {}
