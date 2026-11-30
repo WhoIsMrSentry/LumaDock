@@ -16,6 +16,7 @@
   }
 
   contextBridge.exposeInMainWorld('lumadock', {
+    platform: process.platform,
     i18nBundle: () => ipcRenderer.sendSync('i18n:get-bundle'),
     i18nSetLang: lang => ipcRenderer.invoke('i18n:set-lang', lang),
     onI18nChanged: callback => subscribe('i18n:lang-changed', callback),
@@ -176,7 +177,7 @@
     contextUndo: () => ipcRenderer.invoke('extras:context-undo'),
     caffeineSet: on => ipcRenderer.invoke('extras:caffeine-set', { on: Boolean(on) }),
     shieldSet: on => ipcRenderer.invoke('extras:shield-set', { on: Boolean(on) }),
-    focusSync: (active, addMinutes = 0) => ipcRenderer.invoke('extras:focus-sync', { active: Boolean(active), addMinutes }),
+    focusSync: (active, addMinutes = 0, dnd = true) => ipcRenderer.invoke('extras:focus-sync', { active: Boolean(active), addMinutes, dnd: dnd !== false }),
     workspaceLaunch: id => ipcRenderer.invoke('extras:workspace-launch', { id }),
     workspaceSave: ws => ipcRenderer.invoke('extras:workspace-save', ws),
     workspaceDelete: id => ipcRenderer.invoke('extras:workspace-delete', { id }),
@@ -204,7 +205,14 @@
     onClips: callback => subscribe('extras:clips', callback),
     noteGet: () => ipcRenderer.invoke('extras:note-get'),
     noteSet: text => ipcRenderer.invoke('extras:note-set', { text }),
+    stickyNoteCreate: payload => ipcRenderer.invoke('extras:sticky-create', payload || {}),
+    stickyNotesList: () => ipcRenderer.invoke('extras:sticky-list'),
+    stickyNoteOpen: id => ipcRenderer.invoke('extras:sticky-open', { id }),
+    stickyNoteDelete: id => ipcRenderer.invoke('extras:sticky-delete', { id }),
     onShortcut: callback => subscribe('extras:shortcut', callback),
+    shortcutsGet: () => ipcRenderer.invoke('extras:shortcuts-get'),
+    shortcutsSet: payload => ipcRenderer.invoke('extras:shortcuts-set', payload),
+    hideIslandTemp: ms => ipcRenderer.send('island:hide-temp', ms),
     onBluetooth: callback => subscribe('extras:bluetooth', callback),
     aiMonitorHooksAnswer:(sessionId, answers) => ipcRenderer.invoke('ai-monitor:hooks-answer', { sessionId, answers }),
     aiMonitorHooksPlan: (sessionId, approve, feedback) => ipcRenderer.invoke('ai-monitor:hooks-plan', { sessionId, approve, feedback }),
@@ -221,6 +229,8 @@
 
     setIslandInteractive: interactive =>
       ipcRenderer.send('island:set-interactive', interactive),
+    setIslandShape: rects =>
+      ipcRenderer.send('island:set-shape', rects),
     setIslandState: state =>
       ipcRenderer.send('island:set-state', state),
     setMode: mode =>
