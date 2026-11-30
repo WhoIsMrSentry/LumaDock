@@ -33,8 +33,12 @@ function open(tab) {
   win = new BrowserWindow({
     width: 1120, height: 760, minWidth: 820, minHeight: 560, show: false, title: APP_NAME,
     backgroundColor: THEMES[theme].bg, icon: ICON,
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
-    ...(process.platform !== 'darwin' ? { titleBarOverlay: { color: THEMES[theme].bg, symbolColor: THEMES[theme].symbol, height: 44 } } : {}),
+    ...(process.platform === 'linux'
+      ? { frame: true, autoHideMenuBar: true }
+      : {
+          titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
+          ...(process.platform !== 'darwin' ? { titleBarOverlay: { color: THEMES[theme].bg, symbolColor: THEMES[theme].symbol, height: 44 } } : {})
+        }),
     webPreferences: { preload: path.join(ROOT, 'settings-app-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   win.setMenuBarVisibility(false);
@@ -354,14 +358,18 @@ async function checkAndApplyUpdate(silent = false) {
 
     const assets = latest?.assets || [];
     const pickAsset = () => {
+      const archTag = process.arch === 'arm64' ? 'arm64' : 'x64';
       if (process.platform === 'darwin') {
-        const archTag = process.arch === 'arm64' ? 'arm64' : 'x64';
         return assets.find(a => new RegExp(`${archTag}\\.dmg$`, 'i').test(a.name))
           || assets.find(a => /\.dmg$/i.test(a.name));
       }
       if (process.platform === 'win32') {
         return assets.find(a => /setup.*\.exe$/i.test(a.name))
           || assets.find(a => /\.exe$/i.test(a.name));
+      }
+      if (process.platform === 'linux' && process.env.APPIMAGE) {
+        return assets.find(a => new RegExp(`${archTag}\\.AppImage$`, 'i').test(a.name))
+          || assets.find(a => /\.AppImage$/i.test(a.name));
       }
       return null;
     };
@@ -391,10 +399,15 @@ async function checkAndApplyUpdate(silent = false) {
     });
 
     fs.writeFileSync(targetFile, buf);
+    if (process.platform === 'linux') { try { fs.chmodSync(targetFile, 0o755); } catch {} }
     updateState = { status: 'ready', tag: latestTag, hash: remoteHash, progress: 100, targetFile };
     if (!silent) {
       if (process.platform === 'darwin') {
         await shell.openPath(targetFile);
+      } else if (process.platform === 'linux') {
+        const { spawn } = require('node:child_process');
+        spawn(targetFile, [], { detached: true, stdio: 'ignore' }).unref();
+        setTimeout(() => app.quit(), 1500);
       } else {
         const { spawn } = require('node:child_process');
         spawn(targetFile, ['/SILENT'], { detached: true, stdio: 'ignore' }).unref();
