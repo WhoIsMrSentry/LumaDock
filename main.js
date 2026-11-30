@@ -1,4 +1,15 @@
 delete process.env.ELECTRON_RUN_AS_NODE;
+const {
+  readLinuxMedia,
+  sendLinuxMediaCommand
+} = require('./src/main/linux-helpers.cjs');
+const {
+  guardStdioStreams,
+  applyLinuxLaunchSwitches,
+  computeAlignedBounds,
+  positionLinuxWindow
+} = require('./src/main/linux-window.cjs');
+if (process.platform === 'linux') guardStdioStreams();
 require('./src/main/tray-main.cjs'); // first: tray icon + only one LumaDock at a time
 require('./src/main/island-window-main');
 const {
@@ -46,6 +57,10 @@ if (process.platform === 'win32') {
   app.setAppUserModelId(
     'com.lumadock.assistant'
   );
+} else if (process.platform === 'linux') {
+  applyLinuxLaunchSwitches(app);
+} else if (process.platform === 'linux') {
+  applyLinuxLaunchSwitches(app);
 }
 
 
@@ -59,6 +74,8 @@ const PANEL_HEIGHT = 320;
 let mascotWindow = null;
 let pointerTimer = null;
 let mascotInteractive = false;
+let lastLinuxShapeKey = '';
+let linuxMediaTimer = null;
 
 
 // ============================================================
@@ -2139,6 +2156,9 @@ async function readProjectFile(
           return { ok: true };
         } catch {}
       }
+    } else if (process.platform === 'linux' && ['play', 'pause', 'next', 'previous'].includes(action)) {
+      sendLinuxMediaCommand(action).catch(() => {});
+      return { ok: true };
     }
     return {
       ok: false,
@@ -2356,6 +2376,10 @@ const artworkInFlight = new Set();
 const mediaCmdFile = path.join(os.tmpdir(), 'lumadock-media-cmd.txt');
 
 function sendMediaCommand(cmd) {
+  if (process.platform === 'linux') {
+    sendLinuxMediaCommand(cmd).catch(() => {});
+    return;
+  }
   try {
     fs.writeFileSync(mediaCmdFile, String(cmd).trim(), 'utf8');
   } catch {}
@@ -2427,7 +2451,37 @@ function getArtworkOrFetchBackground(title, artist) {
   return '';
 }
 
+function startLinuxMediaWatcher() {
+  if (process.platform !== 'linux' || linuxMediaTimer) return;
+  let lastKey = '';
+  const poll = async () => {
+    if (app.isQuitting) return;
+    try {
+      const parsed = await readLinuxMedia();
+      if (parsed.active && parsed.title) {
+        const clean = normalizeTrackMeta(parsed.title, parsed.artist);
+        parsed.cleanTitle = clean.title || parsed.title;
+        parsed.cleanArtist = clean.artist || parsed.artist || '';
+        parsed.image_url = getArtworkOrFetchBackground(parsed.title, parsed.artist) || '';
+      }
+      const key = JSON.stringify([parsed.active, parsed.is_playing, parsed.title, parsed.artist, Math.round((parsed.position || 0) / 1000)]);
+      latestWindowsMedia = parsed;
+      if (key !== lastKey && mascotWindow && !mascotWindow.isDestroyed()) {
+        lastKey = key;
+        mascotWindow.webContents.send('media:state-changed', latestWindowsMedia);
+      }
+    } catch {}
+  };
+  poll();
+  linuxMediaTimer = setInterval(poll, 1200);
+  linuxMediaTimer.unref?.();
+}
+
 function startWindowsMediaWatcher() {
+  if (process.platform === 'linux') {
+    startLinuxMediaWatcher();
+    return;
+  }
   if (process.platform !== 'win32' || mediaWatchChild) return;
   const scriptPath = path.join(__dirname, 'src', 'native', 'media-watch.ps1');
   if (!fs.existsSync(scriptPath)) return;
@@ -4328,14 +4382,18 @@ async function fetchLyrics(title, artist, durationMs) {
 // ============================================================
 
 const WINDOW_PREFS_FILE = () => path.join(app.getPath('userData'), 'window-prefs.json');
-let windowPrefs = { fullscreenHide: false, displayIndex: -1 };
+let windowPrefs = { fullscreenHide: false, displayIndex: -1, alignment: 'center', topOffset: 0, focusDnd: true };
 let lastFullscreenActive = false;
 let captureSuppressRestore = false;
+let userHiddenUntil = 0;
+let hideTempTimer = null;
 
 function ensureMascotVisibleAndTop(_reason = '') {
   if (!mascotWindow || mascotWindow.isDestroyed() || app.isQuitting || captureSuppressRestore) return;
+  if (userHiddenUntil > Date.now()) return;
   if (windowPrefs.fullscreenHide && lastFullscreenActive) return;
   try {
+    if (process.platform === 'linux' && _reason.startsWith('blur') && mascotWindow.isVisible() && !mascotWindow.isMinimized()) return;
     if (mascotWindow.isMinimized()) mascotWindow.restore();
     if (!mascotWindow.isVisible()) mascotWindow.showInactive();
     mascotWindow.setAlwaysOnTop(true, 'screen-saver');
@@ -4344,7 +4402,32 @@ function ensureMascotVisibleAndTop(_reason = '') {
   } catch {}
 }
 
-app.lumadockEnsureVisible = ensureMascotVisibleAndTop;
+app.lumadockEnsureVisible = _reason => {
+  clearTimeout(hideTempTimer);
+  hideTempTimer = null;
+  userHiddenUntil = 0;
+  ensureMascotVisibleAndTop(_reason);
+};
+app.lumadockHideTemporarily = (ms = 8000) => {
+  const dur = Math.max(1500, Math.min(60000, Number(ms) || 8000));
+  clearTimeout(hideTempTimer);
+  if (!mascotWindow || mascotWindow.isDestroyed()) return;
+  if (userHiddenUntil > Date.now()) {
+    userHiddenUntil = 0;
+    ensureMascotVisibleAndTop('hide-toggle-restore');
+    return;
+  }
+  userHiddenUntil = Date.now() + dur;
+  try { mascotWindow.hide(); } catch {}
+  hideTempTimer = setTimeout(() => {
+    userHiddenUntil = 0;
+    hideTempTimer = null;
+    ensureMascotVisibleAndTop('hide-temp-expire');
+  }, dur);
+  hideTempTimer.unref?.();
+};
+app.lumadockFocusDnd = false;
+app.on('lumadock-focus-dnd', on => { app.lumadockFocusDnd = Boolean(on); });
 app.on('lumadock-temp-hide', hide => {
   captureSuppressRestore = Boolean(hide);
   if (!mascotWindow || mascotWindow.isDestroyed()) return;
@@ -4360,7 +4443,10 @@ function loadWindowPrefs() {
   if (saved && typeof saved === 'object') {
     windowPrefs = {
       fullscreenHide: Boolean(saved.fullscreenHide),
-      displayIndex: Number.isInteger(saved.displayIndex) ? saved.displayIndex : -1
+      displayIndex: Number.isInteger(saved.displayIndex) ? saved.displayIndex : -1,
+      alignment: saved.alignment === 'left' || saved.alignment === 'right' ? saved.alignment : 'center',
+      topOffset: Math.max(0, Math.min(48, Math.round(Number(saved.topOffset) || 0))),
+      focusDnd: saved.focusDnd !== false
     };
   }
 }
@@ -4383,28 +4469,17 @@ function positionMascot() {
 
 
   const display = getTargetDisplay();
+  const { x, y } = computeAlignedBounds(display.bounds, PANEL_WIDTH, PANEL_HEIGHT, windowPrefs);
 
-
-  const x =
-    Math.round(
-      display.bounds.x +
-      (
-        display.bounds.width -
-        PANEL_WIDTH
-      ) /
-      2
+  if (process.platform === 'linux') {
+    positionLinuxWindow({ win: mascotWindow, x, y }).catch(() => {});
+  } else {
+    mascotWindow.setPosition(
+      x,
+      y,
+      false
     );
-
-
-  const y =
-    display.bounds.y;
-
-
-  mascotWindow.setPosition(
-    x,
-    y,
-    false
-  );
+  }
 }
 
 app.on('lumadock-fullscreen', active => {
@@ -4857,15 +4932,40 @@ ipcMain.handle('island:displays', () => {
     label: (d.label || `Display ${i + 1}`) + ` (${d.bounds.width}×${d.bounds.height})`
   }));
 });
+ipcMain.on('island:set-shape', (_event, rects) => {
+  if (process.platform !== 'linux' || !mascotWindow || mascotWindow.isDestroyed()) return;
+  if (!Array.isArray(rects)) return;
+  const clean = rects
+    .map(r => ({
+      x: Math.max(0, Math.round(Number(r?.x) || 0)),
+      y: Math.max(0, Math.round(Number(r?.y) || 0)),
+      width: Math.max(1, Math.min(PANEL_WIDTH, Math.round(Number(r?.width) || 0))),
+      height: Math.max(1, Math.min(PANEL_HEIGHT, Math.round(Number(r?.height) || 0)))
+    }))
+    .filter(r => r.width > 0 && r.height > 0);
+  if (!clean.length) return;
+  const key = clean.map(r => `${r.x},${r.y},${r.width},${r.height}`).join('|');
+  if (key === lastLinuxShapeKey) return;
+  lastLinuxShapeKey = key;
+  try { mascotWindow.setShape(clean); } catch {}
+});
+
+ipcMain.on('island:hide-temp', (_event, ms) => {
+  app.lumadockHideTemporarily?.(ms);
+});
+
 ipcMain.on('island:window-prefs', (_event, prefs) => {
   if (!prefs || typeof prefs !== 'object') return;
   windowPrefs = {
     fullscreenHide: Boolean(prefs.fullscreenHide),
-    displayIndex: Number.isInteger(prefs.displayIndex) ? prefs.displayIndex : -1
+    displayIndex: Number.isInteger(prefs.displayIndex) ? prefs.displayIndex : -1,
+    alignment: prefs.alignment === 'left' || prefs.alignment === 'right' ? prefs.alignment : 'center',
+    topOffset: Math.max(0, Math.min(48, Math.round(Number(prefs.topOffset) || 0))),
+    focusDnd: prefs.focusDnd !== false
   };
   try { writeJson(WINDOW_PREFS_FILE(), windowPrefs); } catch {}
   positionMascot();
-  if (!windowPrefs.fullscreenHide && mascotWindow && !mascotWindow.isDestroyed() && !mascotWindow.isVisible() && !app.isQuitting) {
+  if (!windowPrefs.fullscreenHide && userHiddenUntil <= Date.now() && mascotWindow && !mascotWindow.isDestroyed() && !mascotWindow.isVisible() && !app.isQuitting) {
     mascotWindow.showInactive();
   }
 });
@@ -5031,7 +5131,7 @@ app.whenReady().then(
     powerMonitor?.on?.('unlock-screen', () => setTimeout(() => ensureMascotVisibleAndTop('unlock'), 500));
 
     const visWatch = setInterval(() => {
-      if (!mascotWindow || mascotWindow.isDestroyed() || app.isQuitting || captureSuppressRestore) return;
+      if (!mascotWindow || mascotWindow.isDestroyed() || app.isQuitting || captureSuppressRestore || userHiddenUntil > Date.now()) return;
       if (windowPrefs.fullscreenHide && lastFullscreenActive) return;
       if (!mascotWindow.isVisible() || mascotWindow.isMinimized() || !mascotWindow.isAlwaysOnTop()) {
         ensureMascotVisibleAndTop('watchdog');
@@ -5059,6 +5159,10 @@ app.on(
   'before-quit',
 
   () => {
+    if (linuxMediaTimer) {
+      clearInterval(linuxMediaTimer);
+      linuxMediaTimer = null;
+    }
     if (
       pointerTimer
     ) {
