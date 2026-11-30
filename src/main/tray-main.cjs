@@ -5,6 +5,7 @@ delete process.env.ELECTRON_RUN_AS_NODE;
 const { app, Tray, Menu, nativeImage, BrowserWindow, ipcMain } = require('electron');
 const path = require('node:path');
 const i18n = require('../shared/i18n.cjs');
+const { isAutostartEnabled, setAutostartEnabled } = require('./linux-window.cjs');
 
 let tray = null;
 
@@ -30,6 +31,7 @@ function loginOptions() {
   return { path: process.execPath, args: [path.resolve(app.getAppPath())] };
 }
 function startsWithWindows() {
+  if (process.platform === 'linux') return isAutostartEnabled();
   try {
     const s = app.getLoginItemSettings(loginOptions());
     return Boolean(s.openAtLogin && s.executableWillLaunchAtLogin !== false);
@@ -44,6 +46,12 @@ function broadcastLogin() {
   }
 }
 function setStartsWithWindows(on) {
+  if (process.platform === 'linux') {
+    try { setAutostartEnabled(!!on, { execPath: process.execPath, appPath: app.getAppPath(), isPackaged: app.isPackaged }); } catch {}
+    buildMenu();
+    broadcastLogin();
+    return;
+  }
   try {
     app.setLoginItemSettings({ ...loginOptions(), openAtLogin: !!on });
   } catch {}
