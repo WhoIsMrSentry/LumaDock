@@ -8,6 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { generateQrDataUrl } = require('../shared/qr.cjs');
 const { evaluateMath, evaluateConversion } = require('../shared/command-eval.cjs');
+const { readLinuxNetBytes, scanLinuxPorts, runLinuxOcr } = require('./linux-helpers.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const DEV_COMMON_PORTS = new Set([80, 443, 3000, 3001, 3333, 4000, 4200, 4321, 5000, 5001, 5173, 5174, 5432, 5500, 6006, 6379, 8000, 8080, 8081, 8443, 8888, 9000, 27017]);
@@ -179,7 +180,10 @@ for line in lines { print(line) }
       return { ok: false, error: err?.message || 'macOS Vision OCR unavailable.' };
     }
   }
-  return { ok: false, error: 'Offline OCR is available on Windows 10/11 or macOS Vision.' };
+  if (process.platform === 'linux') {
+    return runLinuxOcr(filePath, lang);
+  }
+  return { ok: false, error: 'Offline OCR is available on Windows 10/11, macOS Vision, or Linux Tesseract.' };
 }
 
 function escapeHtml(s) {
@@ -373,6 +377,17 @@ function setupDevTools(electron, deps) {
               }
             } catch {}
           }
+        } else if (process.platform === 'linux') {
+          try {
+            const { rx, tx } = readLinuxNetBytes();
+            const now = Date.now();
+            if (lastNetSample && rx >= lastNetSample.rx && tx >= lastNetSample.tx) {
+              const dt = Math.max(0.5, (now - lastNetSample.at) / 1000);
+              rxBps = Math.round((rx - lastNetSample.rx) / dt);
+              txBps = Math.round((tx - lastNetSample.tx) / dt);
+            }
+            lastNetSample = { rx, tx, at: now };
+          } catch {}
         } else if (process.platform === 'darwin') {
           try {
             const out = await execFileAsync('/usr/sbin/netstat', ['-ibn'], { timeout: 2500 });
@@ -426,6 +441,14 @@ function setupDevTools(electron, deps) {
         execFileAsync('tasklist.exe', ['/FO', 'CSV', '/NH'], { timeout: 3500 }).catch(() => '')
       ]);
       lastScannedPorts = parseNetstatPorts(ns, tl, process.pid);
+    } else if (process.platform === 'linux') {
+      const ssPorts = await scanLinuxPorts(process.pid, DEV_COMMON_PORTS).catch(() => null);
+      if (ssPorts) {
+        lastScannedPorts = ssPorts;
+      } else {
+        const out = await execFileAsync('lsof', ['-iTCP', '-sTCP:LISTEN', '-P', '-n'], { timeout: 3500 }).catch(() => '');
+        lastScannedPorts = parseLsofPorts(out, process.pid);
+      }
     } else {
       const out = await execFileAsync('lsof', ['-iTCP', '-sTCP:LISTEN', '-P', '-n'], { timeout: 3500 }).catch(() => '');
       lastScannedPorts = parseLsofPorts(out, process.pid);
