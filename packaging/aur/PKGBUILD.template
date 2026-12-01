@@ -1,0 +1,40 @@
+# Maintainer: SentryCoderDev
+pkgname=lumadock-bin
+pkgver=__PKGVER__
+_assetver=__ASSET_VER__
+pkgrel=1
+pkgdesc="Floating Dynamic Island AI & Developer Companion for Linux"
+arch=('x86_64')
+url="https://github.com/WhoIsMrSentry/LumaDock"
+license=('MIT')
+depends=('gtk3' 'nss' 'alsa-lib' 'libxss' 'libxtst' 'libsecret' 'xdg-utils')
+optdepends=(
+  'playerctl: MPRIS media player controls'
+  'tesseract: offline OCR'
+  'brightnessctl: backlight control'
+  'libayatana-appindicator: system tray support on GNOME'
+)
+provides=('lumadock')
+conflicts=('lumadock')
+source=("LumaDock-${_assetver}-linux-x64.tar.gz::https://github.com/WhoIsMrSentry/LumaDock/releases/download/v${_assetver}/LumaDock-${_assetver}-linux-x64.tar.gz")
+sha256sums=('__SHA256_X64_TAR__')
+
+package() {
+  install -dm755 "${pkgdir}/opt/LumaDock" "${pkgdir}/usr/bin" "${pkgdir}/usr/share/applications" "${pkgdir}/usr/share/pixmaps"
+  cp -a "${srcdir}"/LumaDock-*/* "${pkgdir}/opt/LumaDock/"
+  ln -sf /opt/LumaDock/lumadock "${pkgdir}/usr/bin/lumadock"
+  cat > "${pkgdir}/usr/share/applications/lumadock.desktop" << 'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=LumaDock
+Comment=Floating Dynamic Island AI & Developer Companion
+Exec=/usr/bin/lumadock --enable-transparent-visuals --ozone-platform-hint=auto %U
+Icon=lumadock
+Terminal=false
+Categories=Utility;Development;
+StartupWMClass=LumaDock
+DESKTOP
+  if [ -f "${pkgdir}/opt/LumaDock/resources/app.asar" ]; then
+    true
+  fi
+}

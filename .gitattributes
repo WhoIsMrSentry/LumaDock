@@ -1,0 +1,4 @@
+*.sh text eol=lf
+*.template text eol=lf
+packaging/aur/PKGBUILD* text eol=lf
+.github/workflows/*.yml text eol=lf
