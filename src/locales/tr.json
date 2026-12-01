@@ -637,7 +637,9 @@
     "qrAlwaysSub": "Pano boşken bile anında QR oluşturun veya görsellerden okuyun.",
     "ocrSnipBtn": "Ekrandan Alan Seç & OCR",
     "ocrPickFileBtn": "Görsel Dosya Seç",
-    "ocrEmptyPlaceholder": "Görselden veya ekrandan okunan metin burada görünecek..."
+    "ocrEmptyPlaceholder": "Görselden veya ekrandan okunan metin burada görünecek...",
+    "stickyBtn": "Yapışkan Not",
+    "stickyOpened": "Masaüstü yapışkan notu açıldı"
   },
   "command": {
     "title": "Hızlı Komut",
@@ -1127,7 +1129,8 @@
       "testing": "Test Modu",
       "animations": "Animasyonlar",
       "notifications": "Odak & Bildirimler",
-      "extras": "Ada Ekstraları"
+      "extras": "Ada Ekstraları",
+      "shortcuts": "Genel Kısayollar"
     },
     "fields": {
       "petName": "Onun adı ne?",
@@ -1195,8 +1198,17 @@
       "weatherFxSub": "Hava durumuna göre ada içinde hafif yağmur, kar veya güneş parıltısı",
       "fullscreenHide": "Tam Ekranda Gizle",
       "fullscreenHideSub": "Tam ekran oyun veya videolarda adayı otomatik gizle",
+      "focusDnd": "Odak Rahatsız Etme",
+      "focusDndSub": "Odak sayacı açıkken görev tamamlandı bildirimlerini sessize al",
       "displayMonitor": "Ekran Monitörü",
       "displayMonitorSub": "Dinamik Ada'nın hangi ekranda görüneceğini seçin",
+      "islandAlign": "Ada Konumu",
+      "islandAlignSub": "Adanın ekranın üst kenarındaki yatay hizasını seçin",
+      "alignLeft": "Sol",
+      "alignCenter": "Orta",
+      "alignRight": "Sağ",
+      "topOffset": "Üst Kenar Boşluğu",
+      "topOffsetSub": "Üst sistem çubuklarıyla (GNOME / Waybar / Panel) çakışmayı önleyin",
       "resetDefaults": "Varsayılanlara Sıfırla",
       "resetDefaultsSub": "Tüm tercihleri varsayılan değerlerine döndür",
       "startWithWindows": "Windows ile Başlat",
@@ -1208,6 +1220,18 @@
       "miniHud": "Mini Performans HUD",
       "miniHudSub": "Bekleme çubuğunda Buddy yanında canlı CPU, RAM ve indirme hızı göster",
       "wardrobeAllOpen": "Tüm aksesuar ve renkler açık"
+    },
+    "shortcuts": {
+      "command": "Komut Paleti",
+      "snip": "Ekran Kırpma",
+      "pin": "Pencereyi Üstte Sabitle",
+      "hide": "Adanın Görünümünü Geçici Gizle",
+      "sticky": "Yeni Yapışkan Not",
+      "formatHint": "Örnek: CommandOrControl+Alt+Space (boş bırakırsanız devre dışı kalır)",
+      "resetTitle": "Kısayolları Sıfırla",
+      "resetSub": "Tüm genel klavye kısayollarını varsayılana döndür",
+      "conflict": "Başka bir uygulama tarafından kullanılıyor: {list}",
+      "invalid": "Geçersiz kısayol biçimi (örn. Ctrl+Alt+K)"
     },
     "tests": {
       "hello": "Başlangıç",

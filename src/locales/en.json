@@ -637,7 +637,9 @@
     "qrAlwaysSub": "Generate QR codes anytime or scan copied images.",
     "ocrSnipBtn": "Snip Screen & OCR",
     "ocrPickFileBtn": "Pick Image File",
-    "ocrEmptyPlaceholder": "Extracted OCR text will appear here..."
+    "ocrEmptyPlaceholder": "Extracted OCR text will appear here...",
+    "stickyBtn": "Pin Note",
+    "stickyOpened": "Desktop sticky note opened"
   },
   "command": {
     "title": "Quick Command",
@@ -1127,7 +1129,8 @@
       "testing": "Testing",
       "animations": "Animations",
       "notifications": "Focus & Notifications",
-      "extras": "Island Extras"
+      "extras": "Island Extras",
+      "shortcuts": "Global Shortcuts"
     },
     "fields": {
       "petName": "What is his name?",
@@ -1195,8 +1198,17 @@
       "weatherFxSub": "Subtle rain, snow or sun shimmer inside the island based on weather",
       "fullscreenHide": "Auto-hide in Fullscreen",
       "fullscreenHideSub": "Automatically hide the island during fullscreen games or videos",
+      "focusDnd": "Focus Do-Not-Disturb",
+      "focusDndSub": "Mute task completion alerts while Focus timer runs",
       "displayMonitor": "Display Monitor",
       "displayMonitorSub": "Choose which screen shows the Dynamic Island",
+      "islandAlign": "Island Alignment",
+      "islandAlignSub": "Align the island horizontally along the top edge",
+      "alignLeft": "Left",
+      "alignCenter": "Center",
+      "alignRight": "Right",
+      "topOffset": "Top Edge Offset",
+      "topOffsetSub": "Keep clear of Linux top bars (GNOME / Waybar / Panel)",
       "resetDefaults": "Reset Defaults",
       "resetDefaultsSub": "Restore all preferences to their original settings",
       "startWithWindows": "Start with Windows",
@@ -1208,6 +1220,18 @@
       "miniHud": "Mini Performance HUD",
       "miniHudSub": "Show live CPU, RAM and download speed next to resting Buddy",
       "wardrobeAllOpen": "All accessories and colors unlocked"
+    },
+    "shortcuts": {
+      "command": "Command Palette",
+      "snip": "Screen Snip",
+      "pin": "Pin Active Window",
+      "hide": "Hide Island Briefly",
+      "sticky": "New Sticky Note",
+      "formatHint": "Example: CommandOrControl+Alt+Space (leave blank to disable)",
+      "resetTitle": "Reset Shortcuts",
+      "resetSub": "Restore all global keyboard shortcuts to defaults",
+      "conflict": "In use by another app: {list}",
+      "invalid": "Invalid shortcut format (e.g. Ctrl+Alt+K)"
     },
     "tests": {
       "hello": "Start up",
