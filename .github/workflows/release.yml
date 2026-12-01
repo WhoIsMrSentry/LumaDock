@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ windows-latest, macos-latest ]
+        os: [ windows-latest, macos-latest, ubuntu-latest ]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -88,13 +88,51 @@ jobs:
           name: mac-dist
           path: release-mac/*
 
+  build-linux:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm install --no-save electron-builder
+      - name: Install Linux packagers (RPM + Pacman bsdtar)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm libarchive-tools
+      - name: Inject build-time Spotify Client ID
+        shell: bash
+        env:
+          SPOTIFY_ID: ${{ secrets.LUMADOCK_SPOTIFY_CLIENT_ID }}
+        run: |
+          if [ -n "$SPOTIFY_ID" ]; then
+            node -e 'require("fs").writeFileSync("src/main/build-config.json", JSON.stringify({ spotifyClientId: process.env.SPOTIFY_ID.trim() }) + "\n")'
+          fi
+      - name: Build Linux packages (AppImage, deb, rpm, pacman, tar.gz)
+        run: npx electron-builder --linux --publish never
+      - name: Prepare upload directory
+        shell: bash
+        run: |
+          mkdir -p release-linux
+          find dist -maxdepth 1 -type f \( -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' -o -name '*.pacman' -o -name '*.tar.gz' \) -exec cp {} release-linux/ \;
+          ls -lh release-linux/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-dist
+          path: release-linux/*
+
   publish-release:
-    needs: [ build-win, build-mac ]
+    needs: [ build-win, build-mac, build-linux ]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: win-dist
@@ -103,6 +141,21 @@ jobs:
         with:
           name: mac-dist
           path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-dist
+          path: release-assets
+      - name: Render Arch PKGBUILD for release
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VER="${TAG#v}"
+          PKGVER=$(printf '%s' "$VER" | tr '-' '.')
+          TAR_ASSET=$(find release-assets -maxdepth 1 -name 'LumaDock-*-linux-x64.tar.gz' | head -n 1)
+          if [ -n "$TAR_ASSET" ] && [ -f packaging/aur/PKGBUILD.template ]; then
+            TAR_SHA=$(sha256sum "$TAR_ASSET" | awk '{print $1}')
+            sed -e "s/__PKGVER__/${PKGVER}/g" -e "s/__ASSET_VER__/${VER}/g" -e "s/__SHA256_X64_TAR__/${TAR_SHA}/g" packaging/aur/PKGBUILD.template > release-assets/PKGBUILD
+          fi
       - name: Generate SHA-256 checksums
         working-directory: release-assets
         run: sha256sum * > SHA256SUMS.txt
