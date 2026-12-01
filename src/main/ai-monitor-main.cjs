@@ -189,6 +189,7 @@ function setup(electron, options = {}) {
   let notifyEnabled = true; // Settings → Windows Notifications
   function notifyHook(session) {
     if (!notifyEnabled || !Notification?.isSupported()) return;
+    if (app.lumadockFocusDnd && session.state === 'done') return;
     const titles = {
       question: t(session.permission ? 'notifications.hookPermTitle' : 'notifications.hookQuestionTitle'),
       done: t('notifications.hookDoneTitle'),

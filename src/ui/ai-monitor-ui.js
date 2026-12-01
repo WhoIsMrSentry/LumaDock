@@ -2,9 +2,9 @@
 (function monitorIsland() {
   const api = window.lumadock;
   if (!api?.aiMonitorGet) return;
-  const names = { chatgpt: 'ChatGPT', claude: 'Claude', claudecode: 'Claude Code', codex: 'Codex' };
-  // The four AIs LumaDock can follow: the coding agents (hooks) and the chat apps (their window).
-  const PICKS = [['claudecode', 'Claude Code'], ['codex', 'Codex'], ['claude', 'Claude'], ['chatgpt', 'ChatGPT']];
+  const names = { chatgpt: 'ChatGPT', claude: 'Claude', claudecode: 'Claude Code', codex: 'Codex', gemini: 'Gemini CLI', cursor: 'Cursor Agent' };
+  // The AI tools LumaDock follows: coding agents (hooks) and chat apps.
+  const PICKS = [['claudecode', 'Claude Code'], ['codex', 'Codex'], ['gemini', 'Gemini CLI'], ['cursor', 'Cursor'], ['claude', 'Claude'], ['chatgpt', 'ChatGPT']];
   const t = (key, params) => (window.__lumadockT ? window.__lumadockT(key, params) : key);
   const tn = (keyBase, count, params) => (window.__lumadockTn ? window.__lumadockTn(keyBase, count, params) : keyBase);
   const loc = () => (window.__lumadockLocale ? window.__lumadockLocale() : 'en-US');
@@ -369,7 +369,7 @@
   const lamp = p => `<span class="am-dot ${busy(p) ? 'am-blink' : ''}" style="--lamp:${colourOf(p.state)}"></span>`;
   // After you have looked at Claude Code, green/red/question go quiet again (eyes back to normal).
   function markSeen() {
-    if (currentView === 'monitor' && ['claudecode', 'codex'].includes(selected) && api.aiMonitorHooksSeen) api.aiMonitorHooksSeen().then(update).catch(() => {});
+    if (currentView === 'monitor' && ['claudecode', 'codex', 'gemini', 'cursor'].includes(selected) && api.aiMonitorHooksSeen) api.aiMonitorHooksSeen().then(update).catch(() => {});
   }
   function open(provider, exact) {
     // Claude Code, Codex, Claude or ChatGPT (the switch at the top of the page).
@@ -495,9 +495,16 @@
     const pill = p.connected ? `<span class="ch-status" style="--lamp:${lampOf(st)}"><i class="${busy(p) ? 'am-blink' : ''}"></i>${statusText}${timer}</span>` : '';
     const jump = p.canJump ? `<button type="button" class="cx-jump" id="am-jump" title="${escape(t('monitor.bringWindowFront', { name: p.name }))}">${escape(t('monitor.toTerminal'))} <span>↗</span></button>` : '';
     const picker = p.connected && p.agent !== 'codex' ? modelPicker(p) : { button: '', menu: '' }; // the Claude model choice is for Claude Code only
+    const codingConnected = providers().filter(x => x.kind === 'hooks' && (x.connected || x.hooksInstalled));
+    const switcher = codingConnected.length > 1
+      ? `<div class="am-picks">${codingConnected.map(q => {
+          const stq = q.permission ? 'question' : q.state;
+          return `<button type="button" class="am-pick ${selected === q.provider ? 'on' : ''}" data-pick="${q.provider}"><i class="${busy(q) ? 'am-blink' : ''}" style="--lamp:${colourOf(stq)}"></i>${escape(q.name)}</button>`;
+        }).join('')}</div>`
+      : '';
     const head = p.connected
-      ? `<div class="tc-page-head"><div class="cc-pill"><i style="--lamp:${lampOf(st)}" class="${busy(p) ? 'am-blink' : ''}"></i>${escape(project || p.name)}${project ? `<span>· ${escape(p.name)}</span>` : ''}</div><div class="ch-head-right">${picker.button}${pill}${jump}</div></div>${picker.menu}`
-      : `<div class="tc-page-head"><div><p class="cc-kicker">${escape(p.name)}</p><p class="tc-page-title">${escape(project || p.name)}</p></div><div class="ch-head-right">${picker.button}${pill}${jump}</div></div>${picker.menu}`;
+      ? `<div class="tc-page-head"><div class="cc-pill"><i style="--lamp:${lampOf(st)}" class="${busy(p) ? 'am-blink' : ''}"></i>${escape(project || p.name)}${project ? `<span>· ${escape(p.name)}</span>` : ''}</div><div class="ch-head-right">${picker.button}${pill}${jump}</div></div>${switcher}${picker.menu}`
+      : `<div class="tc-page-head"><div><p class="cc-kicker">${escape(p.name)}</p><p class="tc-page-title">${escape(project || p.name)}</p></div><div class="ch-head-right">${picker.button}${pill}${jump}</div></div>${switcher}${picker.menu}`;
     if (!p.connected) {
       if (p.agent === 'codex' && p.available === false) return head + `<div class="cc-card cc-wide"><p class="cc-big">${escape(t('monitor.codexMissingTitle'))}</p><p class="am-hint">${escape(t('monitor.codexMissingBody'))}</p></div>`;
       return head + `<div class="cc-card cc-wide"><p class="cc-big">${escape(t('monitor.seeActivityTitle', { name: p.name }))}</p><p class="am-hint">${escape(p.agent === 'codex' ? t('monitor.seeActivityCodex') : t('monitor.seeActivityClaude'))}</p>${
@@ -549,7 +556,10 @@
 
     // ---- bottom: reply box (when Claude waits for you) or a small limit line ----
     const u = p.usage?.fiveHour;
-    const limit = u ? `<span class="ch-limit">${escape(t('monitor.fiveHourLimit'))} <b>${u.used}%</b><i><s style="width:${Math.min(100, u.used)}%;background:${ringColour(u.used)}"></s></i></span>` : '';
+    const tokCost = [p.tokens ? `${p.tokens >= 1000 ? (p.tokens / 1000).toFixed(1) + 'k' : p.tokens} tok` : '', Number.isFinite(p.costUsd) ? `$${p.costUsd.toFixed(3)}` : ''].filter(Boolean).join(' · ');
+    const limit = u
+      ? `<span class="ch-limit">${tokCost ? `<em>${escape(tokCost)}</em> · ` : ''}${escape(t('monitor.fiveHourLimit'))} <b>${u.used}%</b><i><s style="width:${Math.min(100, u.used)}%;background:${ringColour(u.used)}"></s></i></span>`
+      : (tokCost ? `<span class="ch-limit">${escape(tokCost)}</span>` : '');
     const footer = p.canReply && !p.ask && !p.plan && !p.permission
       ? `<div class="ch-compose"><textarea id="am-answer" maxlength="5000" placeholder="${escape(st === 'question' ? t('monitor.yourAnswer') : t('monitor.typeForClaude'))}" aria-label="${escape(t('monitor.messageToClaude'))}"></textarea><button type="button" class="am-primary" id="am-send" aria-label="${escape(t('common.send'))}" title="${escape(t('monitor.sendWithEnter'))}">↑</button></div>`
       : `<div class="ch-foot"><span>${escape(busy(p) ? t('monitor.claudeWorkingHint') : st === 'done' ? t('monitor.keepGoingTerminal') : '')}</span>${limit}</div>`;
