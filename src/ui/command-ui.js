@@ -132,6 +132,48 @@
 
   let cmdQuery = '', evalResult = null, trOut = '', cmdTimer = null;
 
+  function parseSlashUi(raw) {
+    const s = String(raw || '').trim();
+    if (!s.startsWith('/')) return null;
+    const parts = s.slice(1).trim().split(/\s+/);
+    const cmd = (parts[0] || '').toLowerCase();
+    const rest = s.slice(1).trim().slice(cmd.length).trim();
+    if (!cmd) return { action: 'help', label: '/2fa · /port · /snip · /note · /focus 25 · /sticky · /hide · /tr ...' };
+    if (cmd === 'tr' || cmd === 'translate') {
+      const m = /^(tr|en|de|fr|es)\s+(.+)$/i.exec(rest);
+      return { action: 'translate', to: m ? m[1].toLowerCase() : '', text: m ? m[2] : rest, label: rest ? `Translate: ${rest}` : 'Translate...' };
+    }
+    const map = { '2fa': 'vault', totp: 'vault', vault: 'vault', port: 'ports', ports: 'ports', docker: 'ports', github: 'github', net: 'net', spotify: 'spotify', note: 'note', not: 'note' };
+    if (map[cmd]) return { action: 'view', view: map[cmd], label: `Open ${map[cmd].toUpperCase()}` };
+    if (cmd === 'focus' || cmd === 'odak') {
+      const mins = /^\d+$/.test(rest) ? Math.max(1, Math.min(180, Number(rest))) : 0;
+      return { action: 'focus', mins, label: mins ? `Start Focus (${mins}m)` : 'Open Focus Timer' };
+    }
+    if (cmd === 'snip') return { action: 'snip', label: 'Start Screen Snip' };
+    if (cmd === 'sticky') return { action: 'sticky', label: 'New Desktop Sticky Note' };
+    if (cmd === 'hide' || cmd === 'gizle') return { action: 'hide', label: 'Hide Island (8s)' };
+    return null;
+  }
+
+  async function executeSlashUi(slash) {
+    if (!slash || slash.action === 'help') return false;
+    if (slash.action === 'view') { setView(slash.view); return true; }
+    if (slash.action === 'focus') {
+      setView('focus');
+      if (slash.mins > 0) window.__lumadockFocus?.start?.(slash.mins * 60);
+      return true;
+    }
+    if (slash.action === 'snip') { setMode('rest'); setTimeout(() => api.snipStart?.(), 90); return true; }
+    if (slash.action === 'sticky') { await api.stickyNoteCreate?.(); return true; }
+    if (slash.action === 'hide') { api.hideIslandTemp?.(8000); return true; }
+    if (slash.action === 'translate' && evalResult?.value) {
+      await api.copyText?.(evalResult.value);
+      window.__lumadockFlash?.(t('common.copiedCheck'), 1200);
+      return true;
+    }
+    return false;
+  }
+
   const COMMANDS = () => [
     { id: 'github', icon: 'GH', name: t('appsDir.githubName'), sub: 'Streak / PR', run: () => setView('github') },
     { id: 'vault', icon: '2F', name: t('appsDir.vaultName'), sub: '2FA / Secrets', run: () => setView('vault') },
@@ -158,6 +200,25 @@
     clearTimeout(cmdTimer);
     const trimmed = q.trim();
     if (!trimmed) { evalResult = null; trOut = ''; render(); return; }
+    const slash = parseSlashUi(trimmed);
+    if (slash) {
+      if (slash.action === 'translate' && slash.text) {
+        evalResult = { kind: 'slash', slash, value: trOut || '...', label: trOut || '...' };
+        cmdTimer = setTimeout(async () => {
+          const r = await api.translateText?.(slash.text, 'auto', slash.to || undefined).catch(() => null);
+          if (cmdQuery.trim() === trimmed && r?.ok && r.translated) {
+            trOut = r.translated;
+            evalResult = { kind: 'slash', slash, value: r.translated, label: `${r.translated} (${r.to?.toUpperCase() || ''})` };
+            render();
+          }
+        }, 200);
+        render();
+        return;
+      }
+      evalResult = { kind: 'slash', slash, value: slash.action === 'help' ? '' : slash.label, label: slash.label };
+      render();
+      return;
+    }
     if (/^tr\s+(.+)/i.test(trimmed)) {
       const phrase = trimmed.replace(/^tr\s+/i, '');
       evalResult = { kind: 'tr', value: trOut || '...', label: trOut || '...' };
@@ -228,7 +289,8 @@
       }));
       const pool = qLower ? [...COMMANDS(), ...sysMatches] : [...COMMANDS(), ...sysMatches.slice(0, 6)];
       const filtered = pool.filter(c => !qLower || c.name.toLowerCase().includes(qLower) || c.id.toLowerCase().includes(qLower) || (c.sub || '').toLowerCase().includes(qLower)).slice(0, 9);
-      const ansHtml = evalResult ? `<div class="hb-answer"><b>= ${esc(evalResult.label)}</b><button type="button" class="hb-btn pri" data-copy-ans="1">${esc(t('common.copy'))}</button></div>` : '';
+      const isRunSlash = evalResult?.kind === 'slash' && evalResult.slash?.action !== 'translate' && evalResult.slash?.action !== 'help';
+      const ansHtml = evalResult ? `<div class="hb-answer"><b>${isRunSlash ? '&gt;' : '='} ${esc(evalResult.label)}</b>${evalResult.value ? `<button type="button" class="hb-btn pri" data-copy-ans="1">${esc(isRunSlash ? t('studio.launch') : t('common.copy'))}</button>` : ''}</div>` : '';
       const swatches = `<div class="hb-swatches">
         <button type="button" class="hb-btn" data-picker-go="1">${esc(t('appsDir.pickerName'))}</button>
         <button type="button" class="hb-btn" data-ruler-go="1">${esc(t('studio.rulerBtn'))}</button>
@@ -424,7 +486,8 @@
   root.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.id === 'hb-cmd-in') {
       e.preventDefault();
-      if (evalResult?.value) { api.copyText?.(evalResult.value); window.__lumadockFlash?.(t('common.copiedCheck'), 1200); }
+      if (evalResult?.kind === 'slash') { executeSlashUi(evalResult.slash); }
+      else if (evalResult?.value) { api.copyText?.(evalResult.value); window.__lumadockFlash?.(t('common.copiedCheck'), 1200); }
       else root.querySelector('.hb-cmd[data-cmd]')?.click();
     }
     if (e.key === 'Enter' && e.target.id === 'hb-wx-city') { e.preventDefault(); root.querySelector('[data-save-city]')?.click(); }
@@ -432,7 +495,10 @@
   });
   root.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.copyAns && evalResult?.value) { await api.copyText?.(evalResult.value); window.__lumadockFlash?.(t('common.copiedCheck'), 1200); return; }
+    if (b.dataset.copyAns && evalResult?.value) {
+      if (evalResult.kind === 'slash') { await executeSlashUi(evalResult.slash); return; }
+      await api.copyText?.(evalResult.value); window.__lumadockFlash?.(t('common.copiedCheck'), 1200); return;
+    }
     if (b.dataset.copyHex) { await api.copyText?.(b.dataset.copyHex); window.__lumadockFlash?.(t('home.copiedColor', { hex: b.dataset.copyHex }), 1400); return; }
     if (b.dataset.pickerGo) { const res = await (api.eyedropperStart ? api.eyedropperStart('picker') : api.buddyPickColor?.()); if (res?.ok && res.hex) { refreshColors(); window.__lumadockFlash?.(t('home.copiedColor', { hex: res.hex }), 2200); } return; }
     if (b.dataset.rulerGo) { await api.eyedropperStart?.('ruler'); return; }
