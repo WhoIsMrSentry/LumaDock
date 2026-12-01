@@ -93,8 +93,8 @@
       window.__lumadockPreviewPrefs(d.prefs);
       return;
     }
-    // these really happen right now: quit, restart and the test buttons (they test the island itself)
-    if (el.dataset.quit || el.dataset.restart || el.dataset.test) { el.click(); return; }
+    // these really happen right now: quit, restart, shortcut changes and the test buttons (they test the island itself)
+    if (el.dataset.quit || el.dataset.restart || el.dataset.test || el.dataset.shortcutSave || el.dataset.shortcutReset) { el.click(); return; }
     window.__lumadockWithDraft(d.prefs, () => el.click());
     window.__lumadockPreviewPrefs(d.prefs);
   }
