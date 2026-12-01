@@ -12,6 +12,15 @@ const os = require('node:os');
 const path = require('node:path');
 const { generateQrDataUrl } = require('../shared/qr.cjs');
 const { explainCron, nextCronRuns, testRegex, encryptVaultBackup, decryptVaultBackup } = require('../shared/dev-kit.cjs');
+const {
+  readLinuxBrightness,
+  setLinuxBrightness,
+  readLinuxTopProcesses,
+  readLinuxFileLocks,
+  scanLinuxApps,
+  launchLinuxApp,
+  launchLinuxSsh
+} = require('./linux-helpers.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const HW_TOOLS_PS = path.join(__dirname, '..', 'native', 'hardware-tools.ps1');
@@ -302,10 +311,40 @@ function setupPowerTools(electron, deps) {
   const { app, clipboard, dialog, safeStorage, shell } = electron;
   const { handle, send, readJson, writeJson, devTools, suppressClipHistory, onAppQuit } = deps;
 
+  let localVaultKey = null;
+  function getLocalVaultKey() {
+    if (localVaultKey) return localVaultKey;
+    const keyFile = path.join(app.getPath('userData'), 'vault-key.bin');
+    try {
+      if (fs.existsSync(keyFile)) {
+        const buf = fs.readFileSync(keyFile);
+        if (buf.length === 32) { localVaultKey = buf; return buf; }
+      }
+      fs.mkdirSync(path.dirname(keyFile), { recursive: true });
+      const fresh = crypto.randomBytes(32);
+      fs.writeFileSync(keyFile, fresh, { mode: 0o600 });
+      localVaultKey = fresh;
+      return fresh;
+    } catch {
+      return null;
+    }
+  }
+
+  const vaultProtectionLabel = () => (safeStorage?.isEncryptionAvailable?.()
+    ? (process.platform === 'win32' ? 'DPAPI' : process.platform === 'darwin' ? 'Keychain' : 'Keyring')
+    : 'AES-256');
+
   const encrypt = val => {
     try {
       if (safeStorage?.isEncryptionAvailable?.()) {
         return 'dpapi:' + safeStorage.encryptString(String(val)).toString('base64');
+      }
+      const key = getLocalVaultKey();
+      if (key) {
+        const iv = crypto.randomBytes(12);
+        const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+        const enc = Buffer.concat([cipher.update(String(val), 'utf8'), cipher.final()]);
+        return `aes256gcm:${iv.toString('base64')}.${cipher.getAuthTag().toString('base64')}.${enc.toString('base64')}`;
       }
     } catch {}
     return 'b64:' + Buffer.from(String(val), 'utf8').toString('base64');
@@ -315,6 +354,15 @@ function setupPowerTools(electron, deps) {
     try {
       if (s.startsWith('dpapi:') && safeStorage?.isEncryptionAvailable?.()) {
         return safeStorage.decryptString(Buffer.from(s.slice(6), 'base64'));
+      }
+      if (s.startsWith('aes256gcm:')) {
+        const key = getLocalVaultKey();
+        const [ivB64, tagB64, dataB64] = s.slice(10).split('.');
+        if (key && ivB64 && tagB64 && dataB64) {
+          const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivB64, 'base64'));
+          decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
+          return Buffer.concat([decipher.update(Buffer.from(dataB64, 'base64')), decipher.final()]).toString('utf8');
+        }
       }
       if (s.startsWith('b64:')) return Buffer.from(s.slice(4), 'base64').toString('utf8');
     } catch {}
@@ -356,7 +404,11 @@ function setupPowerTools(electron, deps) {
     secretEnc: encrypt(parsed.secret)
   });
 
-  handle('power:totp-list', async () => ({ items: renderTotpView(), encrypted: Boolean(safeStorage?.isEncryptionAvailable?.()) }));
+  handle('power:totp-list', async () => ({
+    items: renderTotpView(),
+    encrypted: Boolean(safeStorage?.isEncryptionAvailable?.() || getLocalVaultKey()),
+    protection: vaultProtectionLabel()
+  }));
   handle('power:totp-add', async payload => {
     const uri = String(payload?.uri || '').trim();
     if (/^otpauth-migration:\/\//i.test(uri)) {
@@ -524,12 +576,15 @@ function setupPowerTools(electron, deps) {
   });
 
   // ---------- 2. Hardware Brightness, Top Processes & File Locksmith ----------
-  const PROTECTED_PROCS = new Set(['system', 'idle', 'smss', 'csrss', 'wininit', 'services', 'lsass', 'winlogon', 'dwm', 'svchost', 'explorer', 'launchd', 'kernel_task']);
+  const PROTECTED_PROCS = new Set(['system', 'idle', 'smss', 'csrss', 'wininit', 'services', 'lsass', 'winlogon', 'dwm', 'svchost', 'explorer', 'launchd', 'kernel_task', 'systemd', 'init', 'kthreadd', 'dbus-daemon', 'xorg', 'xwayland', 'gnome-shell', 'kwin_wayland', 'sway', 'hyprland']);
   async function listTopProcesses() {
     if (process.platform === 'win32') {
       const res = await execHwJson('top-procs');
       const list = Array.isArray(res?.processes) ? res.processes : [];
       return { ...res, processes: list, procs: list };
+    }
+    if (process.platform === 'linux') {
+      return readLinuxTopProcesses();
     }
     if (process.platform === 'darwin') {
       try {
@@ -555,6 +610,7 @@ function setupPowerTools(electron, deps) {
   async function findFileLocks(target) {
     if (!target) return { ok: true, target: '', locks: [] };
     if (process.platform === 'win32') return execHwJson('file-locks', target);
+    if (process.platform === 'linux') return readLinuxFileLocks(target);
     if (process.platform === 'darwin') {
       try {
         const out = await execFileAsync('lsof', ['-F', 'pcn', '--', target], 4000);
@@ -577,6 +633,7 @@ function setupPowerTools(electron, deps) {
     return { ok: true, target, locks: [], unsupported: true };
   }
   handle('power:brightness-list', async () => {
+    if (process.platform === 'linux') return readLinuxBrightness();
     if (process.platform !== 'win32') return { ok: true, monitors: [], unsupported: true };
     const res = await execHwJson('brightness-list');
     const monitors = (Array.isArray(res?.monitors) ? res.monitors : []).map(m => {
@@ -585,7 +642,12 @@ function setupPowerTools(electron, deps) {
     });
     return { ...res, monitors };
   });
-  handle('power:brightness-set', async payload => execHwJson('brightness-set', String(payload?.id || 'all').slice(0, 32), Number(payload?.value ?? 70)));
+  handle('power:brightness-set', async payload => {
+    const id = String(payload?.id || 'all').slice(0, 32);
+    const val = Number(payload?.value ?? 70);
+    if (process.platform === 'linux') return setLinuxBrightness(id, val);
+    return execHwJson('brightness-set', id, val);
+  });
   handle('power:top-procs', async () => listTopProcesses());
   handle('power:proc-kill', async payload => {
     const pid = Number(payload?.pid);
@@ -605,10 +667,17 @@ function setupPowerTools(electron, deps) {
     return { ...r, path: pick.filePaths[0] };
   });
 
-  // ---------- 3. Docker Container Quick Manager ----------
+  // ---------- 3. Docker / Podman Container Quick Manager ----------
+  async function execContainerCli(args, timeout = 3000) {
+    try { return await execFileAsync('docker', args, timeout); }
+    catch (err) {
+      if (process.platform === 'linux') return execFileAsync('podman', args, timeout);
+      throw err;
+    }
+  }
   handle('power:docker-list', async () => {
     try {
-      const out = await execFileAsync('docker', ['ps', '-a', '--format', '{{json .}}'], 3000);
+      const out = await execContainerCli(['ps', '-a', '--format', '{{json .}}'], 3000);
       const containers = out.split(/\r?\n/).filter(Boolean).map(line => {
         try {
           const j = JSON.parse(line);
@@ -633,13 +702,13 @@ function setupPowerTools(electron, deps) {
     const id = String(payload?.id || '').trim();
     const action = String(payload?.action || '').trim();
     if (!/^[a-z0-9_.-]{2,64}$/i.test(id) || !['start', 'stop', 'restart'].includes(action)) throw new Error('Invalid docker request.');
-    await execFileAsync('docker', [action, id], 12000);
+    await execContainerCli([action, id], 12000);
     return { done: true };
   });
   handle('power:docker-logs', async payload => {
     const id = String(payload?.id || '').trim();
     if (!/^[a-z0-9_.-]{2,64}$/i.test(id)) throw new Error('Invalid container.');
-    const out = await execFileAsync('docker', ['logs', '--tail', '35', id], 4000).catch(e => String(e?.stderr || e?.stdout || e?.message || ''));
+    const out = await execContainerCli(['logs', '--tail', '35', id], 4000).catch(e => String(e?.stderr || e?.stdout || e?.message || ''));
     return { logs: out.slice(-4000) };
   });
 
@@ -816,6 +885,7 @@ function setupPowerTools(electron, deps) {
   // ---------- 7. Universal App / SSH / Project Launcher ----------
   let launcherCache = null, launcherAt = 0;
   function scanStartMenuApps() {
+    if (process.platform === 'linux') return scanLinuxApps();
     if (process.platform === 'darwin') {
       const dirs = ['/Applications', path.join(os.homedir(), 'Applications')];
       const items = [];
@@ -904,7 +974,12 @@ function setupPowerTools(electron, deps) {
     if (kind === 'app') {
       const allowed = loadLauncherItems().some(it => it.kind === 'app' && it.target === target);
       if (!allowed) throw new Error('Application path not in indexed launcher allowlist.');
-      await shell.openPath(target);
+      if (process.platform === 'linux' && target.endsWith('.desktop')) {
+        const launched = await launchLinuxApp(target);
+        if (!launched) await shell.openPath(target);
+      } else {
+        await shell.openPath(target);
+      }
       return { ok: true };
     }
     if (kind === 'project') {
@@ -912,7 +987,9 @@ function setupPowerTools(electron, deps) {
       return { ok: true };
     }
     if (kind === 'ssh' && /^[a-zA-Z0-9._@-]+$/.test(target)) {
-      if (process.platform === 'darwin') {
+      if (process.platform === 'linux') {
+        await launchLinuxSsh(target);
+      } else if (process.platform === 'darwin') {
         execFile('osascript', ['-e', `tell application "Terminal" to do script "ssh ${target}"`, '-e', 'tell application "Terminal" to activate'], () => {});
       } else {
         execFile('wt.exe', ['new-tab', 'ssh', target], { windowsHide: false }, err => {

@@ -43,8 +43,9 @@
   let httpMethod = 'GET', httpUrl = 'https://httpbin.org/get', httpBody = '', httpRes = null, httpBusy = false;
   let webhook = { active: false, running: false, url: '', logs: [], events: [] };
   let kitMode = 'jwt', kitInA = '', kitInB = '', kitOut = '';
+  let vaultProtection = window.lumadock?.platform === 'win32' ? 'DPAPI' : window.lumadock?.platform === 'darwin' ? 'Keychain' : 'Keyring';
 
-  const refreshTotp = () => api.totpList?.().then(r => { if (r?.ok) totpItems = r.items || []; }).catch(() => {});
+  const refreshTotp = () => api.totpList?.().then(r => { if (r?.ok) { totpItems = r.items || []; if (r.protection) vaultProtection = r.protection; } }).catch(() => {});
   const refreshSecrets = () => api.secretList?.().then(r => { if (r?.ok) secretItems = r.items || []; }).catch(() => {});
   const refreshWebhook = () => api.webhookStatus?.().then(r => { if (r?.ok) webhook = r; }).catch(() => {});
 
@@ -197,7 +198,7 @@
           <div style="display:flex;gap:5px"><button type="button" class="pw-btn pri" data-scopy="${esc(s.id)}">${esc(t('common.copy'))}</button><button type="button" class="pw-btn bad" data-sdel="${esc(s.id)}">x</button></div>
         </div>`).join('') || `<small style="color:#8f998d">${esc(t('powerTools.secretsEmpty'))}</small>`;
         body = `<div class="pw-cols">
-          <div class="pw-card"><h4>${esc(t('powerTools.secretsTab'))} (DPAPI · 30s auto-clear)</h4>${sList}
+          <div class="pw-card"><h4>${esc(t('powerTools.secretsTab'))} (${esc(vaultProtection)} · 30s auto-clear)</h4>${sList}
             <div style="display:flex;gap:5px;margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,.06)">
               <input id="pw-v-pass" type="password" placeholder="${esc(t('powerTools.vaultPassPh'))}" value="${esc(vaultPass)}" style="flex:1;min-width:90px">
               <button type="button" class="pw-btn" data-vexport="1">${esc(t('powerTools.vaultExport'))}</button>
