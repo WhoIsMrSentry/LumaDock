@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>LumaDock Sticky Note</title>
+<style>
+  :root{color-scheme:dark;--bg:#162019;--bd:rgba(198,233,148,.42);--acc:#c6e994}
+  *{box-sizing:border-box}
+  *::-webkit-scrollbar{width:6px;height:6px}
+  *::-webkit-scrollbar-track{background:transparent}
+  *::-webkit-scrollbar-thumb{background:rgba(160,175,155,.35);border-radius:999px}
+  *::-webkit-scrollbar-button{display:none;width:0;height:0}
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:12.5px/1.45 "Segoe UI",system-ui,sans-serif;color:#eef4ea}
+  .wrap{height:100%;display:flex;flex-direction:column;border-radius:14px;background:var(--bg);border:1px solid var(--bd);box-shadow:0 12px 28px rgba(0,0,0,.42);overflow:hidden}
+  .bar{display:flex;align-items:center;gap:6px;padding:7px 10px;-webkit-app-region:drag;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(0,0,0,.18)}
+  .bar b{font-size:11px;letter-spacing:.04em;color:var(--acc);flex:1;white-space:nowrap}
+  .bar button,.dots button{-webkit-app-region:no-drag;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#dce5d8;border-radius:7px;padding:2px 7px;font:600 10.5px inherit;cursor:pointer}
+  .bar button:hover{background:rgba(255,255,255,.14);color:#fff}
+  .bar button.on{background:var(--acc);color:#121a0e;border-color:var(--acc)}
+  .dots{display:flex;gap:4px;-webkit-app-region:no-drag}
+  .dot{width:12px !important;height:12px;padding:0 !important;border-radius:50% !important}
+  textarea{flex:1;width:100%;border:0;resize:none;outline:none;background:transparent;color:#f3f7ef;padding:10px 12px;font:12.5px/1.5 "Segoe UI",system-ui,sans-serif}
+  textarea::placeholder{color:rgba(220,232,216,.38)}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="bar">
+    <b>NOTE</b>
+    <div class="dots" id="dots"></div>
+    <button type="button" id="btn-pin" class="on" title="Always on top">Pin</button>
+    <button type="button" id="btn-new" title="New sticky note">+</button>
+    <button type="button" id="btn-del" title="Delete">Del</button>
+    <button type="button" id="btn-close" title="Hide">x</button>
+  </div>
+  <textarea id="txt" placeholder="Quick note..." maxlength="6000"></textarea>
+</div>
+<script>
+'use strict';
+(() => {
+  const api = window.lumadockOverlay;
+  if (!api?.onStickyInit) return;
+  let note = null, colors = {}, saveTimer = null;
+  const wrap = document.getElementById('wrap');
+  const txt = document.getElementById('txt');
+  const dots = document.getElementById('dots');
+  const pinBtn = document.getElementById('btn-pin');
+
+  function paint() {
+    if (!note) return;
+    const c = colors[note.color] || Object.values(colors)[0];
+    if (c) {
+      wrap.style.setProperty('--bg', c.bg);
+      wrap.style.setProperty('--bd', c.border);
+      wrap.style.setProperty('--acc', c.accent);
+    }
+    pinBtn.classList.toggle('on', note.pinned !== false);
+  }
+
+  api.onStickyInit(data => {
+    note = data?.note || null;
+    colors = data?.colors || {};
+    if (!note) return;
+    txt.value = note.text || '';
+    dots.innerHTML = Object.entries(colors).map(([k, v]) => `<button type="button" class="dot" data-color="${k}" style="background:${v.accent}" aria-label="${k}"></button>`).join('');
+    paint();
+    txt.focus();
+  });
+
+  txt.addEventListener('input', () => {
+    if (!note) return;
+    note.text = txt.value;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => api.stickyUpdate({ id: note.id, text: note.text }).catch(() => {}), 260);
+  });
+
+  dots.addEventListener('click', e => {
+    const b = e.target.closest('[data-color]');
+    if (!b || !note) return;
+    note.color = b.dataset.color;
+    paint();
+    api.stickyUpdate({ id: note.id, color: note.color }).catch(() => {});
+  });
+
+  pinBtn.addEventListener('click', () => {
+    if (!note) return;
+    note.pinned = !(note.pinned !== false);
+    paint();
+    api.stickyUpdate({ id: note.id, pinned: note.pinned }).catch(() => {});
+  });
+
+  document.getElementById('btn-new').addEventListener('click', () => note && api.stickyAction({ id: note.id, action: 'new' }));
+  document.getElementById('btn-del').addEventListener('click', () => note && api.stickyAction({ id: note.id, action: 'delete' }));
+  document.getElementById('btn-close').addEventListener('click', () => note && api.stickyAction({ id: note.id, action: 'close' }));
+})();
+</script>
+</body>
+</html>

@@ -155,6 +155,7 @@
         <button type="button" class="tl-tab ${noteTab === 'note' ? 'on' : ''}" data-ntab="note">${esc(t('toolsPage.noteTab'))}</button>
         <button type="button" class="tl-tab ${noteTab === 'todo' ? 'on' : ''}" data-ntab="todo">To-Do (${(vault.todos || []).filter(x => !x.done).length})</button>
         <button type="button" class="tl-tab ${noteTab === 'prompts' ? 'on' : ''}" data-ntab="prompts">${esc(t('toolsPage.promptsTab'))}</button>
+        <button type="button" class="tl-tab" data-sticky-pop="1">${esc(t('toolsPage.stickyBtn'))}</button>
       </div></div>`;
       if (noteTab === 'note') {
         const existing = root.querySelector('textarea#tl-note');
@@ -231,6 +232,12 @@
     }
     const copyStr = e.target.closest('[data-copy-str]');
     if (copyStr) { await api.copyText?.(copyStr.dataset.copyStr); window.__lumadockFlash?.(t('common.copiedCheck'), 1400); return; }
+    if (e.target.closest('[data-sticky-pop]')) {
+      const seed = noteTab === 'note' ? String(note || '').slice(0, 6000) : '';
+      await api.stickyNoteCreate?.({ text: seed });
+      window.__lumadockFlash?.(t('toolsPage.stickyOpened'), 1600);
+      return;
+    }
     const ntab = e.target.closest('[data-ntab]'); if (ntab) { noteTab = ntab.dataset.ntab; await loadVault(); render(true); return; }
     const pinBtn = e.target.closest('[data-pin]');
     if (pinBtn) { e.stopPropagation(); const item = clips[Number(pinBtn.dataset.pin)]; if (item?.text) { const r = await api.vaultPin?.(item.text); if (r?.vault) vault = r.vault; render(true); } return; }
