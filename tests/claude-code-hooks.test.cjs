@@ -4,7 +4,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-process.env.LUMADOCK_HOOK_PORT ||= '47899';
+const { execFileSync } = require('node:child_process');
+if (!process.env.LUMADOCK_HOOK_PORT) {
+  const p = execFileSync(process.execPath, ['-e', "const s=require('net').createServer();s.listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close();});"], { encoding: 'utf8' }).trim();
+  process.env.LUMADOCK_HOOK_PORT = /^\d+$/.test(p) ? p : '52899';
+}
 const { createHub, EVENTS, PORT } = require('../src/main/claude-code-hooks.cjs');
 const { setLanguage } = require('../src/shared/i18n.cjs');
 setLanguage('en');

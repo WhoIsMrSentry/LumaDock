@@ -86,8 +86,12 @@ test('settings-app URL allowlist & semver comparison behave securely', () => {
 });
 
 test('claude-code-hooks supports Gemini CLI & Cursor hooks plus token/cost telemetry', async () => {
-  process.env.LUMADOCK_HOOK_PORT ||= '47898';
-  const { createHub, GEMINI_EVENTS, CURSOR_EVENTS } = require(path.join(ROOT, 'src', 'main', 'claude-code-hooks.cjs'));
+  const freePort = execFileSync(process.execPath, ['-e', "const s=require('net').createServer();s.listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close();});"], { encoding: 'utf8' }).trim();
+  if (/^\d+$/.test(freePort)) process.env.LUMADOCK_HOOK_PORT = freePort;
+  else process.env.LUMADOCK_HOOK_PORT ||= '52898';
+  const hookModPath = path.join(ROOT, 'src', 'main', 'claude-code-hooks.cjs');
+  delete require.cache[require.resolve(hookModPath)];
+  const { createHub, GEMINI_EVENTS, CURSOR_EVENTS } = require(hookModPath);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lumadock-multiagent-'));
   let hub;
   try {
