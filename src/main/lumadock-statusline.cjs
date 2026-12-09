@@ -4,6 +4,9 @@
 // of your 5-hour and weekly limit you have used. We forward that to LumaDock (for the ring) and
 // print a short status line in the terminal. Usage: node lumadock-statusline.cjs <token>
 const http = require('node:http');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { t } = require('../shared/i18n.cjs');
 
 let input = '';
@@ -29,8 +32,17 @@ process.stdin.on('end', () => {
   if (usage.context != null) parts.push(t('monitor.statusLineContext', { pct: usage.context }));
   process.stdout.write(parts.join(' · ') + '\n');
 
+  const resolvePort = () => {
+    const envP = Number(process.env.LUMADOCK_HOOK_PORT);
+    if (envP > 0) return envP;
+    try {
+      const saved = Number(fs.readFileSync(path.join(os.homedir(), '.lumadock-hook-port'), 'utf8').trim());
+      if (saved > 0) return saved;
+    } catch {}
+    return 47823;
+  };
   const body = JSON.stringify(usage);
-  const port = Number(process.env.LUMADOCK_HOOK_PORT) || 47823;
+  const port = resolvePort();
   const req = http.request({ host: '127.0.0.1', port, path: '/lumadock-status', method: 'POST', timeout: 800,
     headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body), 'x-lumadock-token': process.argv[2] || '' } });
   req.on('error', () => {}); // LumaDock not running: the status line still works.

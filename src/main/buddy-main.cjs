@@ -13,6 +13,7 @@ const { execFile, spawn } = require('node:child_process');
 const chatgpt = require('./chatgpt-provider');
 const { t, getLanguage, normalizeLang } = require('../shared/i18n.cjs');
 const { runOcrFromFile } = require('./dev-tools-main.cjs');
+const { darwinWindowAt, darwinCaptureRect } = require('./darwin-helpers.cjs');
 let ai = null; // { resolveAIConfig, openAIRequest, extractResponseText } from project-mode-main.js
 
 let layer = null, layerDisplay = null, follow = null, lang = '';
@@ -105,6 +106,20 @@ app.on('before-quit', () => { try { eyes?.kill(); } catch {} });
 
 // The window under a screen point (DIP), kept inside its screen. null when there is nothing useful.
 async function windowAt(point) {
+  if (process.platform === 'darwin') {
+    const win = await darwinWindowAt(point).catch(() => null);
+    if (!win) return null;
+    const b = screen.getDisplayNearestPoint(point).bounds;
+    const x = Math.max(win.rect.x, b.x), y = Math.max(win.rect.y, b.y);
+    const clipped = {
+      x,
+      y,
+      width: Math.max(40, Math.min(win.rect.x + win.rect.width, b.x + b.width) - x),
+      height: Math.max(30, Math.min(win.rect.y + win.rect.height, b.y + b.height) - y)
+    };
+    return { process: win.process, title: win.title, app: friendly(win.process, win.title), rect: clipped };
+  }
+  if (process.platform !== 'win32') return null;
   const physical = screen.dipToScreenPoint(point);
   const win = await see(`at ${physical.x} ${physical.y}`);
   if (!win || win.w == null) return null;
@@ -123,10 +138,12 @@ function create() {
   layer = new BrowserWindow({
     frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, minimizable: false, maximizable: false,
     fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false, focusable: true, enableLargerThanScreen: true,
+    ...(process.platform === 'darwin' ? { type: 'panel', roundedCorners: false } : {}),
     icon: path.join(ROOT, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon-512.png'),
     webPreferences: { preload: path.join(ROOT, 'buddy-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false }
   });
   layer.setAlwaysOnTop(true, 'screen-saver');
+  layer.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   layer.setIgnoreMouseEvents(true, { forward: true });
   layer.loadFile(path.join(ROOT, 'buddy.html'), { query: process.env.BUDDY_DEBUG ? { test: '1' } : {} }); // tests: a fake mouse cannot hold the button
   startEyes(); // ready before the first drag (it takes a second to start)
@@ -254,25 +271,35 @@ function useAgent(id) {
 }
 
 function friendly(proc, title) {
-  const names = { chrome: 'Chrome', msedge: 'Edge', firefox: 'Firefox', brave: 'Brave', opera: 'Opera', winword: 'Word', excel: 'Excel',
-    powerpnt: 'PowerPoint', outlook: 'Outlook', code: 'VS Code', explorer: bt('buddy.apps.explorer'), notepad: bt('buddy.apps.notepad'),
-    windowsterminal: 'Terminal', discord: 'Discord', spotify: 'Spotify', acrobat: 'PDF', acrord32: 'PDF' };
+  const names = { chrome: 'Chrome', 'google chrome': 'Chrome', safari: 'Safari', msedge: 'Edge', 'microsoft edge': 'Edge',
+    firefox: 'Firefox', brave: 'Brave', 'brave browser': 'Brave', opera: 'Opera', arc: 'Arc',
+    winword: 'Word', 'microsoft word': 'Word', pages: 'Pages', excel: 'Excel', powerpnt: 'PowerPoint', outlook: 'Outlook',
+    code: 'VS Code', 'visual studio code': 'VS Code', cursor: 'Cursor', zed: 'Zed', finder: 'Finder', notes: 'Notes',
+    terminal: 'Terminal', iterm2: 'iTerm2', warp: 'Warp', wezterm: 'WezTerm', ghostty: 'Ghostty',
+    explorer: bt('buddy.apps.explorer'), notepad: bt('buddy.apps.notepad'), windowsterminal: 'Terminal',
+    discord: 'Discord', slack: 'Slack', spotify: 'Spotify', acrobat: 'PDF', acrord32: 'PDF', preview: 'Preview' };
   const name = names[proc] || (proc ? proc[0].toUpperCase() + proc.slice(1) : '');
   if (proc === 'explorer' && /^Program Manager$/.test(title)) return bt('buddy.apps.desktop');
-  const short = title.replace(/\s+[-–—]\s+(Google Chrome|Microsoft Edge|Mozilla Firefox|Word|Brave|Opera)$/i, '').slice(0, 60);
+  const short = title.replace(/\s+[-–—]\s+(Google Chrome|Microsoft Edge|Mozilla Firefox|Word|Brave|Opera|Safari)$/i, '').slice(0, 60);
   return short && short !== name ? `${name} · ${short}` : name;
 }
 
 // A screenshot of the framed area, for the AI. The layer (Robo, the frame) stays on screen: only for this
 // moment it is left out of screen captures, so it still shows up in your own screen recordings.
 async function screenshot(point, area) {
-  const shotRect = screen.dipToScreenRect(null, area), file = path.join(os.tmpdir(), 'lumadock-buddy.png');
+  const file = path.join(os.tmpdir(), 'lumadock-buddy.png');
   layer.setContentProtection(true);
   await new Promise(r => setTimeout(r, 30));
   try {
     fs.rmSync(file, { force: true });
-    const done = await see(`shot ${shotRect.x} ${shotRect.y} ${shotRect.width} ${shotRect.height} ${file}`, 8000);
-    if (!done.ok || !fs.existsSync(file)) return null;
+    if (process.platform === 'darwin') {
+      const captured = await darwinCaptureRect(area, file).catch(() => false);
+      if (!captured || !fs.existsSync(file)) return null;
+    } else {
+      const shotRect = screen.dipToScreenRect(null, area);
+      const done = await see(`shot ${shotRect.x} ${shotRect.y} ${shotRect.width} ${shotRect.height} ${file}`, 8000);
+      if (!done.ok || !fs.existsSync(file)) return null;
+    }
   } finally { if (layer && !layer.isDestroyed()) layer.setContentProtection(false); }
   let img = nativeImage.createFromPath(file);
   if (img.getSize().width > 1600) { img = img.resize({ width: 1600, quality: 'good' }); fs.writeFileSync(file, img.toPNG()); } // big windows: smaller for the AI
@@ -322,8 +349,18 @@ async function askAI(prompt, instructions, images = []) {
 // CLAUDE.md and plugins, so Robo's own questions never show up as a Claude Code session in the island.
 // It may only read the photo, in its own folder.
 function claudeExe() {
-  const home = path.join(os.homedir(), '.local', 'bin', 'claude.exe');
-  return fs.existsSync(home) ? home : 'claude';
+  if (process.platform === 'win32') {
+    const home = path.join(os.homedir(), '.local', 'bin', 'claude.exe');
+    return fs.existsSync(home) ? home : 'claude';
+  }
+  for (const cand of [
+    path.join(os.homedir(), '.local', 'bin', 'claude'),
+    '/opt/homebrew/bin/claude',
+    '/usr/local/bin/claude'
+  ]) {
+    if (fs.existsSync(cand)) return cand;
+  }
+  return 'claude';
 }
 // edit: { cwd } lets Claude change files, but only in that project folder (Read/Edit/Glob/Grep, no commands).
 function askClaude(prompt, instructions, images, edit = null) {

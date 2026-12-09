@@ -12,6 +12,14 @@ const { createZipFromPaths, convertImageFile } = require('./zip-and-media.cjs');
 const { setupSnipAndPin } = require('./snip-pin-main.cjs');
 const { createContextEngine } = require('./context-engine.cjs');
 const { listAudioMixer, controlAudioApp, setAudioDevice } = require('./linux-helpers.cjs');
+const {
+  listDarwinAudioMixer,
+  controlDarwinAudioApp,
+  setDarwinAudioDevice,
+  listDarwinWindows,
+  darwinFocusPid,
+  setDarwinMicMute
+} = require('./darwin-helpers.cjs');
 const i18n = require('../shared/i18n.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
@@ -111,6 +119,8 @@ function setupStudio(electron, deps) {
     let res;
     if (process.platform === 'linux') {
       res = await listAudioMixer().catch(() => ({ ok: false, devices: [], sessions: [] }));
+    } else if (process.platform === 'darwin') {
+      res = await listDarwinAudioMixer().catch(() => ({ ok: false, devices: [], sessions: [] }));
     } else if (process.platform === 'win32') {
       res = await execPsJson(AUDIO_MIXER_PS, ['-Action', 'list']).catch(() => ({ ok: false, devices: [], sessions: [] }));
     } else {
@@ -125,11 +135,12 @@ function setupStudio(electron, deps) {
 
   async function setAppVolumeTarget(target, vol) {
     if (process.platform === 'linux') return controlAudioApp('set-app', String(target), String(vol));
+    if (process.platform === 'darwin') return controlDarwinAudioApp('set-app', String(target), String(vol));
     return execPsJson(AUDIO_MIXER_PS, ['-Action', 'set-app', '-Target', String(target), '-Value', String(vol)]);
   }
 
   async function applyDucking(duck, isUndo = false) {
-    if (process.platform !== 'win32' && process.platform !== 'linux') return;
+    if (process.platform !== 'win32' && process.platform !== 'linux' && process.platform !== 'darwin') return;
     try {
       if (duck) {
         const res = await refreshAudioSessions(true);
@@ -166,7 +177,9 @@ function setupStudio(electron, deps) {
     const muted = payload?.muted ? '1' : '0';
     const res = process.platform === 'linux'
       ? await controlAudioApp('mute-app', String(pid), muted)
-      : await execPsJson(AUDIO_MIXER_PS, ['-Action', 'mute-app', '-Target', String(pid), '-Value', muted]);
+      : process.platform === 'darwin'
+        ? await controlDarwinAudioApp('mute-app', String(pid), muted)
+        : await execPsJson(AUDIO_MIXER_PS, ['-Action', 'mute-app', '-Target', String(pid), '-Value', muted]);
     cachedAudio = res; audioFetchedAt = Date.now();
     return res;
   });
@@ -175,7 +188,9 @@ function setupStudio(electron, deps) {
     if (!id || id.length > 200) throw new Error(i18n.t('common.notFound'));
     const res = process.platform === 'linux'
       ? await setAudioDevice(id)
-      : await execPsJson(AUDIO_MIXER_PS, ['-Action', 'set-device', '-Target', id]);
+      : process.platform === 'darwin'
+        ? await setDarwinAudioDevice(id)
+        : await execPsJson(AUDIO_MIXER_PS, ['-Action', 'set-device', '-Target', id]);
     cachedAudio = res; audioFetchedAt = Date.now();
     return res;
   });
@@ -183,10 +198,20 @@ function setupStudio(electron, deps) {
   // ---------- 3. Universal Window Pinner / Opacity / Ghost Mode ----------
   let lastTargetWindow = null;
   handle('extras:win-list', async () => {
+    if (process.platform === 'darwin') return listDarwinWindows();
     if (process.platform !== 'win32') return { ok: true, unsupported: true, windows: [] };
     return execPsJson(WIN_TOOLS_PS, ['-Action', 'list', '-SkipPid', String(process.pid)]);
   });
   handle('extras:win-pin', async payload => {
+    if (process.platform === 'darwin') {
+      const pid = Number(payload?.hwnd || lastTargetWindow?.pid || 0);
+      const mode = String(payload?.mode || 'focus');
+      if (pid > 0 && (mode === 'focus' || mode === 'pin')) {
+        const ok = await darwinFocusPid(pid);
+        return { ok };
+      }
+      return { ok: false, unsupported: true };
+    }
     if (process.platform !== 'win32') return { ok: false, unsupported: true };
     const hwnd = String(payload?.hwnd || lastTargetWindow?.hwnd || '').trim();
     if (!/^\d+$/.test(hwnd) || hwnd === '0') throw new Error(i18n.t('common.notFound'));
@@ -279,6 +304,8 @@ function setupStudio(electron, deps) {
     const shield = ctxEngine.setPresentationShield(next);
     if (process.platform === 'win32') {
       try { writeVolCmd?.(`mic-mute ${shield ? '1' : '0'}`); } catch {}
+    } else if (process.platform === 'darwin') {
+      setDarwinMicMute(shield).catch(() => {});
     }
     return { shield, state: ctxEngine.getState() };
   };

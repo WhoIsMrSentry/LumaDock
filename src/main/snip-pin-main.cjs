@@ -7,9 +7,10 @@ const os = require('node:os');
 const path = require('node:path');
 const i18n = require('../shared/i18n.cjs');
 const { captureLinuxDisplay } = require('./linux-window.cjs');
+const { darwinCaptureRect } = require('./darwin-helpers.cjs');
 
 function setupSnipAndPin(electron, deps) {
-  const { app, BrowserWindow, screen, desktopCapturer, clipboard, nativeImage, ipcMain, dialog } = electron;
+  const { app, BrowserWindow, screen, desktopCapturer, clipboard, nativeImage, ipcMain, dialog, systemPreferences } = electron;
   const { handle, send, runOcrFromFile, onAiQuestion } = deps;
 
   const PRELOAD = path.join(__dirname, 'overlay-preload.js');
@@ -66,6 +67,7 @@ function setupSnipAndPin(electron, deps) {
       skipTaskbar: true,
       resizable: true,
       hasShadow: true,
+      ...(process.platform === 'darwin' ? { type: 'panel', roundedCorners: false } : {}),
       webPreferences: {
         preload: PRELOAD,
         contextIsolation: true,
@@ -73,6 +75,9 @@ function setupSnipAndPin(electron, deps) {
       }
     });
     win.setAlwaysOnTop(true, 'screen-saver');
+    if (process.platform === 'darwin') {
+      try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {}
+    }
     win.loadFile(PIN_HTML);
     win.webContents.once('did-finish-load', () => {
       if (!win.isDestroyed()) win.webContents.send('pin:init', { id, dataUrl, opacity: 1 });
@@ -104,9 +109,24 @@ function setupSnipAndPin(electron, deps) {
       const linuxThumb = await captureLinuxDisplay({ desktopCapturer, nativeImage }, disp);
       if (linuxThumb && !linuxThumb.isEmpty()) match = { thumbnail: linuxThumb };
     }
+    if ((!match || match.thumbnail.isEmpty()) && process.platform === 'darwin') {
+      const tmp = path.join(os.tmpdir(), `lumadock-cap-${Date.now()}.png`);
+      try {
+        const capOk = await darwinCaptureRect(disp.bounds, tmp).catch(() => false);
+        if (capOk && fs.existsSync(tmp)) {
+          const img = nativeImage.createFromPath(tmp);
+          if (img && !img.isEmpty()) match = { thumbnail: img };
+        }
+      } finally {
+        try { fs.rmSync(tmp, { force: true }); } catch {}
+      }
+    }
     if (!match || match.thumbnail.isEmpty()) {
       try { app.emit('lumadock-temp-hide', false); } catch {}
-      throw new Error('Screen capture unavailable.');
+      const denied = process.platform === 'darwin' && systemPreferences?.getMediaAccessStatus?.('screen') === 'denied';
+      throw new Error(denied
+        ? 'Screen Recording permission required (System Settings -> Privacy & Security -> Screen Recording).'
+        : 'Screen capture unavailable.');
     }
     return { pt, disp, sf, match };
   }
@@ -133,6 +153,7 @@ function setupSnipAndPin(electron, deps) {
       resizable: false,
       movable: false,
       enableLargerThanScreen: true,
+      ...(process.platform === 'darwin' ? { type: 'panel', roundedCorners: false } : {}),
       webPreferences: {
         preload: PRELOAD,
         contextIsolation: true,
@@ -140,6 +161,9 @@ function setupSnipAndPin(electron, deps) {
       }
     });
     snipWin.setAlwaysOnTop(true, 'screen-saver');
+    if (process.platform === 'darwin') {
+      try { snipWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {}
+    }
     try { snipWin.setBounds(disp.bounds); } catch {}
     snipWin.loadFile(SNIP_HTML);
     snipWin.webContents.once('did-finish-load', () => {
@@ -191,6 +215,7 @@ function setupSnipAndPin(electron, deps) {
         resizable: false,
         movable: false,
         enableLargerThanScreen: true,
+        ...(process.platform === 'darwin' ? { type: 'panel', roundedCorners: false } : {}),
         webPreferences: {
           preload: PRELOAD,
           contextIsolation: true,
@@ -198,6 +223,9 @@ function setupSnipAndPin(electron, deps) {
         }
       });
       eyeWin.setAlwaysOnTop(true, 'screen-saver');
+      if (process.platform === 'darwin') {
+        try { eyeWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {}
+      }
       try { eyeWin.setBounds(disp.bounds); } catch {}
       eyeWin.loadFile(EYEDROPPER_HTML);
       eyeWin.webContents.once('did-finish-load', () => {

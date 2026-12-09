@@ -4,6 +4,19 @@
 // Exit code 2 wakes Claude with your answer; exit 0 means "nothing to send" (you answered in the
 // terminal, LumaDock is closed, or the wait ended). Usage: node lumadock-reply.cjs <token>
 const http = require('node:http');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+function resolveHookPort() {
+  const envP = Number(process.env.LUMADOCK_HOOK_PORT);
+  if (envP > 0) return envP;
+  try {
+    const saved = Number(fs.readFileSync(path.join(os.homedir(), '.lumadock-hook-port'), 'utf8').trim());
+    if (saved > 0) return saved;
+  } catch {}
+  return 47823;
+}
 
 let input = '';
 process.stdin.setEncoding('utf8');
@@ -14,7 +27,7 @@ process.stdin.on('end', () => {
   if (!sessionId) process.exit(0);
   // ppid = the process that started this hook (part of Claude Code), used for "jump to terminal".
   const body = JSON.stringify({ session_id: sessionId, pid: process.ppid });
-  const port = Number(process.env.LUMADOCK_HOOK_PORT) || 47823;
+  const port = resolveHookPort();
   const req = http.request({ host: '127.0.0.1', port, path: '/lumadock-wait', method: 'POST',
     headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body), 'x-lumadock-token': process.argv[2] || '' } }, res => {
     let answer = '';

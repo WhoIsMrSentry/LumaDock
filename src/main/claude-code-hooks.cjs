@@ -3,6 +3,7 @@
 // Claude Code posts each hook event to a small server on 127.0.0.1. Codex runs a tiny command (curl, part of
 // Windows) that posts the same events there, tagged agent=codex. No browser or window reading needed.
 const http = require('node:http');
+const net = require('node:net');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -66,7 +67,8 @@ function createHub(options = {}) {
   }
   const sessions = new Map();
   const waiting = new Map(); // session id → open PermissionRequest response
-  let server = null, listening = false, serverError = '', serverErrorKey = '', hooksCache = false, checkedAt = 0;
+  let server = null, listening = false, activePort = PORT, serverError = '', serverErrorKey = '', hooksCache = false, checkedAt = 0;
+  const hookUrl = () => 'http://127.0.0.1:' + activePort + ROUTE + '?v=' + VERSION;
   let usage = { fiveHour: null, sevenDay: null, at: 0 };
   const changed = () => { checkedAt = 0; onChange(); };
   const setDetail = (s, key, params) => {
@@ -111,7 +113,7 @@ function createHub(options = {}) {
 
   // ---- settings.json ----
   const isReplyHook = hook => hook?.type === 'command' && typeof hook.command === 'string' && hook.command.includes('lumadock-reply');
-  const isOurs = hook => (typeof hook?.url === 'string' && hook.url.startsWith('http://127.0.0.1:' + PORT + ROUTE)) || isReplyHook(hook);
+  const isOurs = hook => (typeof hook?.url === 'string' && hook.url.startsWith('http://127.0.0.1:') && hook.url.includes(ROUTE)) || isReplyHook(hook);
   const replyCommand = () => `node "${REPLY_SCRIPT}" ${token()}`;
   function readSettings() {
     try { return JSON.parse(fs.readFileSync(settingsFile, 'utf8')); }
@@ -131,8 +133,8 @@ function createHub(options = {}) {
     catch { return false; }
   }
   const installed = () => {
-    const list = ours();
-    return list.length === EVENTS.length + 1 && list.every(h => (isReplyHook(h) ? h.command === replyCommand() : h.url === HOOK_URL)) && statusOk();
+    const list = ours(), urlNow = hookUrl();
+    return list.length === EVENTS.length + 1 && list.every(h => (isReplyHook(h) ? h.command === replyCommand() : h.url === urlNow)) && statusOk();
   };
   function writeSettings(settings) {
     fs.mkdirSync(path.dirname(settingsFile), { recursive: true });
@@ -165,7 +167,7 @@ function createHub(options = {}) {
   function install() {
     const settings = readSettings(); strip(settings); settings.hooks ||= {};
     for (const event of EVENTS) {
-      const hook = { type: 'http', url: HOOK_URL, timeout: event === 'PermissionRequest' ? PERMISSION_WAIT_S + 5 : 2, headers: { 'X-LumaDock-Token': token() } };
+      const hook = { type: 'http', url: hookUrl(), timeout: event === 'PermissionRequest' ? PERMISSION_WAIT_S + 5 : 2, headers: { 'X-LumaDock-Token': token() } };
       (settings.hooks[event] ||= []).push({ hooks: [hook] });
     }
     // Answer from the island: runs in the background after Claude stops; exit 2 wakes Claude with your text.
@@ -184,9 +186,10 @@ function createHub(options = {}) {
   }
 
   // ---- Shared CLI hook manager (Codex / Gemini CLI / Cursor) ----
-  const isAgentHook = (agent, hook) => hook?.type === 'command' && typeof hook.command === 'string' && hook.command.includes('127.0.0.1:' + PORT + ROUTE) && (agent === 'codex' ? !hook.command.includes('&agent=gemini') && !hook.command.includes('&agent=cursor') : hook.command.includes('&agent=' + agent));
+  const isAgentHook = (agent, hook) => hook?.type === 'command' && typeof hook.command === 'string' && hook.command.includes('127.0.0.1:') && hook.command.includes(ROUTE) && (agent === 'codex' ? !hook.command.includes('&agent=gemini') && !hook.command.includes('&agent=cursor') : hook.command.includes('&agent=' + agent));
   function createCliHookAdapter(agent, homeDir, filePath, events) {
-    const cmd = () => `curl.exe -s -m 3 -H "X-LumaDock-Token: ${token()}" -H "Content-Type: application/json" --data-binary @- "${HOOK_URL}&agent=${agent}"`;
+    const curlBin = process.platform === 'win32' ? 'curl.exe' : 'curl';
+    const cmd = () => `${curlBin} -s -m 3 -H "X-LumaDock-Token: ${token()}" -H "Content-Type: application/json" --data-binary @- "${hookUrl()}&agent=${agent}"`;
     const available = () => fs.existsSync(homeDir);
     function readCfg() {
       try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); }
@@ -453,7 +456,25 @@ function createHub(options = {}) {
   }
 
   // ---- server ----
-  function start() {
+  function probeDeadReservation(port) {
+    return new Promise(resolve => {
+      const sock = net.connect({ host: '127.0.0.1', port }, () => { sock.destroy(); resolve(false); });
+      sock.setTimeout(250, () => { sock.destroy(); resolve(false); });
+      sock.on('error', err => { sock.destroy(); resolve(err?.code === 'ECONNREFUSED'); });
+    });
+  }
+  function persistFallbackPort(port) {
+    if (process.env.LUMADOCK_HOOK_PORT) return;
+    try { fs.writeFileSync(path.join(os.homedir(), '.lumadock-hook-port'), String(port), 'utf8'); } catch {}
+    try { if (userData) { fs.mkdirSync(userData, { recursive: true }); fs.writeFileSync(path.join(userData, 'claude-code-hook-port'), String(port), 'utf8'); } } catch {}
+  }
+  function syncInstalledUrls() {
+    try { if (ours().length && !installed()) install(); } catch {}
+    try { if (codexInstalled()) installCodex(); } catch {}
+    try { if (geminiInstalled()) installGemini(); } catch {}
+    try { if (cursorInstalled()) installCursor(); } catch {}
+  }
+  function start(fallbackQueue = null) {
     if (server) return;
     if (ours().length && !installed()) { try { install(); } catch {} } // upgrade an older LumaDock install
     const expected = Buffer.from(token());
@@ -484,13 +505,31 @@ function createHub(options = {}) {
         if (!held) res.writeHead(200).end(); // Empty body: Claude Code continues as normal.
       });
     });
-    server.on('error', error => {
+    server.on('error', async error => {
       listening = false; server = null;
+      if (error.code === 'EADDRINUSE' && !process.env.LUMADOCK_HOOK_PORT) {
+        const candidates = Array.isArray(fallbackQueue) ? fallbackQueue : [39823, 52823, 54823, 0];
+        if (candidates.length > 0 && (Array.isArray(fallbackQueue) || await probeDeadReservation(PORT))) {
+          const nextPort = candidates[0];
+          activePort = nextPort;
+          start(candidates.slice(1));
+          return;
+        }
+      }
       serverErrorKey = error.code === 'EADDRINUSE' ? 'monitor.errors.portInUse' : '';
-      serverError = error.code === 'EADDRINUSE' ? t('monitor.errors.portInUse', { port: PORT }) : error.message;
+      serverError = error.code === 'EADDRINUSE' ? t('monitor.errors.portInUse', { port: activePort }) : error.message;
       onChange();
     });
-    server.listen(PORT, '127.0.0.1', () => { listening = true; serverError = ''; serverErrorKey = ''; onChange(); });
+    server.listen(activePort, '127.0.0.1', () => {
+      const bound = server?.address?.()?.port;
+      if (Number.isInteger(bound) && bound > 0) activePort = bound;
+      listening = true; serverError = ''; serverErrorKey = '';
+      if (!process.env.LUMADOCK_HOOK_PORT && activePort !== PORT) {
+        persistFallbackPort(activePort);
+        syncInstalledUrls();
+      }
+      onChange();
+    });
   }
   function stop() { for (const id of [...waiting.keys()]) release(id); for (const id of [...replies.keys()]) answer(id, ''); try { server?.closeAllConnections?.(); server?.close(); } catch {} server = null; listening = false; }
 
@@ -506,7 +545,7 @@ function createHub(options = {}) {
     } // the files are read at most every 5 s
     const hooks = agent === 'codex' ? codexCache : agent === 'gemini' ? geminiCache : agent === 'cursor' ? cursorCache : hooksCache;
     const available = agent === 'codex' ? codexAvailable() : agent === 'gemini' ? geminiAvailable() : agent === 'cursor' ? cursorAvailable() : true;
-    const errText = serverErrorKey ? t(serverErrorKey, { port: PORT }) : serverError;
+    const errText = serverErrorKey ? t(serverErrorKey, { port: activePort }) : serverError;
     const base = { provider: who.id, name: who.name, agent, kind: 'hooks', hooksInstalled: hooks, available,
       model: agent === 'claude' ? getModel() : '', modelNow: top?.modelName || '', canReply: false, questionId: '', error: errText,
       usage: { fiveHour: live(usage.fiveHour, now), sevenDay: live(usage.sevenDay, now), context: top?.context ?? null, costUsd: top?.costUsd ?? usage.costUsd ?? null, tokens: top?.tokens ?? usage.tokens ?? null } };

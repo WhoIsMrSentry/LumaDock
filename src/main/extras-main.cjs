@@ -14,6 +14,12 @@ const { setupPowerTools } = require('./power-tools-main.cjs');
 const { setupStickyNotes } = require('./sticky-notes-main.cjs');
 const { getSystemVolume, applyVolumeCommand, readLinuxBluetooth } = require('./linux-helpers.cjs');
 const { readLinuxFullscreenState } = require('./linux-window.cjs');
+const {
+  getDarwinVolume,
+  applyDarwinVolumeCommand,
+  readDarwinBluetooth,
+  readDarwinTelemetrySnapshot
+} = require('./darwin-helpers.cjs');
 const { normalizeAccelerator } = require('../shared/slash-commands.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
@@ -153,14 +159,21 @@ function setup(electron) {
   });
 
   // ---------- volume + privacy (mic/cam) + fullscreen watcher ----------
-  let volumeChild = null, linuxPollTimer = null, stopping = false, hasClipSeqWatcher = false, lastClipSeq = '', clipReadTimer = null;
-  let lastLinuxVolKey = '', lastLinuxFs = null;
+  let volumeChild = null, linuxPollTimer = null, darwinPollTimer = null, stopping = false, hasClipSeqWatcher = false, lastClipSeq = '', clipReadTimer = null;
+  let lastLinuxVolKey = '', lastLinuxFs = null, lastDarwinVolKey = '', lastDarwinFs = null, lastDarwinPrivKey = '', lastFgProc = '';
   const volCmdFile = path.join(os.tmpdir(), 'lumadock-vol-cmd.txt');
   function writeVolCmd(cmd) {
     if (process.platform === 'linux') {
       applyVolumeCommand(cmd).then(async () => {
         const v = await getSystemVolume().catch(() => null);
         if (v) send('extras:volume', v);
+      }).catch(() => {});
+      return;
+    }
+    if (process.platform === 'darwin') {
+      applyDarwinVolumeCommand(cmd).then(async () => {
+        const v = await getDarwinVolume().catch(() => null);
+        if (v) send('extras:volume', { level: v.level, muted: v.muted });
       }).catch(() => {});
       return;
     }
@@ -209,6 +222,48 @@ function setup(electron) {
       pollLinux();
       linuxPollTimer = setInterval(pollLinux, 1500);
       linuxPollTimer.unref?.();
+      return;
+    }
+    if (process.platform === 'darwin') {
+      if (darwinPollTimer || stopping) return;
+      const pollDarwin = async () => {
+        if (stopping || app.isQuitting) return;
+        try {
+          const [vol, snap] = await Promise.all([
+            getDarwinVolume().catch(() => null),
+            readDarwinTelemetrySnapshot().catch(() => null)
+          ]);
+          if (vol) {
+            const vk = `${vol.level}:${vol.muted ? 1 : 0}`;
+            if (vk !== lastDarwinVolKey) {
+              lastDarwinVolKey = vk;
+              send('extras:volume', { level: vol.level, muted: vol.muted });
+            }
+          }
+          if (snap) {
+            const fsActive = Boolean(snap.fullscreen);
+            if (fsActive !== lastDarwinFs) {
+              lastDarwinFs = fsActive;
+              app.emit('lumadock-fullscreen', fsActive);
+              send('extras:fullscreen', { fullscreen: fsActive });
+            }
+            const priv = snap.privacy || { mic: false, cam: false };
+            const pk = `${priv.mic ? 1 : 0}:${priv.cam ? 1 : 0}`;
+            if (pk !== lastDarwinPrivKey) {
+              lastDarwinPrivKey = pk;
+              send('extras:privacy', priv);
+              studio?.onPrivacyChange?.(priv);
+            }
+            if (snap.fg?.process) {
+              lastFgProc = snap.fg.process;
+              studio?.onForegroundWindow?.(snap.fg);
+            }
+          }
+        } catch {}
+      };
+      pollDarwin();
+      darwinPollTimer = setInterval(pollDarwin, 1400);
+      darwinPollTimer.unref?.();
       return;
     }
     if (process.platform !== 'win32' || volumeChild || stopping) return;
@@ -279,6 +334,10 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
   function readBluetooth() {
     if (process.platform === 'linux') {
       readLinuxBluetooth().then(devices => send('extras:bluetooth', { devices })).catch(() => {});
+      return;
+    }
+    if (process.platform === 'darwin') {
+      readDarwinBluetooth().then(devices => send('extras:bluetooth', { devices })).catch(() => {});
       return;
     }
     if (process.platform !== 'win32') return;
@@ -537,7 +596,7 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
     note: 'CommandOrControl+Alt+6',
     github: 'CommandOrControl+Alt+7',
     weather: 'CommandOrControl+Alt+8',
-    command: 'CommandOrControl+Alt+Space',
+    command: process.platform === 'darwin' ? 'CommandOrControl+Shift+Space' : 'CommandOrControl+Alt+Space',
     snip: 'CommandOrControl+Alt+S',
     pin: 'CommandOrControl+Alt+P',
     shield: 'CommandOrControl+Alt+H',
@@ -614,7 +673,8 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
 
   app.whenReady().then(() => {
     // Only poll clipboard on non-Windows or if volume-watch sequence watcher is inactive
-    const poll = setInterval(() => { if (!hasClipSeqWatcher) readClipboard().catch(() => {}); }, 1800); poll.unref?.();
+    const pollMs = process.platform === 'darwin' ? 850 : 1800;
+    const poll = setInterval(() => { if (!hasClipSeqWatcher) readClipboard(lastFgProc).catch(() => {}); }, pollMs); poll.unref?.();
     const dlPoll = setInterval(() => { if (lastActiveTemps.size) scanDownloads(); }, 1800); dlPoll.unref?.();
     registerAllShortcuts();
     // Never capture screen video/DXGI desktop frames in background from transparent overlay window
@@ -626,6 +686,7 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
   app.on('before-quit', () => {
     stopping = true;
     if (linuxPollTimer) { clearInterval(linuxPollTimer); linuxPollTimer = null; }
+    if (darwinPollTimer) { clearInterval(darwinPollTimer); darwinPollTimer = null; }
     try { studio?.closeAll?.(); } catch {}
     try { volumeChild?.kill(); } catch {}
     try { dlWatcher?.close(); } catch {}

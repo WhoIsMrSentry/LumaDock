@@ -21,6 +21,10 @@ const {
   launchLinuxApp,
   launchLinuxSsh
 } = require('./linux-helpers.cjs');
+const {
+  readDarwinBrightness,
+  setDarwinBrightness
+} = require('./darwin-helpers.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const HW_TOOLS_PS = path.join(__dirname, '..', 'native', 'hardware-tools.ps1');
@@ -634,6 +638,7 @@ function setupPowerTools(electron, deps) {
   }
   handle('power:brightness-list', async () => {
     if (process.platform === 'linux') return readLinuxBrightness();
+    if (process.platform === 'darwin') return readDarwinBrightness();
     if (process.platform !== 'win32') return { ok: true, monitors: [], unsupported: true };
     const res = await execHwJson('brightness-list');
     const monitors = (Array.isArray(res?.monitors) ? res.monitors : []).map(m => {
@@ -646,6 +651,7 @@ function setupPowerTools(electron, deps) {
     const id = String(payload?.id || 'all').slice(0, 32);
     const val = Number(payload?.value ?? 70);
     if (process.platform === 'linux') return setLinuxBrightness(id, val);
+    if (process.platform === 'darwin') return setDarwinBrightness(id, val);
     return execHwJson('brightness-set', id, val);
   });
   handle('power:top-procs', async () => listTopProcesses());
@@ -887,23 +893,33 @@ function setupPowerTools(electron, deps) {
   function scanStartMenuApps() {
     if (process.platform === 'linux') return scanLinuxApps();
     if (process.platform === 'darwin') {
-      const dirs = ['/Applications', path.join(os.homedir(), 'Applications')];
+      const dirs = [
+        '/Applications',
+        '/Applications/Utilities',
+        '/System/Applications',
+        '/System/Applications/Utilities',
+        path.join(os.homedir(), 'Applications')
+      ];
       const items = [];
       const seen = new Set();
-      for (const dir of dirs) {
-        if (!dir || !fs.existsSync(dir)) continue;
+      const walkMac = (dir, depth) => {
+        if (!dir || depth > 1 || !fs.existsSync(dir)) return;
         try {
           for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, e.name);
             if (/\.app$/i.test(e.name)) {
               const name = e.name.replace(/\.app$/i, '');
               if (!seen.has(name.toLowerCase())) {
                 seen.add(name.toLowerCase());
-                items.push({ id: 'app-' + items.length, kind: 'app', name, target: path.join(dir, e.name), sub: 'App' });
+                items.push({ id: 'app-' + items.length, kind: 'app', name, target: full, sub: 'App' });
               }
+            } else if (e.isDirectory() && depth === 0) {
+              walkMac(full, 1);
             }
           }
         } catch {}
-      }
+      };
+      for (const dir of dirs) walkMac(dir, 0);
       return items.slice(0, 80);
     }
     if (process.platform !== 'win32') return [];
@@ -983,7 +999,13 @@ function setupPowerTools(electron, deps) {
       return { ok: true };
     }
     if (kind === 'project') {
-      execFile('code', [target], { windowsHide: true }, err => { if (err) shell.openPath(target).catch(() => {}); });
+      if (process.platform === 'darwin') {
+        execFile('open', ['-b', 'com.microsoft.VSCode', target], err => {
+          if (err) execFile('code', [target], e2 => { if (e2) shell.openPath(target).catch(() => {}); });
+        });
+      } else {
+        execFile('code', [target], { windowsHide: true }, err => { if (err) shell.openPath(target).catch(() => {}); });
+      }
       return { ok: true };
     }
     if (kind === 'ssh' && /^[a-zA-Z0-9._@-]+$/.test(target)) {
@@ -1063,7 +1085,11 @@ function setupPowerTools(electron, deps) {
     const prof = profiles.find(p => p.id === payload?.id);
     if (!prof) throw new Error('Profile not found.');
     if (prof.dir && fs.existsSync(prof.dir)) {
-      execFile('code', [prof.dir], { windowsHide: true }, err => { if (err) shell.openPath(prof.dir).catch(() => {}); });
+      if (process.platform === 'darwin') {
+        execFile('open', ['-b', 'com.microsoft.VSCode', prof.dir], err => { if (err) shell.openPath(prof.dir).catch(() => {}); });
+      } else {
+        execFile('code', [prof.dir], { windowsHide: true }, err => { if (err) shell.openPath(prof.dir).catch(() => {}); });
+      }
     }
     for (const cid of (prof.dockerIds || [])) {
       if (/^[a-z0-9_.-]{2,64}$/i.test(cid)) {

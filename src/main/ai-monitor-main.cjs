@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const { fileURLToPath } = require('node:url');
 const { PROVIDERS, observe, Session, resolveNativeError } = require('./ai-monitor-model.cjs');
 const { createHub } = require('./claude-code-hooks.cjs');
+const { darwinFindWindowPid, darwinFocusPid } = require('./darwin-helpers.cjs');
 const { t, getLanguage, onLanguageChange } = require('../shared/i18n.cjs');
 
 class NativeWorker {
@@ -69,7 +70,9 @@ class NativeWorker {
 // Bring the terminal (or VS Code) that runs Claude Code to the front: walk up from a process that
 // belongs to Claude Code to the first parent that has a window.
 function focusWindowOf(pid) {
-  if (!Number.isSafeInteger(pid) || pid <= 0 || process.platform !== 'win32') return Promise.resolve(false);
+  if (!Number.isSafeInteger(pid) || pid <= 0) return Promise.resolve(false);
+  if (process.platform === 'darwin') return darwinFocusPid(pid);
+  if (process.platform !== 'win32') return Promise.resolve(false);
   // Windows blocks background apps from stealing focus. A quick Alt tap unlocks that; if it still
   // fails, minimise + restore the window (that always activates it). Success = it is really in front.
   const script = `
@@ -104,7 +107,9 @@ exit 1`;  return new Promise(resolve => {
 // Which window runs this process? Walk up the parents to the first one with a window
 // (Windows Terminal, VS Code, ...). Done right when a hook arrives, while its helper shell still exists.
 function windowPidOf(pid) {
-  if (!Number.isSafeInteger(pid) || pid <= 0 || process.platform !== 'win32') return Promise.resolve(null);
+  if (!Number.isSafeInteger(pid) || pid <= 0) return Promise.resolve(null);
+  if (process.platform === 'darwin') return darwinFindWindowPid(pid);
+  if (process.platform !== 'win32') return Promise.resolve(null);
   const script = `$p = ${pid}
 for ($i = 0; $i -lt 12 -and $p; $i++) {
   $gp = Get-Process -Id $p -ErrorAction SilentlyContinue

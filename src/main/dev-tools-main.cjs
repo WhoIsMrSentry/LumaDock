@@ -9,6 +9,7 @@ const path = require('node:path');
 const { generateQrDataUrl } = require('../shared/qr.cjs');
 const { evaluateMath, evaluateConversion } = require('../shared/command-eval.cjs');
 const { readLinuxNetBytes, scanLinuxPorts, runLinuxOcr } = require('./linux-helpers.cjs');
+const { runDarwinOcr } = require('./darwin-helpers.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const DEV_COMMON_PORTS = new Set([80, 443, 3000, 3001, 3333, 4000, 4200, 4321, 5000, 5001, 5173, 5174, 5432, 5500, 6006, 6379, 8000, 8080, 8081, 8443, 8888, 9000, 27017]);
@@ -156,29 +157,7 @@ async function runOcrFromFile(filePath, lang = '') {
     }
   }
   if (process.platform === 'darwin') {
-    try {
-      const swiftCode = `
-import Foundation
-import Vision
-import ImageIO
-guard CommandLine.arguments.count > 1 else { exit(1) }
-let url = URL(fileURLWithPath: CommandLine.arguments[1])
-guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
-      let cgImg = CGImageSourceCreateImageAtIndex(src, 0, nil) else { exit(1) }
-let req = VNRecognizeTextRequest()
-req.recognitionLevel = .accurate
-req.usesLanguageCorrection = true
-let handler = VNImageRequestHandler(cgImage: cgImg, options: [:])
-try handler.perform([req])
-let lines = (req.results ?? []).compactMap { $0.topCandidates(1).first?.string }
-for line in lines { print(line) }
-`;
-      const out = await execFileAsync('swift', ['-e', swiftCode, filePath], { timeout: 12000 });
-      const lines = String(out || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      return { ok: true, text: lines.join('\n'), lines, lang: 'vision' };
-    } catch (err) {
-      return { ok: false, error: err?.message || 'macOS Vision OCR unavailable.' };
-    }
+    return runDarwinOcr(filePath, lang);
   }
   if (process.platform === 'linux') {
     return runLinuxOcr(filePath, lang);
