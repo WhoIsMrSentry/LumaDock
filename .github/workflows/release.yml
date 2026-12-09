@@ -6,6 +6,7 @@ on:
     tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   test:
@@ -21,6 +22,17 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
+      - name: Compile macOS native helpers
+        if: matrix.os == 'macos-latest'
+        run: npm run build:mac-native
+      - name: Verify macOS native addon & helper binary
+        if: matrix.os == 'macos-latest'
+        run: |
+          node -e 'const a = require("./src/native/bin/darwin-window.node"); if (typeof a.configureWindow !== "function" || typeof a.getNotchMetrics !== "function" || typeof a.setHitRegions !== "function" || typeof a.triggerHaptic !== "function") process.exit(1); console.log("addon-ok", Object.keys(a)); console.log("metrics", a.getNotchMetrics(0, 0, 1440, 900));'
+          ./src/native/bin/lumadock-mac-helper notch-info
+          ./src/native/bin/lumadock-mac-helper privacy
+          ./src/native/bin/lumadock-mac-helper audio-devices
+          ./src/native/bin/lumadock-mac-helper media-nowplaying
       - run: npm test
 
   build-win:
@@ -66,6 +78,8 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm install --no-save electron-builder
+      - name: Build universal macOS native helpers
+        run: npm run build:mac-native
       - name: Inject build-time Spotify Client ID
         shell: bash
         env:

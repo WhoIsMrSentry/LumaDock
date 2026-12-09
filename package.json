@@ -1,12 +1,14 @@
 {
   "name": "lumadock-assistant-electron",
-  "version": "1.3.0-beta.2",
+  "version": "1.3.0-beta.3",
   "description": "LumaDock: Dynamic Island for Windows, macOS, and Linux with native AI monitoring.",
   "main": "main.js",
   "scripts": {
-    "test": "node --test tests/monitor.test.cjs tests/windows-check.test.cjs tests/claude-code-hooks.test.cjs tests/extras.test.cjs tests/features.test.cjs tests/linux-helpers.test.cjs tests/usability.test.cjs",
+    "test": "node --test tests/monitor.test.cjs tests/windows-check.test.cjs tests/claude-code-hooks.test.cjs tests/extras.test.cjs tests/features.test.cjs tests/linux-helpers.test.cjs tests/darwin-helpers.test.cjs tests/usability.test.cjs",
     "start": "electron .",
     "check:windows": "node src/main/check-windows.cjs",
+    "build:mac-native": "bash scripts/mac/build-native.sh",
+    "vm:check": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/vm/check-vm-ready.ps1",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win nsis portable zip",
     "dist:mac": "electron-builder --mac dmg zip",
@@ -30,6 +32,7 @@
       "src/**/*"
     ],
     "asarUnpack": [
+      "**/*.node",
       "src/native/**/*",
       "src/main/lumadock-reply.cjs",
       "src/main/lumadock-statusline.cjs"
@@ -73,6 +76,15 @@
       ],
       "identity": null,
       "hardenedRuntime": false,
+      "extendInfo": {
+        "LSUIElement": true,
+        "NSSupportsAutomaticGraphicsSwitching": true,
+        "NSScreenCaptureUsageDescription": "LumaDock uses Screen Recording to capture regions, pick colors, run OCR, and inspect windows with Buddy.",
+        "NSAppleEventsUsageDescription": "LumaDock uses Apple Events to detect active windows, jump to terminals, and control Spotify or Apple Music playback.",
+        "NSMicrophoneUsageDescription": "LumaDock monitors microphone activity indicators and can mute mic input during Presentation Shield.",
+        "NSCameraUsageDescription": "LumaDock displays privacy indicators when a camera is active or Mirror view is opened.",
+        "NSBluetoothAlwaysUsageDescription": "LumaDock reads connected Bluetooth headphone and accessory battery levels."
+      },
       "artifactName": "LumaDock-${version}-mac-${arch}.${ext}"
     },
     "dmg": {
