@@ -9,7 +9,19 @@ const {
   computeAlignedBounds,
   positionLinuxWindow
 } = require('./src/main/linux-window.cjs');
+const {
+  enhanceMacPath,
+  computeNotchLayout,
+  computeMenuClearance,
+  getDarwinNotchMetrics,
+  positionDarwinWindow,
+  setDarwinHitRegions,
+  triggerDarwinHaptic,
+  readDarwinMedia,
+  sendDarwinMediaCommand
+} = require('./src/main/darwin-helpers.cjs');
 if (process.platform === 'linux') guardStdioStreams();
+if (process.platform === 'darwin') enhanceMacPath();
 require('./src/main/tray-main.cjs'); // first: tray icon + only one LumaDock at a time
 require('./src/main/island-window-main');
 const {
@@ -59,8 +71,6 @@ if (process.platform === 'win32') {
   );
 } else if (process.platform === 'linux') {
   applyLinuxLaunchSwitches(app);
-} else if (process.platform === 'linux') {
-  applyLinuxLaunchSwitches(app);
 }
 
 
@@ -69,13 +79,16 @@ if (process.platform === 'win32') {
 // ============================================================
 
 const PANEL_WIDTH = 860; // wide and low, like NotchNook
-const PANEL_HEIGHT = 320;
+const PANEL_HEIGHT = 380; // fits 310px expanded drawer + macOS notch top safe band
 
 let mascotWindow = null;
 let pointerTimer = null;
 let mascotInteractive = false;
 let lastLinuxShapeKey = '';
+let darwinHitRegionsManaged = false;
 let linuxMediaTimer = null;
+let darwinMediaTimer = null;
+let darwinNotchTimer = null;
 
 
 // ============================================================
@@ -2380,6 +2393,10 @@ function sendMediaCommand(cmd) {
     sendLinuxMediaCommand(cmd).catch(() => {});
     return;
   }
+  if (process.platform === 'darwin') {
+    sendDarwinMediaCommand(cmd).catch(() => {});
+    return;
+  }
   try {
     fs.writeFileSync(mediaCmdFile, String(cmd).trim(), 'utf8');
   } catch {}
@@ -2477,9 +2494,39 @@ function startLinuxMediaWatcher() {
   linuxMediaTimer.unref?.();
 }
 
+function startDarwinMediaWatcher() {
+  if (process.platform !== 'darwin' || darwinMediaTimer) return;
+  let lastKey = '';
+  const poll = async () => {
+    if (app.isQuitting) return;
+    try {
+      const parsed = await readDarwinMedia();
+      if (parsed.active && parsed.title) {
+        const clean = normalizeTrackMeta(parsed.title, parsed.artist);
+        parsed.cleanTitle = clean.title || parsed.title;
+        parsed.cleanArtist = clean.artist || parsed.artist || '';
+        parsed.image_url = getArtworkOrFetchBackground(parsed.title, parsed.artist) || '';
+      }
+      const key = JSON.stringify([parsed.active, parsed.is_playing, parsed.title, parsed.artist, Math.round((parsed.position || 0) / 1000)]);
+      latestWindowsMedia = parsed;
+      if (key !== lastKey && mascotWindow && !mascotWindow.isDestroyed()) {
+        lastKey = key;
+        mascotWindow.webContents.send('media:state-changed', latestWindowsMedia);
+      }
+    } catch {}
+  };
+  poll();
+  darwinMediaTimer = setInterval(poll, 1400);
+  darwinMediaTimer.unref?.();
+}
+
 function startWindowsMediaWatcher() {
   if (process.platform === 'linux') {
     startLinuxMediaWatcher();
+    return;
+  }
+  if (process.platform === 'darwin') {
+    startDarwinMediaWatcher();
     return;
   }
   if (process.platform !== 'win32' || mediaWatchChild) return;
@@ -4382,22 +4429,27 @@ async function fetchLyrics(title, artist, durationMs) {
 // ============================================================
 
 const WINDOW_PREFS_FILE = () => path.join(app.getPath('userData'), 'window-prefs.json');
-let windowPrefs = { fullscreenHide: false, displayIndex: -1, alignment: 'center', topOffset: 0, focusDnd: true };
+let windowPrefs = { fullscreenHide: false, fullscreenQuiet: true, menuBarFit: true, haptics: true, displayIndex: -1, alignment: 'center', topOffset: 0, focusDnd: true };
 let lastFullscreenActive = false;
 let captureSuppressRestore = false;
 let userHiddenUntil = 0;
 let hideTempTimer = null;
+
+let lastNotchLayout = null;
+let notchMetricsCache = new Map();
 
 function ensureMascotVisibleAndTop(_reason = '') {
   if (!mascotWindow || mascotWindow.isDestroyed() || app.isQuitting || captureSuppressRestore) return;
   if (userHiddenUntil > Date.now()) return;
   if (windowPrefs.fullscreenHide && lastFullscreenActive) return;
   try {
-    if (process.platform === 'linux' && _reason.startsWith('blur') && mascotWindow.isVisible() && !mascotWindow.isMinimized()) return;
+    if ((process.platform === 'linux' || process.platform === 'darwin') && _reason.startsWith('blur') && mascotWindow.isVisible() && !mascotWindow.isMinimized()) return;
     if (mascotWindow.isMinimized()) mascotWindow.restore();
     if (!mascotWindow.isVisible()) mascotWindow.showInactive();
-    mascotWindow.setAlwaysOnTop(true, 'screen-saver');
-    mascotWindow.moveTop();
+    if (process.platform !== 'darwin') {
+      mascotWindow.setAlwaysOnTop(true, 'screen-saver');
+      mascotWindow.moveTop();
+    }
     positionMascot();
   } catch {}
 }
@@ -4443,6 +4495,9 @@ function loadWindowPrefs() {
   if (saved && typeof saved === 'object') {
     windowPrefs = {
       fullscreenHide: Boolean(saved.fullscreenHide),
+      fullscreenQuiet: saved.fullscreenQuiet !== false,
+      menuBarFit: saved.menuBarFit !== false,
+      haptics: saved.haptics !== false,
       displayIndex: Number.isInteger(saved.displayIndex) ? saved.displayIndex : -1,
       alignment: saved.alignment === 'left' || saved.alignment === 'right' ? saved.alignment : 'center',
       topOffset: Math.max(0, Math.min(48, Math.round(Number(saved.topOffset) || 0))),
@@ -4459,6 +4514,42 @@ function getTargetDisplay() {
   return screen.getPrimaryDisplay();
 }
 
+async function refreshNotchInfo(display = getTargetDisplay()) {
+  if (!display || process.platform !== 'darwin') {
+    lastNotchLayout = computeNotchLayout({ platform: process.platform, prefs: windowPrefs });
+    return lastNotchLayout;
+  }
+  const cacheKey = `${display.id}:${display.bounds.width}x${display.bounds.height}`;
+  const cached = notchMetricsCache.get(cacheKey);
+  let nativeMetrics = (cached && Date.now() - cached.at < 8000) ? cached.data : null;
+  if (!nativeMetrics) {
+    nativeMetrics = await getDarwinNotchMetrics(display).catch(() => null);
+    if (nativeMetrics?.ok) notchMetricsCache.set(cacheKey, { at: Date.now(), data: nativeMetrics });
+  }
+  const actualWinY = mascotWindow && !mascotWindow.isDestroyed()
+    ? mascotWindow.getBounds().y
+    : display.bounds.y;
+  const baseLayout = computeNotchLayout({
+    platform: 'darwin',
+    displayBounds: display.bounds,
+    workArea: display.workArea,
+    nativeMetrics,
+    windowY: actualWinY,
+    prefs: windowPrefs
+  });
+  const clearance = computeMenuClearance(nativeMetrics);
+  lastNotchLayout = {
+    ...baseLayout,
+    availLeft: clearance.availLeft,
+    availRight: clearance.availRight,
+    menuBarFit: windowPrefs.menuBarFit !== false
+  };
+  if (mascotWindow && !mascotWindow.isDestroyed()) {
+    try { mascotWindow.webContents.send('island:notch-info', lastNotchLayout); } catch {}
+  }
+  return lastNotchLayout;
+}
+
 function positionMascot() {
   if (
     !mascotWindow ||
@@ -4473,6 +4564,16 @@ function positionMascot() {
 
   if (process.platform === 'linux') {
     positionLinuxWindow({ win: mascotWindow, x, y }).catch(() => {});
+  } else if (process.platform === 'darwin') {
+    positionDarwinWindow({
+      win: mascotWindow,
+      x,
+      y,
+      width: PANEL_WIDTH,
+      height: PANEL_HEIGHT,
+      level: 'notch'
+    });
+    refreshNotchInfo(display).catch(() => {});
   } else {
     mascotWindow.setPosition(
       x,
@@ -4604,6 +4705,9 @@ function setMascotInteractive(
   mascotInteractive =
     next;
 
+  if (process.platform === 'darwin' && darwinHitRegionsManaged) {
+    return;
+  }
 
   mascotWindow.setIgnoreMouseEvents(
     !next,
@@ -4669,6 +4773,10 @@ function createMascot() {
       show:
         false,
 
+      ...(process.platform === 'darwin'
+        ? { type: 'panel', enableLargerThanScreen: true, roundedCorners: false }
+        : {}),
+
       webPreferences: {
         preload:
           path.join(
@@ -4688,11 +4796,12 @@ function createMascot() {
     });
 
 
-  mascotWindow.setAlwaysOnTop(
-    true,
-    'screen-saver'
-  );
-
+  if (process.platform !== 'darwin') {
+    mascotWindow.setAlwaysOnTop(
+      true,
+      'screen-saver'
+    );
+  }
 
   mascotWindow.setVisibleOnAllWorkspaces(
     true,
@@ -4723,6 +4832,9 @@ function createMascot() {
     () => {
       mascotWindow.webContents.setZoomFactor(1);
       mascotWindow.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
+      if (process.platform === 'darwin') {
+        refreshNotchInfo(getTargetDisplay()).catch(() => {});
+      }
     }
   );
 
@@ -4738,8 +4850,12 @@ function createMascot() {
 
     () => {
       mascotWindow.showInactive();
-      mascotWindow.setAlwaysOnTop(true, 'screen-saver');
-      mascotWindow.moveTop();
+      if (process.platform === 'darwin') {
+        positionMascot();
+      } else {
+        mascotWindow.setAlwaysOnTop(true, 'screen-saver');
+        mascotWindow.moveTop();
+      }
     }
   );
 
@@ -4933,7 +5049,7 @@ ipcMain.handle('island:displays', () => {
   }));
 });
 ipcMain.on('island:set-shape', (_event, rects) => {
-  if (process.platform !== 'linux' || !mascotWindow || mascotWindow.isDestroyed()) return;
+  if ((process.platform !== 'linux' && process.platform !== 'darwin') || !mascotWindow || mascotWindow.isDestroyed()) return;
   if (!Array.isArray(rects)) return;
   const clean = rects
     .map(r => ({
@@ -4947,9 +5063,17 @@ ipcMain.on('island:set-shape', (_event, rects) => {
   const key = clean.map(r => `${r.x},${r.y},${r.width},${r.height}`).join('|');
   if (key === lastLinuxShapeKey) return;
   lastLinuxShapeKey = key;
+  if (process.platform === 'darwin') {
+    darwinHitRegionsManaged = setDarwinHitRegions(mascotWindow, clean);
+    return;
+  }
   try { mascotWindow.setShape(clean); } catch {}
 });
 
+ipcMain.handle('island:get-notch-info', async () => refreshNotchInfo());
+ipcMain.on('island:haptic', (_event, pattern) => {
+  if (windowPrefs.haptics !== false) triggerDarwinHaptic(pattern);
+});
 ipcMain.on('island:hide-temp', (_event, ms) => {
   app.lumadockHideTemporarily?.(ms);
 });
@@ -4958,6 +5082,9 @@ ipcMain.on('island:window-prefs', (_event, prefs) => {
   if (!prefs || typeof prefs !== 'object') return;
   windowPrefs = {
     fullscreenHide: Boolean(prefs.fullscreenHide),
+    fullscreenQuiet: prefs.fullscreenQuiet !== false,
+    menuBarFit: prefs.menuBarFit !== false,
+    haptics: prefs.haptics !== false,
     displayIndex: Number.isInteger(prefs.displayIndex) ? prefs.displayIndex : -1,
     alignment: prefs.alignment === 'left' || prefs.alignment === 'right' ? prefs.alignment : 'center',
     topOffset: Math.max(0, Math.min(48, Math.round(Number(prefs.topOffset) || 0))),
@@ -5133,11 +5260,20 @@ app.whenReady().then(
     const visWatch = setInterval(() => {
       if (!mascotWindow || mascotWindow.isDestroyed() || app.isQuitting || captureSuppressRestore || userHiddenUntil > Date.now()) return;
       if (windowPrefs.fullscreenHide && lastFullscreenActive) return;
-      if (!mascotWindow.isVisible() || mascotWindow.isMinimized() || !mascotWindow.isAlwaysOnTop()) {
+      if (!mascotWindow.isVisible() || mascotWindow.isMinimized() || (!mascotWindow.isAlwaysOnTop() && process.platform !== 'darwin')) {
         ensureMascotVisibleAndTop('watchdog');
       }
     }, 2500);
     visWatch.unref?.();
+
+    if (process.platform === 'darwin') {
+      darwinNotchTimer = setInterval(() => {
+        if (!app.isQuitting && mascotWindow && !mascotWindow.isDestroyed() && mascotWindow.isVisible()) {
+          refreshNotchInfo().catch(() => {});
+        }
+      }, 12000);
+      darwinNotchTimer.unref?.();
+    }
   }
 );
 
@@ -5162,6 +5298,14 @@ app.on(
     if (linuxMediaTimer) {
       clearInterval(linuxMediaTimer);
       linuxMediaTimer = null;
+    }
+    if (darwinMediaTimer) {
+      clearInterval(darwinMediaTimer);
+      darwinMediaTimer = null;
+    }
+    if (darwinNotchTimer) {
+      clearInterval(darwinNotchTimer);
+      darwinNotchTimer = null;
     }
     if (
       pointerTimer

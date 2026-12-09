@@ -11,8 +11,8 @@
   // ---------- preferences (Settings → General) ----------
   const DEFAULTS = { lang: 'en', speed: 'fast', focusMin: 25, focusSec: 1500, eye: 'mint', body: 'cloud', palette: 'classic', faces: true, blink: true,
     dance: true, confetti: true, chimes: true, notify: true, startup: true, outfit: 'auto', sleepMin: 10, warnAt: 80,
-    pack: 'classic', seasonal: true, hunger: true, volumeHud: true, batteryWarn: true, appAnim: true, fullscreenHide: false, displayIndex: -1,
-    alignment: 'center', topOffset: 0, focusDnd: true,
+    pack: 'classic', seasonal: true, hunger: true, volumeHud: true, batteryWarn: true, appAnim: true, fullscreenHide: false, fullscreenQuiet: true, menuBarFit: true, haptics: true, displayIndex: -1,
+    alignment: 'center', topOffset: 0, notchSim: false, focusDnd: true,
     islandStyle: 'aurora', weatherFx: true, miniHud: false,
     testMode: false, name: 'LumaDock', lightBusy: '#ff9a1f', lightDone: '#22e05a', lightError: '#ff3b3b' };
   const savedPrefs = store.get('lumadock:prefs', {});
@@ -89,8 +89,12 @@
 
   const baseSetMode = setMode;
   setMode = function (next, playSound) {
+    const prevMode = typeof mode === 'string' ? mode : 'rest';
     const result = baseSetMode(next, playSound);
     if (transition && !transition.scaled) { transition.duration *= SPEEDS[prefs.speed].t; transition.scaled = true; }
+    if (playSound !== false && next !== prevMode && (next === 'expanded' || prevMode === 'expanded')) {
+      window.__lumadockHaptic?.('alignment');
+    }
     return result;
   };
   function apply() {
@@ -99,6 +103,9 @@
     window.lumadock?.aiMonitorSetNotify?.(prefs.notify).catch?.(() => {});
     window.lumadock?.setWindowPrefs?.({
       fullscreenHide: Boolean(prefs.fullscreenHide),
+      fullscreenQuiet: prefs.fullscreenQuiet !== false,
+      menuBarFit: prefs.menuBarFit !== false,
+      haptics: prefs.haptics !== false,
       displayIndex: Number.isInteger(prefs.displayIndex) ? prefs.displayIndex : -1,
       alignment: prefs.alignment === 'left' || prefs.alignment === 'right' ? prefs.alignment : 'center',
       topOffset: Number(prefs.topOffset) || 0,
@@ -902,16 +909,20 @@
     row(t('fun.fields.islandStyle'), t('fun.fields.islandStyleSub'), chips('islandStyle', [['aurora', t('fun.fields.styleAurora')], ['glass', t('fun.fields.styleGlass')], ['obsidian', t('fun.fields.styleObsidian')]])),
     row(t('fun.fields.weatherFx'), t('fun.fields.weatherFxSub'), toggle('weatherFx')),
     row(t('fun.fields.fullscreenHide'), t('fun.fields.fullscreenHideSub'), toggle('fullscreenHide')),
+    row(t('fun.fields.fullscreenQuiet'), t('fun.fields.fullscreenQuietSub'), toggle('fullscreenQuiet')),
     row(t('fun.fields.focusDnd'), t('fun.fields.focusDndSub'), toggle('focusDnd')),
+    row(t('fun.fields.menuBarFit'), t('fun.fields.menuBarFitSub'), toggle('menuBarFit')),
+    row(t('fun.fields.haptics'), t('fun.fields.hapticsSub'), toggle('haptics')),
     row(t('fun.fields.displayMonitor'), t('fun.fields.displayMonitorSub'),
       chips('displayIndex', [[-1, t('common.primary')], ...displaysList.map((d, i) => [d.index, `${i + 1}: ${d.width}×${d.height}`])])),
     row(t('fun.fields.islandAlign'), t('fun.fields.islandAlignSub'),
       chips('alignment', [['left', t('fun.fields.alignLeft')], ['center', t('fun.fields.alignCenter')], ['right', t('fun.fields.alignRight')]])),
     row(t('fun.fields.topOffset'), t('fun.fields.topOffsetSub'),
       chips('topOffset', [[0, '0px'], [8, '8px'], [18, '18px'], [28, '28px']])),
+    row(t('fun.fields.notchSim'), t('fun.fields.notchSimSub'), toggle('notchSim')),
     `<div class="tc-group" style="--g:#72e0d1">${t('fun.groups.shortcuts')}</div>`,
     ...([['command', t('fun.shortcuts.command')], ['snip', t('fun.shortcuts.snip')], ['pin', t('fun.shortcuts.pin')], ['hide', t('fun.shortcuts.hide')], ['sticky', t('fun.shortcuts.sticky')]]).map(([k, label]) =>
-      row(label, t('fun.shortcuts.formatHint'), `<div class="tc-step"><input class="tc-input" id="tc-in-sc-${k}" maxlength="48" placeholder="Ctrl+Alt+..." value="${esc(shortcutsCfg[k] || '')}"><button type="button" class="tc-chip" data-shortcut-save="${k}">${t('common.save')}</button></div>`)
+      row(label, t('fun.shortcuts.formatHint'), `<div class="tc-step"><input class="tc-input" id="tc-in-sc-${k}" maxlength="48" placeholder="${window.lumadock?.platform === 'darwin' ? 'Cmd+Opt+...' : 'Ctrl+Alt+...'}" value="${esc(shortcutsCfg[k] || '')}"><button type="button" class="tc-chip" data-shortcut-save="${k}">${t('common.save')}</button></div>`)
     ),
     row(t('fun.shortcuts.resetTitle'), t('fun.shortcuts.resetSub'), `<button type="button" class="tc-chip" data-shortcut-reset="1">${t('common.reset')}</button>`),
     shortcutMsg ? `<p class="tc-ai-error" role="alert">${esc(shortcutMsg)}</p>` : '',

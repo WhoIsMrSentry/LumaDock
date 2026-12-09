@@ -5,6 +5,8 @@
   const api = window.lumadock;
   if (!api?.contextGet) return;
 
+  const isMac = api.platform === 'darwin';
+  const modHint = isMac ? 'Cmd+Opt' : 'Ctrl+Alt';
   const VIEWS = ['mixer', 'studio', 'relay'];
   const root = document.createElement('section');
   root.id = 'lumadock-studio';
@@ -332,12 +334,12 @@
           <div class="st-card">
             <h4>${esc(t('studio.screenAndPower'))}</h4>
             <div class="st-pills">
-              <button type="button" class="st-btn pri" data-act="snip">${ico('snip')}${esc(t('studio.btnSnip'))} (Ctrl+Alt+S)</button>
+              <button type="button" class="st-btn pri" data-act="snip">${ico('snip')}${esc(t('studio.btnSnip'))} (${modHint}+S)</button>
               <button type="button" class="st-btn" data-act="ruler">${esc(t('studio.rulerBtn'))}</button>
               <button type="button" class="st-btn ${recorder ? 'bad' : ''}" data-act="rec" id="st-rec-btn">${recorder ? `${esc(t('studio.stopRecBtn'))} (${fmtRecElapsed()})` : esc(t('studio.startRecBtn'))}</button>
               <button type="button" class="st-btn ${recMicOn ? 'on' : ''}" data-act="rec-mic">${esc(recMicOn ? t('studio.recMicOn') : t('studio.recMicOff'))}</button>
               ${screenSources.length ? `<select id="st-rec-src" style="max-width:155px">${screenSources.map(s => `<option value="${esc(s.id)}" ${recSourceId === s.id ? 'selected' : ''}>${esc(s.kind === 'screen' ? '[Screen] ' : '[Win] ')}${esc(s.name)}</option>`).join('')}</select>` : ''}
-              <button type="button" class="st-btn" data-act="pin-active">${ico('pin')}${esc(t('studio.btnPinActive'))} (Ctrl+Alt+P)</button>
+              <button type="button" class="st-btn" data-act="pin-active">${ico('pin')}${esc(t('studio.btnPinActive'))} (${modHint}+P)</button>
               <button type="button" class="st-btn ${ctxState.caffeine ? 'on' : ''}" data-act="caffeine">${ico('caffeine')}Caffeine: ${ctxState.caffeine ? t('common.on') : t('common.off')}</button>
               <button type="button" class="st-btn ${ctxState.shield ? 'bad' : ''}" data-act="shield">${ico('shield')}${esc(t('studio.btnShield'))}: ${ctxState.shield ? t('common.on') : t('common.off')}</button>
               ${pinCount > 0 ? `<button type="button" class="st-btn bad" data-act="clear-pins">${ico('x')}${esc(t('studio.clearPins', { count: pinCount }))}</button>` : ''}
@@ -363,8 +365,10 @@
         <div class="st-card" style="height:calc(100% - 62px)">
           <h4>${esc(t('studio.windowsListTitle'))} <button type="button" class="st-btn" data-act="refresh-wins">${esc(t('common.refresh'))}</button></h4>
           ${winList.length ? winList.map(w => `<div class="st-row">
-            <div style="min-width:0;flex:1"><b style="display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.process)} — ${esc(w.title)}</b><small>${w.topmost ? 'PIN · ' : ''}${w.ghost ? 'GHOST · ' : ''}${w.opacity}%</small></div>
-            <div class="st-pills">
+            <div style="min-width:0;flex:1"><b style="display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.process)} — ${esc(w.title)}</b><small>${isMac ? `${w.width || 0}×${w.height || 0}` : `${w.topmost ? 'PIN · ' : ''}${w.ghost ? 'GHOST · ' : ''}${w.opacity}%`}</small></div>
+            <div class="st-pills">${isMac ? `
+              <button type="button" class="st-btn pri" data-win="${esc(w.hwnd)}" data-wmode="focus" data-wval="1">${esc(t('common.open'))}</button>
+            ` : `
               <button type="button" class="st-btn ${w.topmost ? 'on' : ''}" data-win="${esc(w.hwnd)}" data-wmode="pin" data-wval="${w.topmost ? 0 : 1}">${ico('pin')}Pin</button>
               <button type="button" class="st-btn" data-win="${esc(w.hwnd)}" data-wmode="opacity" data-wval="${w.opacity < 90 ? 100 : 75}">${w.opacity}%</button>
               <button type="button" class="st-btn ${w.ghost ? 'on' : ''}" data-win="${esc(w.hwnd)}" data-wmode="ghost" data-wval="${w.ghost ? 0 : 1}">${ico('ghost')}Ghost</button>
@@ -372,7 +376,7 @@
               <button type="button" class="st-btn" data-snap="${esc(w.hwnd)}" data-spreset="right">R50</button>
               <button type="button" class="st-btn" data-snap="${esc(w.hwnd)}" data-spreset="left65">65/35</button>
               <button type="button" class="st-btn" data-snap="${esc(w.hwnd)}" data-spreset="max">Max</button>
-            </div>
+            `}</div>
           </div>`).join('') : `<small>${esc(t('studio.noWindows'))}</small>`}
         </div>` : `
         <div class="st-card" style="height:calc(100% - 62px)">

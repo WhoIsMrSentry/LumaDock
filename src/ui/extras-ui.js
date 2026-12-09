@@ -173,9 +173,10 @@
     wasOn = basket.on;
     const k = basket.on ? Math.min(1, (t - zoneIn) / 260) : Math.max(0, 1 - (t - zoneOut) / 300);
     if (k <= 0) return false;
-    const e = 1 - Math.pow(1 - k, 3), b = islandBounds, pad = 12;
-    const w = (b.width - pad * 2) * (0.94 + 0.06 * e), h = (b.height - pad * 2) * (0.94 + 0.06 * e);
-    const x = b.x + (b.width - w) / 2, y = (b.height - h) / 2;
+    const Nz = window.__lumadockNotch?.();
+    const e = 1 - Math.pow(1 - k, 3), b = islandBounds, pad = 12, hy = Nz?.active ? (Nz.headerBottom || 36) : 0;
+    const w = (b.width - pad * 2) * (0.94 + 0.06 * e), h = (b.height - hy - pad * 2) * (0.94 + 0.06 * e);
+    const x = b.x + (b.width - w) / 2, y = hy + (b.height - hy - h) / 2;
     ctx.save(); ctx.globalAlpha = e;
     ctx.beginPath(); ctx.roundRect(x, y, w, h, 26); ctx.fillStyle = 'rgba(198,233,148,.07)'; ctx.fill();
     ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t / 30; ctx.lineWidth = 2; ctx.strokeStyle = '#c6e994'; ctx.shadowColor = '#c6e994'; ctx.shadowBlur = 12; ctx.stroke();
@@ -309,10 +310,11 @@
   window.addEventListener('lumadock:prefs', syncLang);
   window.__lumadockI18n?.onChange?.(next => api.extrasConfig?.({ lang: next }));
 
-  // Mic / Cam privacy dots
+  // Mic / Cam privacy dots & fullscreen state
   let privacy = { mic: false, cam: false };
   api.onPrivacy?.(p => { if (p) privacy = { mic: Boolean(p.mic), cam: Boolean(p.cam) }; });
   window.__lumadockPrivacy = () => privacy;
+  api.onFullscreen?.(d => { window.__lumadockFullscreenActive = Boolean(d?.fullscreen); });
 
   // Downloads watcher
   let dlState = { active: [], completed: null }, lastDlAt = 0;
@@ -349,12 +351,19 @@
   }, 15000);
   window.__lumadockStats = () => sysStats;
 
-  // Battery of this laptop
+  // Battery & AC charger Live Activity
   const warned = new Set();
+  let lastCharging = null;
   navigator.getBattery?.().then(battery => {
     const check = () => {
-      if (prefs().batteryWarn === false || battery.charging) { if (battery.charging) warned.clear(); return; }
       const pct = Math.round(battery.level * 100);
+      if (lastCharging !== null && battery.charging && !lastCharging) {
+        flash(t('notifications.acConnected', { pct }), 2600);
+        window.__lumadockChime?.('pop');
+        window.__lumadockHaptic?.('generic');
+      }
+      lastCharging = Boolean(battery.charging);
+      if (prefs().batteryWarn === false || battery.charging) { if (battery.charging) warned.clear(); return; }
       for (const at of [20, 10]) {
         if (pct <= at && !warned.has(at)) {
           warned.add(at); flash(t('notifications.batteryFlash', { pct }), 4000);
@@ -375,6 +384,7 @@
       if (joined) {
         flash(`${joined.name} · ${joined.battery}%`, 3200);
         window.__lumadockChime?.('pop');
+        window.__lumadockHaptic?.('generic');
         window.__lumadockFeel?.('happy', 1400);
       }
     }

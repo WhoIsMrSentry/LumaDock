@@ -231,6 +231,12 @@
       ipcRenderer.send('island:set-interactive', interactive),
     setIslandShape: rects =>
       ipcRenderer.send('island:set-shape', rects),
+    haptic: pattern =>
+      ipcRenderer.send('island:haptic', pattern),
+    getNotchInfo: () =>
+      ipcRenderer.invoke('island:get-notch-info'),
+    onNotchInfo: callback =>
+      subscribe('island:notch-info', callback),
     setIslandState: state =>
       ipcRenderer.send('island:set-state', state),
     setMode: mode =>

@@ -915,15 +915,101 @@ function sound(
 
 
 // ============================================================
+// MACOS NOTCH METRICS
+// ============================================================
+
+let macNotchLayout = { hasNotch: false, notchWidth: 0, notchHeight: 0, menuBarHeight: 0, wrapNotch: false, insetTop: 0 };
+try {
+  window.lumadock?.getNotchInfo?.().then(n => { if (n && typeof n === 'object') macNotchLayout = n; }).catch(() => {});
+  window.lumadock?.onNotchInfo?.(n => { if (n && typeof n === 'object') macNotchLayout = n; });
+} catch {}
+
+window.__lumadockNotch = () => {
+  const n = macNotchLayout || {};
+  const p = window.__lumadockPrefs?.() || {};
+  const aligned = (!p.alignment || p.alignment === 'center') && !(Number(p.topOffset) > 0);
+  if (p.notchSim && aligned && !n.hasNotch) {
+    return {
+      active: true, width: 204, height: 34, insetTop: 34,
+      headerBottom: 36, headerExtra: 0, headerY: 0,
+      availLeft: null, availRight: null, menuBarFit: p.menuBarFit !== false, sim: true
+    };
+  }
+  const active = Boolean(n.wrapNotch && Number(n.insetTop) > 0);
+  const width = active ? Math.max(140, Number(n.notchWidth) || 200) : 0;
+  const height = active ? Math.max(24, Number(n.notchHeight) || Number(n.insetTop) || 34) : 0;
+  const insetTop = active ? Math.max(24, Number(n.insetTop) || 34) : 0;
+  const headerBottom = active ? Math.max(36, Math.round(height)) : 36;
+  const headerExtra = active ? Math.max(0, headerBottom - 36) : 0;
+  const headerY = active ? Math.max(0, Math.round((headerBottom - 36) / 2)) : 0;
+  return {
+    active,
+    width,
+    height,
+    insetTop,
+    headerBottom,
+    headerExtra,
+    headerY,
+    availLeft: Number.isFinite(n.availLeft) ? n.availLeft : null,
+    availRight: Number.isFinite(n.availRight) ? n.availRight : null,
+    menuBarFit: n.menuBarFit !== false && p.menuBarFit !== false,
+    sim: false
+  };
+};
+
+window.__lumadockNotchZones = () => {
+  const N = window.__lumadockNotch?.() || {};
+  const cx = (typeof innerWidth === 'number' ? innerWidth : 800) / 2;
+  const ib = (typeof islandBounds === 'object' && islandBounds) ? islandBounds : { x: cx, width: 0, height: N.height || 0 };
+  const half = (N.width || 0) / 2;
+  const notchLeft = cx - half;
+  const notchRight = cx + half;
+  const left = ib.x;
+  const right = ib.x + ib.width;
+  const leftWingW = N.active ? Math.max(0, notchLeft - left) : ib.width;
+  const rightWingW = N.active ? Math.max(0, right - notchRight) : 0;
+  return {
+    ...N,
+    centerX: cx,
+    notchLeft,
+    notchRight,
+    left,
+    right,
+    leftWingW,
+    rightWingW
+  };
+};
+
+window.__lumadockHaptic = (kind = 'alignment') => {
+  try {
+    if (window.__lumadockPrefs?.()?.haptics !== false) {
+      window.lumadock?.haptic?.(kind);
+    }
+  } catch {}
+};
+
+window.__lumadockOverIsland = (px, py) => {
+  if (!Number.isFinite(px) || !Number.isFinite(py) || typeof islandBounds !== 'object') return false;
+  if (!inside(px, py, islandBounds)) return false;
+  const curMode = typeof mode === 'string' ? mode : 'rest';
+  const nz = window.__lumadockNotchZones?.();
+  if (nz?.active && curMode !== 'expanded') {
+    return px <= nz.notchLeft + 2 || px >= nz.notchRight - 2;
+  }
+  return true;
+};
+
+// ============================================================
 // TRANSITIONS
 // ============================================================
 
 function targetHeight() {
+  const notchExtra = window.__lumadockNotch?.()?.headerExtra || 0;
   if (
     currentView ===
     'home'
   ) {
-    return UI.HOME_H;
+    return UI.HOME_H + notchExtra;
   }
 
 
@@ -931,7 +1017,7 @@ function targetHeight() {
     currentView ===
     'spotify'
   ) {
-    return UI.SPOTIFY_H;
+    return UI.SPOTIFY_H + notchExtra;
   }
 
 
@@ -939,7 +1025,7 @@ function targetHeight() {
     currentView ===
     'apps'
   ) {
-    return UI.APPS_H;
+    return UI.APPS_H + notchExtra;
   }
 
 
@@ -947,7 +1033,7 @@ function targetHeight() {
     currentView ===
     'settings'
   ) {
-    return UI.SETTINGS_H;
+    return UI.SETTINGS_H + notchExtra;
   }
 
 
@@ -955,11 +1041,11 @@ function targetHeight() {
     currentView ===
     'project'
   ) {
-    return UI.PROJECT_H;
+    return UI.PROJECT_H + notchExtra;
   }
 
 
-  return UI.PROMPT_H;
+  return UI.PROMPT_H + notchExtra;
 }
 
 
@@ -979,18 +1065,45 @@ window.__lumadockBuddyBurst = (kind = 'happy', label = '', durationMs = 5000, co
 function modeTarget(
   targetMode
 ) {
+  const N = window.__lumadockNotch?.() || { active: false, width: 0, height: 0, insetTop: 0 };
+  const prefs = window.__lumadockPrefs?.() || {};
+  const notchH = N.active ? Math.max(26, Math.round(N.height || N.insetTop || 34)) : 0;
+  const notchRad = N.active ? Math.min(18, Math.round(notchH / 2)) : 0;
+  const boundLeft = Number.isFinite(N.availLeft) && N.availLeft > 0 ? N.availLeft : 260;
+  const boundRight = Number.isFinite(N.availRight) && N.availRight > 0 ? N.availRight : 260;
+  const halfClear = Math.min(boundLeft, boundRight);
+  const wingCap = (N.menuBarFit !== false && prefs.menuBarFit !== false && (Number.isFinite(N.availRight) || Number.isFinite(N.availLeft)))
+    ? Math.max(92, Math.floor(halfClear - 6))
+    : 196;
   if (
     targetMode ===
     'rest'
   ) {
     if (buddyBurst.until > performance.now()) {
+      if (N.active) {
+        const burstWing = Math.min(wingCap * 2, buddyBurst.label ? 248 : 116);
+        return {
+          width: Math.min(UI.EXPANDED_W - 20, Math.round(N.width + burstWing)),
+          height: notchH,
+          radius: notchRad
+        };
+      }
       return {
         width: buddyBurst.label ? 286 : 204,
         height: 68,
         radius: 28
       };
     }
-    const hudOn = !!window.__lumadockPrefs?.()?.miniHud;
+    const fsQuiet = Boolean(window.__lumadockFullscreenActive && prefs.fullscreenQuiet !== false);
+    const hudOn = !fsQuiet && Boolean(prefs.miniHud);
+    if (N.active) {
+      const wing = fsQuiet ? 34 : Math.min(wingCap, hudOn ? 108 : 42);
+      return {
+        width: Math.max(hudOn ? 228 : UI.REST_W, Math.round(N.width + wing * 2)),
+        height: notchH,
+        radius: notchRad
+      };
+    }
     return {
       width:
         hudOn ? 228 : UI.REST_W,
@@ -1008,6 +1121,16 @@ function modeTarget(
     targetMode ===
     'compact'
   ) {
+    if (N.active) {
+      const w = Number(UI.COMPACT_W) || 300;
+      const desiredWing = w >= 540 ? 196 : w >= 430 ? 154 : w >= 400 ? 148 : w >= 340 ? 136 : 122;
+      const wing = Math.min(desiredWing, wingCap);
+      return {
+        width: Math.min(UI.EXPANDED_W - 24, Math.max(Math.round(N.width + wing * 2), UI.REST_W)),
+        height: notchH,
+        radius: notchRad
+      };
+    }
     return {
       width:
         UI.COMPACT_W,
@@ -1187,6 +1310,7 @@ function islandPath(
   height,
   radius
 ) {
+  radius = Math.max(0, Math.min(radius || 0, (width || 0) / 2, Math.max(0, (height || 0) - 1)));
   ctx.beginPath();
 
 
@@ -2421,6 +2545,38 @@ function drawIsland() {
   ctx.strokeStyle = edge;
   ctx.lineWidth = styleKind === 'glass' ? 1.25 : 1;
   ctx.stroke();
+
+  // Simulated hardware MacBook notch housing silhouette (for VM / non-notched preview only)
+  const notchMeta = window.__lumadockNotch?.();
+  if (notchMeta?.sim && notchMeta.width > 0) {
+    const nw = notchMeta.width, nh = notchMeta.height, nx = centerX - nw / 2;
+    const simPriv = window.__lumadockPrivacy?.() || {};
+    ctx.save();
+    islandPath(nx, 0, nw, nh, 10);
+    ctx.fillStyle = '#000000';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.11)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(centerX, Math.round(nh * 0.45), 3.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#111820';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(centerX, Math.round(nh * 0.45), 1.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#254a68';
+    ctx.fill();
+    // Simulated macOS bezel LED dot inside camera housing when camera/mic is live
+    if (simPriv.cam || simPriv.mic) {
+      ctx.beginPath();
+      ctx.arc(centerX + 12, Math.round(nh * 0.45), 2.1, 0, Math.PI * 2);
+      ctx.fillStyle = simPriv.cam ? '#22e05a' : '#ff9a1f';
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = 5;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 }
 
 
@@ -2433,8 +2589,8 @@ function contentRect() {
     24;
 
 
-  const headerHeight =
-    36;
+  const nz = window.__lumadockNotch?.() || {};
+  const headerBottom = nz.active ? (nz.headerBottom || 36) : 36;
 
 
   return {
@@ -2443,7 +2599,7 @@ function contentRect() {
       padding,
 
     y:
-      headerHeight +
+      headerBottom +
       10,
 
     width:
@@ -2453,7 +2609,7 @@ function contentRect() {
 
     height:
       islandBounds.height -
-      headerHeight -
+      headerBottom -
       22
   };
 }
@@ -4398,6 +4554,9 @@ function drawIntro(
     innerWidth /
     2;
 
+  const restTarget = modeTarget('rest');
+  const N = window.__lumadockNotch?.() || { active: false };
+
 
   const progress =
     clamp(
@@ -4425,10 +4584,13 @@ function drawIntro(
     );
 
 
+  const peakW = N.active
+    ? Math.max((N.width || 200) + 132, restTarget.width + 36)
+    : Math.max(UI.COMPACT_W, restTarget.width + 30);
   const width =
     lerp(
-      UI.REST_W,
-      UI.COMPACT_W,
+      restTarget.width,
+      peakW,
       grow
     );
 
@@ -4436,26 +4598,28 @@ function drawIntro(
   visual.width =
     lerp(
       width,
-      UI.REST_W,
+      restTarget.width,
       settle
     );
 
 
   visual.height =
-    UI.BAR_H;
+    restTarget.height;
 
 
   visual.radius =
-    UI.COMPACT_RADIUS;
+    restTarget.radius;
 
 
   drawIsland();
 
 
+  const gx = N.active ? (islandBounds.x + 26) : centerX;
+  const gy = N.active ? Math.round(visual.height / 2 + 1) : 12;
   drawGhost(
-    centerX,
-    12,
-    16
+    gx,
+    gy,
+    N.active ? 20 : 16
   );
 
 
@@ -4474,13 +4638,13 @@ function drawIntro(
 
     visual = {
       width:
-        UI.REST_W,
+        restTarget.width,
 
       height:
-        UI.BAR_H,
+        restTarget.height,
 
       radius:
-        UI.COMPACT_RADIUS
+        restTarget.radius
     };
 
 
@@ -4544,15 +4708,23 @@ function drawSmall() {
     mode ===
     'rest'
   ) {
+    const N = window.__lumadockNotchZones?.() || { active: false, width: 0, height: 0, insetTop: 0 };
     const tSec = now / 1000;
     const bob = burstK > 0.02
-      ? -Math.abs(Math.sin(tSec * 7.2)) * 3 * burstK
-      : Math.sin(tSec * 2.1) * 0.9;
-    const dia = Math.round(34 + 20 * burstK);
+      ? -Math.abs(Math.sin(tSec * 7.2)) * 2.5 * burstK
+      : Math.sin(tSec * 2.1) * (N.active ? 0.65 : 0.9);
     const hasLabel = burstK > 0.12 && Boolean(buddyBurst.label);
     const showMiniHud = !burstActive && !hasLabel && Boolean(window.__lumadockPrefs?.()?.miniHud);
-    const gx = (hasLabel || showMiniHud) ? islandBounds.x + 28 : centerX;
-    const gy = visual.height / 2 + 2 + bob;
+    const dia = N.active
+      ? Math.round(Math.min(visual.height - 8, 24) + (hasLabel ? 4 : 4) * burstK)
+      : Math.round(34 + (hasLabel ? 18 : 12) * burstK);
+    const wingW = N.active ? Math.max(36, Math.round((islandBounds.width - N.width) / 2)) : 0;
+    const gx = N.active
+      ? islandBounds.x + Math.min(24, Math.round(wingW * 0.48))
+      : (hasLabel || showMiniHud)
+        ? islandBounds.x + 28
+        : centerX;
+    const gy = (visual.height / 2) + (N.active ? 1 : 2) + bob;
 
     if (burstK > 0.02) {
       const auraCol = buddyBurst.color || window.__lumadockEyes?.()?.color || '#c6e994';
@@ -4578,9 +4750,15 @@ function drawSmall() {
     if (hasLabel) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, burstK * 1.4);
-      const tx = islandBounds.x + 60;
-      const maxTw = Math.max(40, islandBounds.width - 74);
-      text(buddyBurst.label, tx, visual.height / 2 + 4, 12, '#f4f7ef', 700, 'left', maxTw);
+      if (N.active) {
+        const rx = N.notchRight + 10;
+        const maxTw = Math.max(30, islandBounds.x + islandBounds.width - rx - 10);
+        text(buddyBurst.label, rx, visual.height / 2 + 4, 11, '#f4f7ef', 700, 'left', maxTw);
+      } else {
+        const tx = islandBounds.x + 60;
+        const maxTw = Math.max(40, islandBounds.width - 74);
+        text(buddyBurst.label, tx, visual.height / 2 + 4, 12, '#f4f7ef', 700, 'left', maxTw);
+      }
       ctx.restore();
     } else if (showMiniHud) {
       const st = window.__lumadockLiveStats || {};
@@ -4588,16 +4766,24 @@ function drawSmall() {
       const ram = Number.isFinite(st.memPct) ? `${Math.round(st.memPct)}%` : '--';
       const rx = Number(st.rxBps || 0);
       const rxStr = rx >= 1048576 ? `${(rx / 1048576).toFixed(1)}M` : rx >= 1024 ? `${Math.round(rx / 1024)}K` : `${Math.round(rx)}B`;
-      const tx = islandBounds.x + 54;
-      const maxTw = Math.max(40, islandBounds.width - 66);
-      text(`CPU ${cpu}  RAM ${ram}  D ${rxStr}`, tx, visual.height / 2 + 4, 10.5, 'rgba(244,247,239,0.88)', 600, 'left', maxTw);
+      if (N.active) {
+        const priv = window.__lumadockPrivacy?.();
+        const privW = ((priv?.mic ? 10 : 0) + (priv?.cam ? 10 : 0));
+        const rxX = N.notchRight + 10;
+        const maxTw = Math.max(32, (islandBounds.x + islandBounds.width) - rxX - privW - (privW ? 12 : 8));
+        text(`${cpu} ${ram} ${rxStr}`, rxX, visual.height / 2 + 3.5, 9.5, 'rgba(244,247,239,0.88)', 600, 'left', maxTw);
+      } else {
+        const tx = islandBounds.x + 54;
+        const maxTw = Math.max(40, islandBounds.width - 66);
+        text(`CPU ${cpu}  RAM ${ram}  D ${rxStr}`, tx, visual.height / 2 + 4, 10.5, 'rgba(244,247,239,0.88)', 600, 'left', maxTw);
+      }
     }
 
     hit.ghost = {
       x: islandBounds.x,
       y: 0,
       width: islandBounds.width,
-      height: Math.max(40, visual.height)
+      height: Math.max(32, visual.height)
     };
 
     return;
@@ -4677,12 +4863,21 @@ function updateHover(
 
   const over =
     pointer.known &&
-    inside(
-      pointer.x,
-      pointer.y,
-      islandBounds
+    (
+      window.__lumadockOverIsland
+        ? window.__lumadockOverIsland(pointer.x, pointer.y)
+        : inside(pointer.x, pointer.y, islandBounds)
     );
 
+  const fsQuiet = Boolean(window.__lumadockFullscreenActive && window.__lumadockPrefs?.()?.fullscreenQuiet !== false);
+  if (
+    fsQuiet &&
+    mode !==
+      'expanded'
+  ) {
+    hoverStartedAt = null;
+    return;
+  }
 
   if (
     mode ===
@@ -5139,8 +5334,9 @@ function typingNow() {
 
 
 let lastLinuxShapeKey = '';
-function sendLinuxShape() {
-  if (window.lumadock?.platform !== 'linux' || !window.lumadock?.setIslandShape) return;
+function sendInteractiveShape() {
+  const plat = window.lumadock?.platform;
+  if ((plat !== 'linux' && plat !== 'darwin') || !window.lumadock?.setIslandShape) return;
   const rects = [];
   const addRect = (b, padX = 12, padTop = 0, padBot = 14) => {
     if (!b || !(b.width > 0) || !(b.height > 0)) return;
@@ -5150,7 +5346,15 @@ function sendLinuxShape() {
     const bottom = Math.min(Math.ceil(innerHeight), Math.ceil(b.y + b.height + padBot));
     if (right > x && bottom > y) rects.push({ x, y, width: right - x, height: bottom - y });
   };
-  addRect(islandBounds, 12, 0, 14);
+  const nz = window.__lumadockNotchZones?.();
+  const isDragging = Boolean(window.__lumadockDragging?.());
+  if (plat === 'darwin' && nz?.active && mode !== 'expanded' && !isDragging) {
+    // Only capture pointer events on the Left & Right Wings; center hardware notch + surrounding menu bar pass through natively
+    addRect({ x: islandBounds.x, y: 0, width: Math.max(0, nz.notchLeft - islandBounds.x), height: islandBounds.height }, 6, 0, 6);
+    addRect({ x: nz.notchRight, y: 0, width: Math.max(0, (islandBounds.x + islandBounds.width) - nz.notchRight), height: islandBounds.height }, 6, 0, 6);
+  } else {
+    addRect(islandBounds, 12, 0, plat === 'darwin' ? 8 : 14);
+  }
   if (hit.splitPill) addRect(hit.splitPill, 8, 6, 8);
   if (typeof window.__lumadockStripBounds === 'function') addRect(window.__lumadockStripBounds(), 8, 6, 8);
   const key = rects.map(r => `${r.x},${r.y},${r.width},${r.height}`).join('|');
@@ -5216,7 +5420,7 @@ function drawIslandFrame(
     sendInteractive(
       false
     );
-    sendLinuxShape();
+    sendInteractiveShape();
 
     return;
   }
@@ -5287,14 +5491,18 @@ function drawIslandFrame(
   if (sp && sp.label) {
     ctx.save();
     ctx.font = '700 10.5px "Segoe UI Variable Text","Segoe UI",sans-serif';
+    const Nsp = window.__lumadockNotch?.();
+    const topSafeSp = (mode === 'compact' && !Nsp?.active) ? (Nsp?.insetTop || 0) : 0;
     const pw = Math.min(148, Math.max(66, Math.round(ctx.measureText(sp.label).width + 20)));
-    const ph = Math.min(30, Math.max(22, Math.round(islandBounds.height - 6)));
+    const ph = Math.min(30, Math.max(22, Math.round(islandBounds.height - topSafeSp - 6)));
     const px = islandBounds.x + islandBounds.width + 8;
-    const py = Math.round((islandBounds.height - ph) / 2);
-    if (px + pw <= innerWidth - 6) {
-      const overSp = inside(pointer.x, pointer.y, { x: px, y: py, width: pw, height: ph });
+    const py = Math.round(topSafeSp + ((islandBounds.height - topSafeSp) - ph) / 2);
+    const availSp = innerWidth - px - 6;
+    if (availSp >= 54) {
+      const drawPw = Math.min(pw, availSp);
+      const overSp = inside(pointer.x, pointer.y, { x: px, y: py, width: drawPw, height: ph });
       ctx.beginPath();
-      ctx.roundRect(px, py, pw, ph, ph / 2);
+      ctx.roundRect(px, py, drawPw, ph, ph / 2);
       ctx.fillStyle = overSp ? '#141914' : '#050705';
       ctx.fill();
       ctx.strokeStyle = sp.color || 'rgba(198,233,148,.45)';
@@ -5302,8 +5510,8 @@ function drawIslandFrame(
       ctx.stroke();
       ctx.fillStyle = '#f2f5ed';
       ctx.textBaseline = 'middle';
-      ctx.fillText(sp.label, px + 10, py + ph / 2 + 0.5, pw - 20);
-      hit.splitPill = { x: px, y: py, width: pw, height: ph, view: sp.view };
+      ctx.fillText(sp.label, px + 10, py + ph / 2 + 0.5, drawPw - 20);
+      hit.splitPill = { x: px, y: py, width: drawPw, height: ph, view: sp.view };
     }
     ctx.restore();
   }
@@ -5316,10 +5524,10 @@ function drawIslandFrame(
 
   const overIsland =
     pointer.known &&
-    inside(
-      pointer.x,
-      pointer.y,
-      islandBounds
+    (
+      window.__lumadockOverIsland
+        ? window.__lumadockOverIsland(pointer.x, pointer.y)
+        : inside(pointer.x, pointer.y, islandBounds)
     );
 
 
@@ -5353,7 +5561,7 @@ function drawIslandFrame(
   }
 
 
-  sendLinuxShape();
+  sendInteractiveShape();
 }
 
 
@@ -5416,6 +5624,56 @@ addEventListener(
       true;
   }
 );
+
+
+// ============================================================
+// PULL / SWIPE GESTURES
+// ============================================================
+
+const notchDrag = { active: false, x: 0, y: 0, startMode: 'rest', triggered: false, suppressClick: false };
+canvas.addEventListener('pointerdown', e => {
+  notchDrag.active = false;
+  notchDrag.triggered = false;
+  if (e.button !== 0 || !introFinished) return;
+  const x = e.clientX, y = e.clientY;
+  const nearActionBtn = [hit.cAllow, hit.cDeny, hit.cOpen, hit.cJoin, hit.cDl, hit.cPrev, hit.cPlay, hit.cNext, hit.home, hit.appsMenu, hit.chat, hit.editWidgets, hit.sound, hit.settings, hit.collapse, hit.power, hit.hmDone]
+    .some(b => b && inside(x, y, b));
+  if (nearActionBtn || window.__lumadockDragging?.()) return;
+  const nz = window.__lumadockNotchZones?.();
+  const inHeaderStrip = mode === 'expanded' && inside(x, y, islandBounds) && y <= (nz?.headerBottom || 40);
+  const inSmallWing = mode !== 'expanded' && (window.__lumadockOverIsland ? window.__lumadockOverIsland(x, y) : inside(x, y, islandBounds));
+  if (inSmallWing || inHeaderStrip) {
+    notchDrag.active = true;
+    notchDrag.x = x;
+    notchDrag.y = y;
+    notchDrag.startMode = mode;
+  }
+});
+addEventListener('pointermove', e => {
+  if (!notchDrag.active || notchDrag.triggered) return;
+  const dy = e.clientY - notchDrag.y;
+  const dx = Math.abs(e.clientX - notchDrag.x);
+  if (notchDrag.startMode !== 'expanded' && dy >= 16 && dy > dx * 1.2) {
+    notchDrag.triggered = true;
+    notchDrag.suppressClick = true;
+    window.__lumadockHaptic?.('alignment');
+    setMode('expanded');
+  } else if (notchDrag.startMode === 'expanded' && dy <= -16 && Math.abs(dy) > dx * 1.2) {
+    notchDrag.triggered = true;
+    notchDrag.suppressClick = true;
+    window.__lumadockHaptic?.('alignment');
+    window.__lumadockHoldClosed?.();
+    setMode('rest');
+  }
+});
+addEventListener('pointerup', () => { notchDrag.active = false; });
+canvas.addEventListener('click', e => {
+  if (notchDrag.suppressClick) {
+    notchDrag.suppressClick = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+}, true);
 
 
 // ============================================================
@@ -5524,11 +5782,9 @@ canvas.addEventListener(
     if (
       mode !==
         'expanded' &&
-      inside(
-        x,
-        y,
-        islandBounds
-      )
+      (window.__lumadockOverIsland
+        ? window.__lumadockOverIsland(x, y)
+        : inside(x, y, islandBounds))
     ) {
       if (window.__lumadockPreferSpotifyOnClick?.()) {
         try {
@@ -5767,6 +6023,9 @@ try {
   const p = JSON.parse(localStorage.getItem('lumadock:prefs') || '{}');
   window.lumadock?.setWindowPrefs?.({
     fullscreenHide: Boolean(p.fullscreenHide),
+    fullscreenQuiet: p.fullscreenQuiet !== false,
+    menuBarFit: p.menuBarFit !== false,
+    haptics: p.haptics !== false,
     displayIndex: Number.isInteger(p.displayIndex) ? p.displayIndex : -1,
     alignment: p.alignment === 'left' || p.alignment === 'right' ? p.alignment : 'center',
     topOffset: Number(p.topOffset) || 0,

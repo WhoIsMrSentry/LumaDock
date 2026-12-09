@@ -726,7 +726,10 @@
     else if (!want && mode === 'compact') { oldSetMode('compact', false); settleSize(); }
   }
   const oldTargetHeight = targetHeight, oldSetMode = setMode, oldDrawExpanded = drawExpanded, oldDrawSmall = drawSmall, oldHover = updateHover;
-  targetHeight = function () { return ['monitor', 'assistant'].includes(currentView) ? 300 : oldTargetHeight(); };
+  targetHeight = function () {
+    const notchExtra = window.__lumadockNotch?.()?.headerExtra || 0;
+    return ['monitor', 'assistant'].includes(currentView) ? (300 + notchExtra) : oldTargetHeight();
+  };
   // While music plays, the island stays at compact lyrics bar size instead of dropping into rest pill.
   setMode = function (next, playSound = true) { return oldSetMode(next === 'rest' && medium() ? 'compact' : next, playSound); };
   function settleSize(force = false) {
@@ -820,7 +823,12 @@
   function songLine() {
     if (!music() || !spotifyState.duration_ms) return;
     const pos = Math.min(spotifyState.duration_ms, (spotifyState.progress_ms || 0) + (spotifyState.is_playing ? performance.now() - spotifySyncAt : 0));
-    const ib = islandBounds, inset = Math.min(16, ib.width * 0.16), x0 = ib.x + inset, w = ib.width - inset * 2, y = ib.height - 3.5;
+    const ib = islandBounds;
+    const nz = window.__lumadockNotchZones?.();
+    const inset = Math.min(16, ib.width * 0.16);
+    const x0 = nz?.active ? (ib.x + 14) : (ib.x + inset);
+    const w = nz?.active ? Math.max(24, nz.notchLeft - 8 - x0) : (ib.width - inset * 2);
+    const y = ib.height - 3.5;
     const part = Math.max(0, Math.min(1, pos / spotifyState.duration_ms));
     const col = window.__lumadockAlbumColour || '#1ed760';
     ctx.save();
@@ -835,22 +843,41 @@
     if (mode !== 'compact') return;
     const at = b => b && inside(e.clientX, e.clientY, b);
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); swallowTuckClick = true; };
-    if (music() && at(hit.cPrev)) { stop(); window.__lumadockSpotifyControl?.('previous'); sound('click'); return; }
-    if (music() && at(hit.cPlay)) { stop(); window.__lumadockSpotifyControl?.('toggle'); sound('click'); return; }
-    if (music() && at(hit.cNext)) { stop(); window.__lumadockSpotifyControl?.('next'); sound('click'); return; }
-    if (at(hit.cDl) && hit.cDl.path) { stop(); api.downloadOpen?.(hit.cDl.path); sound('click'); return; }
-    if (at(hit.cJoin) && hit.cJoin.url) { stop(); api.openExternalUrl?.(hit.cJoin.url); sound('click'); return; }
+    if (music() && at(hit.cPrev)) { stop(); window.__lumadockSpotifyControl?.('previous'); window.__lumadockHaptic?.('level'); sound('click'); return; }
+    if (music() && at(hit.cPlay)) { stop(); window.__lumadockSpotifyControl?.('toggle'); window.__lumadockHaptic?.('level'); sound('click'); return; }
+    if (music() && at(hit.cNext)) { stop(); window.__lumadockSpotifyControl?.('next'); window.__lumadockHaptic?.('level'); sound('click'); return; }
+    if (at(hit.cDl) && hit.cDl.path) { stop(); api.downloadOpen?.(hit.cDl.path); window.__lumadockHaptic?.('level'); sound('click'); return; }
+    if (at(hit.cJoin) && hit.cJoin.url) { stop(); api.openExternalUrl?.(hit.cJoin.url); window.__lumadockHaptic?.('level'); sound('click'); return; }
   }, true);
   for (const type of ['pointerup', 'mousedown', 'mouseup', 'click']) window.addEventListener(type, e => { if (!swallowTuckClick) return; e.preventDefault(); e.stopImmediatePropagation(); if (type === 'click') swallowTuckClick = false; }, true);
-  let lastWheelAt = 0;
+  let lastWheelAt = 0, swipeAccX = 0, lastSwipeAt = 0;
   window.addEventListener('wheel', e => {
-    if (!['compact', 'rest'].includes(mode) || !inside(e.clientX, e.clientY, islandBounds)) return;
+    const overWin = window.__lumadockOverIsland
+      ? window.__lumadockOverIsland(e.clientX, e.clientY)
+      : inside(e.clientX, e.clientY, islandBounds);
+    if (!['compact', 'rest'].includes(mode) || !overWin) return;
+    const tNow = performance.now();
+    // Horizontal 2-finger trackpad swipe skips tracks when media is playing
+    if (music() && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4 && Math.abs(e.deltaX) >= 2) {
+      e.preventDefault();
+      if (tNow - lastSwipeAt > 300) swipeAccX = 0;
+      lastSwipeAt = tNow;
+      swipeAccX += e.deltaX;
+      if (Math.abs(swipeAccX) >= 44) {
+        const dir = swipeAccX > 0 ? 'next' : 'previous';
+        swipeAccX = 0;
+        window.__lumadockSpotifyControl?.(dir);
+        window.__lumadockHaptic?.('level');
+        sound('click');
+      }
+      return;
+    }
     if (Math.abs(e.deltaY) < 2) return;
     e.preventDefault();
-    const t = performance.now();
-    if (t - lastWheelAt < 45) return;
-    lastWheelAt = t;
+    if (tNow - lastWheelAt < 45) return;
+    lastWheelAt = tNow;
     api.volumeStep?.(e.deltaY < 0 ? 4 : -4);
+    window.__lumadockHaptic?.('alignment');
   }, { passive: false });
   function smallStatus(p) {
     const step = (p.steps || []).filter(x => x.state === 'running').pop();
@@ -881,12 +908,261 @@
     if (mode !== 'compact') {
       compactControlsAnim += (0 - compactControlsAnim) * Math.min(1, dt * 12);
       oldDrawSmall(); songLine();
-      drawPrivacyDots(islandBounds.x + islandBounds.width - 14, islandBounds.height / 2);
+      const nzRest = window.__lumadockNotchZones?.();
+      drawPrivacyDots(islandBounds.x + islandBounds.width - (nzRest?.active ? 10 : 14), islandBounds.height / 2);
       return;
     }
     songLine();
-    const H = islandBounds.height, cy = H / 2, right = islandBounds.x + islandBounds.width, left = islandBounds.x + 12;
-    const cover = Math.max(16, H - 12), mid0 = left + cover + 12;
+    const nz = window.__lumadockNotchZones?.();
+    if (nz?.active) {
+      const H = islandBounds.height, cy = H / 2;
+      const lx = islandBounds.x + 10, lr = nz.notchLeft - 8, lw = Math.max(32, lr - lx);
+      const rx = nz.notchRight + 8, rr = islandBounds.x + islandBounds.width - 10, rw = Math.max(32, rr - rx);
+      const cover = Math.max(16, Math.min(24, H - 10));
+      const p = top(), focus = window.__lumadockFocus;
+      const message = window.__lumadockCompactMessage?.(), needsYou = p && (p.state === 'question' || p.permission);
+      const overCompact = pointer.known && inside(pointer.x, pointer.y, islandBounds);
+      compactControlsAnim += (((overCompact && music()) ? 1 : 0) - compactControlsAnim) * Math.min(1, dt * 14);
+      const musicOnly = music() && !message && !(p && (needsYou || now < attentionUntil));
+      if (p && p.state !== attentionState) { attentionState = p.state; if (['question', 'done', 'error'].includes(p.state)) attentionUntil = now + 4000; }
+      if (!p) attentionState = '';
+      const iconL = name => window.__lumadockIcon?.(name, lx + cover / 2, cy, Math.min(16, cover - 2));
+      const leftText = (s, colour = '#f2f5ed', x = lx + cover + 8) => text(s, x, cy + 4, 11, colour, 700, 'left', Math.max(20, lr - x));
+      const priv = window.__lumadockPrivacy?.();
+      const privW = (priv?.mic ? 10 : 0) + (priv?.cam ? 10 : 0);
+      const drawRightMiniRobo = (reserveLeft = 0) => {
+        drawGhost(rr - 12, cy + 1, Math.min(20, H - 10));
+        hit.ghost = { x: Math.max(rx, rr - 26 - reserveLeft), y: 0, width: 28, height: H };
+      };
+
+      if (message) {
+        const volume = /^(\S+) [▮▯]{10} (\d+)%$/u.exec(message);
+        if (volume) {
+          const k = Math.max(0, Math.min(1, Number(volume[2]) / 100));
+          volumeShown = volumeShown == null ? k : volumeShown + (k - volumeShown) * 0.35;
+          text(volume[1], lx + 2, cy + 4, 11, '#f2f5ed', 700, 'left');
+          const bx = lx + 22, bw = Math.max(24, lr - bx), bh = 5, by = cy - bh / 2;
+          ctx.save();
+          ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh / 2); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill();
+          if (volumeShown > 0.005) { ctx.beginPath(); ctx.roundRect(bx, by, Math.max(bh, bw * volumeShown), bh, bh / 2); ctx.fillStyle = '#f2f5ed'; ctx.fill(); }
+          ctx.restore();
+          text(`${Number(volume[2])}%`, rx + 2, cy + 4, 11.5, '#f2f5ed', 700, 'left', rw - 30);
+          drawRightMiniRobo();
+          return;
+        }
+        const dl = window.__lumadockDownloads?.();
+        if (dl?.completed && message.startsWith('⬇') && Date.now() - dl.completed.at < 7000) {
+          text(message, lx + 2, cy + 4, 11, '#f2f5ed', 700, 'left', lw);
+          const bh = Math.min(22, Math.max(18, H - 8)), bw = Math.min(54, Math.max(40, rw - 28)), by = cy - bh / 2;
+          const bx = rr - 26 - bw;
+          const overDl = inside(pointer.x, pointer.y, { x: bx, y: by, width: bw, height: bh });
+          ctx.save(); ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh / 2); ctx.fillStyle = overDl ? '#d9f7b3' : '#c6e994'; ctx.fill(); ctx.restore();
+          text(t('common.open'), bx + bw / 2, cy + 3.5, 10, '#10180c', 700, 'center');
+          hit.cDl = dlBox = { x: bx, y: by, width: bw, height: bh, path: dl.completed.path };
+          drawGhost(rr - 12, cy + 1, Math.min(20, H - 10));
+          hit.ghost = { x: lx - 6, y: 0, width: lw + 12, height: H };
+          return;
+        }
+        text(message, lx + 2, cy + 4, 11, '#f2f5ed', 700, 'left', lw);
+        drawRightMiniRobo();
+        return;
+      }
+
+      if (p && (needsYou || now < attentionUntil)) {
+        ctx.save(); ctx.globalAlpha = 0.75 + 0.25 * Math.sin(now / 180);
+        ctx.beginPath(); ctx.arc(lx + 7, cy, 4.5, 0, Math.PI * 2); ctx.fillStyle = colourOf(p.state); ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 9; ctx.fill(); ctx.restore();
+        hit.ghost = { x: lx - 6, y: 0, width: lw + 12, height: H };
+        if (p.permission && !p.ask && !p.plan && p.permission.kind === 'tool') {
+          const what = p.permission.what ? p.permission.what.split(/[\\/]/).pop() : p.permission.tool;
+          leftText(t('monitor.mayIAllow', { what }), '#f2f5ed', lx + 16);
+          const bh = Math.min(22, Math.max(18, H - 8)), by = cy - bh / 2;
+          const gap = 5, avail = Math.max(76, rw - 24);
+          const noW = Math.min(60, Math.floor((avail - gap) / 2)), yesW = Math.min(60, avail - gap - noW);
+          const noX = rr - noW, yesX = noX - gap - yesW;
+          const btn = (x, w, label, key, primary) => {
+            const over = inside(pointer.x, pointer.y, { x, y: by, width: w, height: bh });
+            ctx.save(); ctx.beginPath(); ctx.roundRect(x, by, w, bh, bh / 2); ctx.fillStyle = primary ? (over ? '#d9f7b3' : '#c6e994') : (over ? '#3a2b29' : '#2a2321'); ctx.fill(); ctx.restore();
+            text(label, x + w / 2, cy + 3.5, 10.5, primary ? '#10180c' : '#ffb3a8', 700, 'center', w - 6);
+            hit[key] = { x, y: by, width: w, height: bh };
+          };
+          btn(yesX, yesW, t('monitor.allow'), 'cAllow', true);
+          btn(noX, noW, t('monitor.deny'), 'cDeny', false);
+          return;
+        }
+        if (p.state === 'question' && !p.permission && !p.ask && !p.plan) {
+          leftText(t('monitor.claudeHasQuestion'), '#f2f5ed', lx + 16);
+          if (privW) drawPrivacyDots(rr - 24, cy);
+          drawGhost(rr - 12, cy + 1, Math.min(20, H - 10));
+          return;
+        }
+        if (p.ask || p.plan) {
+          leftText(p.ask ? t('monitor.claudeAsksSomething') : t('status.planReadyApprove'), '#f2f5ed', lx + 16);
+          const bw = Math.min(58, Math.max(44, rw - 26)), bh = Math.min(22, Math.max(18, H - 8)), bx = rr - 24 - bw, by = cy - bh / 2;
+          const over = inside(pointer.x, pointer.y, { x: bx, y: by, width: bw, height: bh });
+          ctx.save(); ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh / 2); ctx.fillStyle = over ? '#d9f7b3' : '#c6e994'; ctx.fill(); ctx.restore();
+          text(t('monitor.view'), bx + bw / 2, cy + 3.5, 10.5, '#10180c', 700, 'center', bw - 6);
+          hit.cOpen = { x: bx, y: by, width: bw, height: bh };
+          drawGhost(rr - 12, cy + 1, Math.min(20, H - 10));
+          return;
+        }
+        leftText(`${p.name || 'Claude'} · ${smallStatus(p)}`, '#f2f5ed', lx + 16);
+        drawLamp(p, rr - 26 - privW, cy);
+        if (privW) drawPrivacyDots(rr - 24, cy);
+        drawGhost(rr - 12, cy + 1, Math.min(20, H - 10));
+        return;
+      }
+
+      if (music()) {
+        hit.ghost = null;
+        if (albumImage?.complete && albumImage.naturalWidth) {
+          ctx.save(); ctx.beginPath(); ctx.roundRect(lx, cy - cover / 2, cover, cover, 6); ctx.clip(); ctx.drawImage(albumImage, lx, cy - cover / 2, cover, cover); ctx.restore();
+        } else {
+          box(lx, cy - cover / 2, cover, cover, 6, '#1b211a');
+          iconL('music');
+        }
+        const textStart = lx + cover + 7;
+        const availW = Math.max(24, lr - textStart);
+        const tr = spotifyState.track || {};
+        const activeLyric = window.__lumadockGetActiveLyric?.();
+        if (activeLyric && activeLyric.text) {
+          ctx.save();
+          ctx.beginPath(); ctx.rect(textStart, 2, availW, H - 4); ctx.clip();
+          if (activeLyric.text !== lastRenderedLyric) {
+            prevRenderedLyric = lastRenderedLyric; lastRenderedLyric = activeLyric.text; lyricStartedAt = now; lyricSwitchedAt = now;
+          }
+          const swapP = Math.min(1, (now - lyricSwitchedAt) / 220), easeP = 1 - Math.pow(1 - swapP, 3);
+          const lrcColour = window.__lumadockAlbumColour || '#1ed760';
+          if (prevRenderedLyric && swapP < 1) {
+            ctx.save(); ctx.globalAlpha *= (1 - easeP) * 0.75;
+            text('♪ ' + prevRenderedLyric, textStart, cy + 3.5 - easeP * 5, 11, lrcColour, 600, 'left', availW);
+            ctx.restore();
+          }
+          const lrcText = '♪ ' + activeLyric.text;
+          ctx.font = '600 11px "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif';
+          const tw = ctx.measureText ? ctx.measureText(lrcText).width : 100;
+          let ox = 0;
+          if (tw > availW) {
+            const elapsed = (now - lyricStartedAt) / 1000, maxShift = tw - availW;
+            if (elapsed >= 2.0) {
+              const cycle = (elapsed - 2.0) % 9.0;
+              if (cycle < 4.0) ox = -(0.5 - 0.5 * Math.cos((cycle / 4.0) * Math.PI)) * maxShift;
+              else if (cycle < 6.0) ox = -maxShift;
+              else ox = -(0.5 + 0.5 * Math.cos(((cycle - 6.0) / 3.0) * Math.PI)) * maxShift;
+            }
+          }
+          ctx.globalAlpha *= (0.35 + 0.65 * easeP);
+          text(lrcText, textStart + ox, cy + 3.5 + (1 - easeP) * 4, 11, lrcColour, 600, 'left');
+          ctx.restore();
+        } else {
+          lastRenderedLyric = ''; prevRenderedLyric = '';
+          text(tr.name || 'Spotify', textStart, cy + 3.5, 11, '#f2f5ed', 700, 'left', availW);
+        }
+
+        // Right Wing: live equalizer bars + focus timer + hover [Prev][Play][Next] + privacy + AI lamp
+        const rightEdge = rr - (p ? 18 : 2) - privW - (privW ? 4 : 0);
+        if (privW) drawPrivacyDots(rr - (p ? 18 : 2), cy);
+        if (p) drawLamp(p, rr - 6, cy);
+        const stepGap = rw < 130 ? 18 : 22;
+        const ctrlBlockW = stepGap * 2 + 22;
+        const ctrlW = Math.round(compactControlsAnim * ctrlBlockW);
+        const showMiniBars = Boolean(rw >= 134 && spotifyState.is_playing && window.__lumadockAudioLevels?.());
+        if (showMiniBars) bars(rx + 2, rx + Math.min(24, Math.max(14, rw - ctrlBlockW - 20)), cy, 4, 12);
+        const fxStart = rx + (showMiniBars ? 30 : 2);
+        const fxMaxW = Math.max(0, rightEdge - ctrlW - 6 - fxStart);
+        if (focus?.active() && fxMaxW >= 26) text(focus.label(), fxStart, cy + 3.5, 11, '#ffd28a', 700, 'left', fxMaxW);
+        hit.cCtrlZone = ctrlZoneBox = { x: rightEdge - ctrlBlockW, y: 0, width: Math.max(ctrlBlockW + 8, (islandBounds.x + islandBounds.width) - (rightEdge - ctrlBlockW)), height: H };
+        const slideOffset = (1 - compactControlsAnim) * 12;
+        const nextBx = rightEdge - 10;
+        const playBx = nextBx - stepGap;
+        const prevBx = playBx - stepGap;
+        const ctrlButtons = [
+          ['previous', 'cPrev', prevBx],
+          [spotifyState.is_playing ? 'pause' : 'play', 'cPlay', playBx],
+          ['next', 'cNext', nextBx]
+        ];
+        if (overCompact || compactControlsAnim > 0.03) {
+          for (const [, key, baseBx] of ctrlButtons) {
+            const rad = key === 'cPlay' ? 10 : 8.5;
+            hit[key] = { x: baseBx - rad, y: cy - rad, width: rad * 2, height: rad * 2 };
+          }
+        }
+        if (compactControlsAnim > 0.03) {
+          ctx.save();
+          ctx.globalAlpha *= compactControlsAnim;
+          for (const [kind, key, baseBx] of ctrlButtons) {
+            const bx = baseBx + slideOffset;
+            const rad = key === 'cPlay' ? 10 : 8.5;
+            const bb = { x: bx - rad, y: cy - rad, width: rad * 2, height: rad * 2 };
+            const overBtn = inside(pointer.x, pointer.y, bb);
+            ctx.beginPath(); ctx.arc(bx, cy, rad, 0, Math.PI * 2);
+            ctx.fillStyle = key === 'cPlay' ? (overBtn ? '#ffffff' : 'rgba(255,255,255,.92)') : (overBtn ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.09)');
+            ctx.fill();
+            window.__lumadockMediaIcon?.(kind, bx, cy, key === 'cPlay' ? 9 : 7.5, key === 'cPlay' ? '#0b0c0d' : '#f2f5ed');
+            hit[key] = bb;
+          }
+          ctx.restore();
+        }
+        return;
+      }
+
+      if (focus?.active()) {
+        const r = cover / 2 - 2, done = 1 - focus.left() / focus.length();
+        ctx.save(); ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(lx + cover / 2, cy, r, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(lx + cover / 2, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * done); ctx.strokeStyle = '#ffb35c'; ctx.stroke(); ctx.restore();
+        leftText(focus.label(), '#ffd28a');
+        if (p?.state === 'running') text(t('monitor.claudeWorkingShort'), rx + 2, cy + 3.5, 10, '#8f998d', 600, 'left', rw - 32 - privW);
+        if (privW) drawPrivacyDots(rr - 24, cy);
+        drawRightMiniRobo();
+        return;
+      }
+
+      const dlActive = window.__lumadockDownloads?.()?.active?.[0];
+      if (dlActive && !window.__lumadockNextMeeting?.()) {
+        const r = cover / 2 - 2, ang = (now / 450) % (Math.PI * 2);
+        ctx.save(); ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(lx + cover / 2, cy, r, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(198,233,148,.16)'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(lx + cover / 2, cy, r, ang, ang + Math.PI * 1.15); ctx.strokeStyle = '#c6e994'; ctx.stroke(); ctx.restore();
+        leftText(`DL ${dlActive.name}`, '#f2f5ed');
+        const mb = (dlActive.size / 1048576).toFixed(1);
+        const spd = dlActive.speedBps > 1048576 ? `${(dlActive.speedBps / 1048576).toFixed(1)} MB/s` : dlActive.speedBps > 1024 ? `${Math.round(dlActive.speedBps / 1024)} KB/s` : '';
+        text(`${mb} MB${spd ? ' · ' + spd : ''}`, rx + 2, cy + 3.5, 10, '#c6e994', 600, 'left', rw - 30);
+        drawRightMiniRobo();
+        return;
+      }
+
+      const meet = window.__lumadockNextMeeting?.();
+      if (meet && meet.url) {
+        iconL('clock');
+        const whenLbl = meet.mins <= 0 ? t('header.nowWord') : `${meet.mins}m`;
+        leftText(`${whenLbl} · ${meet.title}`, '#f2f5ed');
+        const bw = Math.min(58, Math.max(44, rw - 28)), bh = Math.min(22, Math.max(18, H - 8)), bx = rr - 26 - bw, by = cy - bh / 2;
+        const overJoin = inside(pointer.x, pointer.y, { x: bx, y: by, width: bw, height: bh });
+        ctx.save(); ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh / 2); ctx.fillStyle = overJoin ? '#d9f7b3' : '#22e05a'; ctx.fill(); ctx.restore();
+        text(t('header.join'), bx + bw / 2, cy + 3.5, 10, '#09150c', 700, 'center');
+        hit.cJoin = joinBox = { x: bx, y: by, width: bw, height: bh, url: meet.url };
+        drawGhost(rr - 12, cy + 1, Math.min(20, H - 10));
+        hit.ghost = { x: lx - 6, y: 0, width: lw + 12, height: H };
+        return;
+      }
+
+      if (p) {
+        iconL('terminal');
+        leftText(smallStatus(p), '#f2f5ed');
+        drawLamp(p, rr - 28 - privW, cy);
+        if (privW) drawPrivacyDots(rr - 24, cy);
+        drawRightMiniRobo();
+        return;
+      }
+
+      if (privW) drawPrivacyDots(rr - 24, cy);
+      drawRightMiniRobo();
+      return;
+    }
+    const N = window.__lumadockNotch?.() || { active: false, insetTop: 0 };
+    const topSafe = N.active ? Math.min(N.insetTop, Math.max(0, islandBounds.height - 36)) : 0;
+    const H = islandBounds.height, bandH = H - topSafe, cy = topSafe + bandH / 2, right = islandBounds.x + islandBounds.width, left = islandBounds.x + 12;
+    const cover = Math.max(16, bandH - 12), mid0 = left + cover + 12;
     const p = top(), focus = window.__lumadockFocus;
     const message = window.__lumadockCompactMessage?.(), needsYou = p && (p.state === 'question' || p.permission);
     const overCompact = pointer.known && inside(pointer.x, pointer.y, islandBounds);
@@ -894,7 +1170,7 @@
     // While music plays the island belongs to the music: no LumaDock, Claude's traffic light becomes a small dot.
     const musicOnly = music() && !message && !(p && (needsYou || now < attentionUntil));
     const mid1 = musicOnly ? right - (p ? 34 : 16) : right - 52;
-    if (!musicOnly) { drawGhost(right - 26, cy + 3, Math.min(22, H - 12)); hit.ghost = { x: right - 48, y: 0, width: 44, height: H }; } else hit.ghost = null;
+    if (!musicOnly) { drawGhost(right - 26, cy + 3, Math.min(22, bandH - 12)); hit.ghost = { x: right - 48, y: topSafe, width: 44, height: bandH }; } else hit.ghost = null;
     if (p && p.state !== attentionState) { attentionState = p.state; if (['question', 'done', 'error'].includes(p.state)) attentionUntil = now + 4000; }
     if (!p) attentionState = '';
     const icon = name => window.__lumadockIcon?.(name, left + cover / 2, cy, 17);
@@ -925,7 +1201,7 @@
         const btn = (x, w, label, key, primary) => { const over = inside(pointer.x, pointer.y, { x, y: by, width: w, height: bh });
           ctx.save(); ctx.beginPath(); ctx.roundRect(x, by, w, bh, bh / 2); ctx.fillStyle = primary ? (over ? '#d9f7b3' : '#c6e994') : (over ? '#3a2b29' : '#2a2321'); ctx.fill(); ctx.restore();
           text(label, x + w / 2, by + 16, 11, primary ? '#10180c' : '#ffb3a8', 700, 'center'); hit[key] = { x, y: by, width: w, height: bh }; };
-        ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(yesX - 30, 2, mid1 - yesX + 30, H - 4); ctx.restore();
+        ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(yesX - 30, topSafe + 2, mid1 - yesX + 30, bandH - 4); ctx.restore();
         btn(yesX, yesW, t('monitor.allow'), 'cAllow', true); btn(noX, noW, t('monitor.deny'), 'cDeny', false);
         return;
       }
@@ -953,7 +1229,7 @@
       const ctrlW = Math.round(compactControlsAnim * 76);
       const rightEdge = right - (p ? 38 : 14) - privW - (privW ? 4 : 0);
       if (privW) drawPrivacyDots(right - (p ? 36 : 14), cy);
-      hit.cCtrlZone = ctrlZoneBox = { x: rightEdge - 78, y: 0, width: Math.max(92, right - (rightEdge - 78) + 6), height: H + 4 };
+      hit.cCtrlZone = ctrlZoneBox = { x: rightEdge - 78, y: topSafe, width: Math.max(92, right - (rightEdge - 78) + 6), height: bandH + 4 };
       // Always register mini control hitboxes while hovering compact music bar; render animated controls as they slide in
       const slideOffset = (1 - compactControlsAnim) * 14;
       const ctrlButtons = [
@@ -1084,11 +1360,17 @@
     // Playback controls on the right side of the compact music bar NEVER trigger expanded hover; rest of bar triggers after delay
     if (mode === 'compact' && music() && pointer.known && inside(pointer.x, pointer.y, islandBounds)) {
       const pNow = top();
+      const nzHover = window.__lumadockNotchZones?.();
       const privNow = window.__lumadockPrivacy?.();
       const privW = (privNow?.mic ? 10 : 0) + (privNow?.cam ? 10 : 0);
-      const rightEdge = islandBounds.x + islandBounds.width - (pNow ? 38 : 14) - privW - (privW ? 4 : 0);
-      const liveCtrlZone = { x: rightEdge - 78, y: 0, width: Math.max(92, (islandBounds.x + islandBounds.width) - (rightEdge - 78) + 6), height: islandBounds.height + 4 };
-      if (inside(pointer.x, pointer.y, liveCtrlZone) || (ctrlZoneBox && inside(pointer.x, pointer.y, ctrlZoneBox))) { hoverStartedAt = null; return; }
+      if (nzHover?.active) {
+        if (ctrlZoneBox && inside(pointer.x, pointer.y, ctrlZoneBox)) { hoverStartedAt = null; return; }
+      } else {
+        const rightEdge = islandBounds.x + islandBounds.width - (pNow ? 38 : 14) - privW - (privW ? 4 : 0);
+        const topSafeCtrl = window.__lumadockNotch?.()?.insetTop || 0;
+        const liveCtrlZone = { x: rightEdge - 78, y: topSafeCtrl, width: Math.max(92, (islandBounds.x + islandBounds.width) - (rightEdge - 78) + 6), height: Math.max(36, islandBounds.height - topSafeCtrl) + 4 };
+        if (inside(pointer.x, pointer.y, liveCtrlZone) || (ctrlZoneBox && inside(pointer.x, pointer.y, ctrlZoneBox))) { hoverStartedAt = null; return; }
+      }
     }
     // On compact interactive controls (tuck, mini playback zone, download open, meeting join) keep compact so user can click cleanly
     if (mode === 'compact' && pointer.known && [tuckBox, ctrlZoneBox, dlBox, joinBox].some(b => b && inside(pointer.x, pointer.y, b))) { hoverStartedAt = null; return; }
@@ -1098,7 +1380,14 @@
   };
   // ---- Home: a small dashboard. LumaDock on the left, three live widgets: music, Claude, focus ----
   const baseHomeHeight = targetHeight;
-  targetHeight = function () { return currentView === 'home' ? (window.__lumadockGalleryOpen?.() ? 300 : 200) : currentView === 'shortcuts' ? (editShortcuts ? 286 : 248) : baseHomeHeight(); };
+  targetHeight = function () {
+    const notchExtra = window.__lumadockNotch?.()?.headerExtra || 0;
+    return currentView === 'home'
+      ? (window.__lumadockGalleryOpen?.() ? 300 : 200) + notchExtra
+      : currentView === 'shortcuts'
+        ? (editShortcuts ? 286 : 248) + notchExtra
+        : baseHomeHeight();
+  };
   // A widget card: soft gradient, thin rim, lifts a little on hover. Returns whether the pointer is on it.
   function card(x, y, w, h, key, glow) {
     const bounds = { x, y, width: w, height: h }, over = inside(pointer.x, pointer.y, bounds);
@@ -2328,12 +2617,13 @@
     // Answer from the compact island (Allow / Deny / View).
     if (mode === 'compact') {
       const p = top(), stop = () => { event.preventDefault(); event.stopImmediatePropagation(); };
-      if (p && inside(event.clientX, event.clientY, hit.cAllow)) { stop(); hooks('aiMonitorHooksDecide', p.sessionId, 'allow'); sound('click'); return; }
-      if (p && inside(event.clientX, event.clientY, hit.cDeny)) { stop(); hooks('aiMonitorHooksDecide', p.sessionId, 'deny'); sound('click'); return; }
-      if (p && inside(event.clientX, event.clientY, hit.cOpen)) { stop(); open(p.provider); return; }
+      if (p && inside(event.clientX, event.clientY, hit.cAllow)) { stop(); hooks('aiMonitorHooksDecide', p.sessionId, 'allow'); window.__lumadockHaptic?.('level'); sound('click'); return; }
+      if (p && inside(event.clientX, event.clientY, hit.cDeny)) { stop(); hooks('aiMonitorHooksDecide', p.sessionId, 'deny'); window.__lumadockHaptic?.('level'); sound('click'); return; }
+      if (p && inside(event.clientX, event.clientY, hit.cOpen)) { stop(); window.__lumadockHaptic?.('level'); open(p.provider); return; }
     }
     // Click the small or medium island while the eyes show a colour: open that status.
-    if (active() && mode !== 'expanded' && inside(event.clientX, event.clientY, islandBounds)) {
+    const onWing = window.__lumadockOverIsland ? window.__lumadockOverIsland(event.clientX, event.clientY) : inside(event.clientX, event.clientY, islandBounds);
+    if (active() && mode !== 'expanded' && onWing) {
       event.preventDefault(); event.stopImmediatePropagation();
       const p = top();
       // Claude is done or wants you: go straight to the Claude Code window (the page only if that fails).

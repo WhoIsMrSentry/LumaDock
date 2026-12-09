@@ -109,8 +109,19 @@
   const pillAnim = { x: null, shown: 0, v: 0, at: 0 }; // the sliding pill behind the page you are on
   drawHeader = function (alpha) {
     const left = islandBounds.x, right = left + islandBounds.width;
+    const nz = window.__lumadockNotchZones?.() || {};
+    const hy = nz.active ? (nz.headerY || 0) : 0;
+    const divY = nz.active ? Math.max(35, (nz.headerBottom || 36) - 1) : 35;
     ctx.save(); ctx.globalAlpha = alpha;
-    ctx.strokeStyle = 'rgba(255,255,255,.055)'; ctx.beginPath(); ctx.moveTo(left + 12, 35); ctx.lineTo(right - 12, 35); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.055)';
+    ctx.beginPath();
+    if (nz.active) {
+      ctx.moveTo(left + 12, divY); ctx.lineTo(nz.notchLeft - 4, divY);
+      ctx.moveTo(nz.notchRight + 4, divY); ctx.lineTo(right - 12, divY);
+    } else {
+      ctx.moveTo(left + 12, 35); ctx.lineTo(right - 12, 35);
+    }
+    ctx.stroke();
     const homeX = left + 27, appsMenuX = left + 59, chatX = left + 91, editX = left + 123, soundX = right - 138, settingsX = right - 102, collapseX = right - 66, powerX = right - 30;
     // the page you are on gets a soft pill behind its icon; switching pages, the pill slides over (and stretches a little on the way)
     const editing = window.__lumadockHomeEditing?.();
@@ -127,52 +138,61 @@
     pillAnim.shown += ((target != null ? 1 : 0) - pillAnim.shown) * Math.min(1, dt * 14);
     if (pillAnim.shown > 0.02 && pillAnim.x != null) {
       const stretch = Math.min(18, pillAnim.v / 90);
-      ctx.save(); ctx.globalAlpha *= pillAnim.shown; ctx.beginPath(); ctx.roundRect(pillAnim.x - 17 - stretch / 2, 3, 34 + stretch, 30, 12); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fill(); ctx.restore();
+      ctx.save(); ctx.globalAlpha *= pillAnim.shown; ctx.beginPath(); ctx.roundRect(pillAnim.x - 17 - stretch / 2, hy + 3, 34 + stretch, 30, 12); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fill(); ctx.restore();
     }
-    icon('home', homeX, 18, 19); icon('appsGrid', appsMenuX, 18, 18); icon('chat', chatX, 18, 19); icon('plus', editX, 18, 19); icon('speaker', soundX, 18, 19, LINE, volume); icon('gear', settingsX, 18, 18); icon('collapse', collapseX, 18, 19); drawPower(powerX, 18, inside(pointer.x, pointer.y, hit.power) || quitAsk > 0);
-    // editing the home widgets: a Done button (like iPhone) and a hint cleanly after editX
+    icon('home', homeX, hy + 18, 19); icon('appsGrid', appsMenuX, hy + 18, 18); icon('chat', chatX, hy + 18, 19); icon('plus', editX, hy + 18, 19); icon('speaker', soundX, hy + 18, 19, LINE, volume); icon('gear', settingsX, hy + 18, 18); icon('collapse', collapseX, hy + 18, 19); drawPower(powerX, hy + 18, inside(pointer.x, pointer.y, hit.power) || quitAsk > 0);
+    // editing the home widgets: a Done button (like iPhone) and a hint cleanly inside wings without crossing the notch
     if (currentView === 'home' && window.__lumadockHomeEditing?.() && !window.__lumadockGalleryOpen?.() && !barOpen) {
       const t = key => (window.__lumadockT ? window.__lumadockT(key) : key);
-      const b = { x: left + 144, y: 5, width: 62, height: 26 }, over = inside(pointer.x, pointer.y, b);
+      const maxDoneW = nz.active ? Math.min(62, Math.max(44, (nz.notchLeft - 8) - (left + 142))) : 62;
+      const b = { x: left + 142, y: hy + 5, width: maxDoneW, height: 26 }, over = inside(pointer.x, pointer.y, b);
       ctx.beginPath(); ctx.roundRect(b.x, b.y, b.width, b.height, 13); ctx.fillStyle = over ? '#d9f7b3' : '#c6e994'; ctx.fill();
       text(t('header.doneBtn'), b.x + b.width / 2, b.y + 17, 11.5, '#10180c', 700, 'center');
-      text(t('header.dragHint'), b.x + b.width + 12, b.y + 17, 11, '#7f8a7a', 500);
+      if (nz.active) {
+        const hx = nz.notchRight + 10, hw = (soundX - 20) - hx;
+        if (hw >= 48) text(t('header.dragHint'), hx, b.y + 17, 10.5, '#7f8a7a', 500, 'left', hw);
+      } else {
+        text(t('header.dragHint'), b.x + b.width + 12, b.y + 17, 11, '#7f8a7a', 500);
+      }
       hit.hmDone = b;
     }
     if (barOpen && performance.now() - barTouched > 3500 && !dragging) barOpen = false;
     barAnim += ((barOpen ? 1 : 0) - barAnim) * (barOpen ? 0.2 : 0.3);
     shownVolume += (volume - shownVolume) * 0.35;
     if (barAnim > 0.01) {
-      const full = right - left - 286, w = Math.max(30, full * (barOpen ? backOut(Math.min(1, barAnim)) : barAnim)), pr = soundX + 16, px = pr - w, py = 5, ph = 26;
+      const full = nz.active
+        ? Math.min(right - left - 286, Math.max(116, (soundX + 16) - (nz.notchRight + 8)))
+        : (right - left - 286);
+      const w = Math.max(30, full * (barOpen ? backOut(Math.min(1, barAnim)) : barAnim)), pr = soundX + 16, px = pr - w, py = hy + 5, ph = 26;
       ctx.save();
       ctx.beginPath(); ctx.roundRect(px, py, w, ph, 13); ctx.fillStyle = 'rgba(28,30,32,.96)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.stroke();
       const inner = Math.max(0, Math.min(1, (barAnim - 0.45) / 0.4));
       if (inner > 0) {
         ctx.globalAlpha *= inner;
-        const tx = px + 16, tw = Math.max(10, w - 98), ty = py + ph / 2, v = shownVolume;
+        const tx = px + (nz.active ? 14 : 16), tw = Math.max(10, w - (nz.active ? 82 : 98)), ty = py + ph / 2, v = shownVolume;
         ctx.beginPath(); ctx.roundRect(tx, ty - 3, tw, 6, 3); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fill();
         const g = ctx.createLinearGradient(tx, 0, tx + tw, 0); g.addColorStop(0, '#c6e994'); g.addColorStop(1, '#7fd8ff');
         ctx.beginPath(); ctx.roundRect(tx, ty - 3, Math.max(6, tw * v), 6, 3); ctx.fillStyle = g; ctx.shadowColor = '#9fe0c0'; ctx.shadowBlur = 8; ctx.fill(); ctx.shadowBlur = 0;
         const kx = tx + tw * v, kr = dragging ? 8.5 : 7;
         ctx.beginPath(); ctx.arc(kx, ty, kr, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 6; ctx.fill(); ctx.shadowBlur = 0;
-        text(Math.round(volume * 100) + '%', pr - 40, ty + 4, 11, '#e8eee4', 700, 'right');
+        text(Math.round(volume * 100) + '%', pr - (nz.active ? 34 : 40), ty + 4, 11, '#e8eee4', 700, 'right');
         track = { x: tx, width: tw };
-        hit.volumeBar = { x: tx - 14, y: 0, width: tw + 28, height: 34 };
+        hit.volumeBar = { x: tx - 14, y: hy, width: tw + 28, height: 34 };
       }
       ctx.restore();
-      icon('speaker', soundX, 18, 19, LINE, volume); // the speaker stays on top of the pill
+      icon('speaker', soundX, hy + 18, 19, LINE, volume); // the speaker stays on top of the pill
     }
     if (alpha > 0.35 && mode === 'expanded') {
-      hit.home = { x: homeX - 15, y: 2, width: 30, height: 30 };
-      hit.appsMenu = { x: appsMenuX - 15, y: 2, width: 30, height: 30 };
-      hit.chat = { x: chatX - 15, y: 2, width: 30, height: 30 };
-      hit.editWidgets = { x: editX - 15, y: 2, width: 30, height: 30 };
-      hit.sound = { x: soundX - 16, y: 1, width: 32, height: 31 };
-      hit.settings = { x: settingsX - 15, y: 2, width: 30, height: 30 };
-      hit.collapse = { x: collapseX - 15, y: 2, width: 30, height: 30 };
-      hit.power = { x: powerX - 15, y: 2, width: 30, height: 30 };
+      hit.home = { x: homeX - 15, y: hy + 2, width: 30, height: 30 };
+      hit.appsMenu = { x: appsMenuX - 15, y: hy + 2, width: 30, height: 30 };
+      hit.chat = { x: chatX - 15, y: hy + 2, width: 30, height: 30 };
+      hit.editWidgets = { x: editX - 15, y: hy + 2, width: 30, height: 30 };
+      hit.sound = { x: soundX - 16, y: hy + 1, width: 32, height: 31 };
+      hit.settings = { x: settingsX - 15, y: hy + 2, width: 30, height: 30 };
+      hit.collapse = { x: collapseX - 15, y: hy + 2, width: 30, height: 30 };
+      hit.power = { x: powerX - 15, y: hy + 2, width: 30, height: 30 };
     }
-    drawQuitAsk(left, right);
+    drawQuitAsk(left, right, hy, nz);
     ctx.restore();
   };
   // The power button: a click asks "are you sure?" in the header first; Yes closes LumaDock (with the goodbye).
@@ -182,22 +202,26 @@
     ctx.beginPath(); ctx.arc(x, y + 1, 7, -Math.PI / 2 + 0.75, Math.PI * 1.5 - 0.75); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 0.5); ctx.stroke(); ctx.restore();
   }
-  function drawQuitAsk(left, right) {
+  function drawQuitAsk(left, right, hy = 0, nz = null) {
     const open = quitAsk > 0 && performance.now() - quitAskAt < 7000; // no answer: it goes away by itself
     if (!open) { quitAsk = 0; hit.quitYes = hit.quitNo = null; return; }
     const t = key => (window.__lumadockT ? window.__lumadockT(key) : key);
     const k = Math.min(1, (performance.now() - quitAskAt) / 220), e = 1 - Math.pow(1 - k, 3);
-    const w = 356 * e, x = right - 8 - w, y = 4, h = 28;
+    const availW = nz?.active ? Math.max(196, (right - 8) - (nz.notchRight + 8)) : 356;
+    const w = Math.min(356, availW) * e, x = right - 8 - w, y = hy + 4, h = 28;
     ctx.save(); ctx.globalAlpha *= Math.min(1, k * 1.5);
     ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.fillStyle = 'rgba(30,22,22,.98)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,138,138,.35)'; ctx.stroke();
     if (k > 0.6) {
-      text(t('header.quitTitle'), x + 16, y + 18.5, 11.5, '#ffd6d6', 700);
-      const yes = { x: right - 8 - 4 - 150, y: y + 3, width: 96, height: 22 }, no = { x: right - 8 - 4 - 50, y: y + 3, width: 50, height: 22 };
+      const noW = w < 290 ? 44 : 50, yesW = w < 290 ? 72 : 96;
+      const no = { x: right - 12 - noW, y: y + 3, width: noW, height: 22 };
+      const yes = { x: no.x - 4 - yesW, y: y + 3, width: yesW, height: 22 };
+      const titleMaxW = Math.max(40, yes.x - (x + 14) - 8);
+      text(t('header.quitTitle'), x + 14, y + 18.5, 11.5, '#ffd6d6', 700, 'left', titleMaxW);
       const overYes = inside(pointer.x, pointer.y, yes), overNo = inside(pointer.x, pointer.y, no);
       ctx.beginPath(); ctx.roundRect(yes.x, yes.y, yes.width, yes.height, 11); ctx.fillStyle = overYes ? '#ff9c9c' : '#ff7a7a'; ctx.fill();
-      text(t('header.quitYes'), yes.x + yes.width / 2, yes.y + 15, 10.5, '#2a0d0d', 700, 'center');
+      text(t('header.quitYes'), yes.x + yes.width / 2, yes.y + 15, 10.5, '#2a0d0d', 700, 'center', yes.width - 8);
       ctx.beginPath(); ctx.roundRect(no.x, no.y, no.width, no.height, 11); ctx.fillStyle = overNo ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.1)'; ctx.fill();
-      text(t('header.quitNo'), no.x + no.width / 2, no.y + 15, 10.5, '#e8eee4', 700, 'center');
+      text(t('header.quitNo'), no.x + no.width / 2, no.y + 15, 10.5, '#e8eee4', 700, 'center', no.width - 8);
       hit.quitYes = yes; hit.quitNo = no;
     }
     ctx.restore();
@@ -206,41 +230,45 @@
   // Header buttons: home = all apps, + = your shortcuts, the last one folds the island in.
   canvas.addEventListener('click', e => {
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-    if (quitAsk && inside(e.clientX, e.clientY, hit.quitYes)) { stop(); quitAsk = 0; sound('click'); window.lumadock?.close?.(); return; }
-    if (quitAsk && inside(e.clientX, e.clientY, hit.quitNo)) { stop(); quitAsk = 0; sound('click'); return; }
-    if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.power)) { stop(); quitAsk = quitAsk ? 0 : 1; quitAskAt = performance.now(); sound('click'); return; }
+    if (quitAsk && inside(e.clientX, e.clientY, hit.quitYes)) { stop(); quitAsk = 0; window.__lumadockHaptic?.('level'); sound('click'); window.lumadock?.close?.(); return; }
+    if (quitAsk && inside(e.clientX, e.clientY, hit.quitNo)) { stop(); quitAsk = 0; window.__lumadockHaptic?.('level'); sound('click'); return; }
+    if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.power)) { stop(); quitAsk = quitAsk ? 0 : 1; quitAskAt = performance.now(); window.__lumadockHaptic?.('level'); sound('click'); return; }
     if (quitAsk) { quitAsk = 0; } // a click anywhere else: never mind
     // Home always goes to Home; separate Apps icon always opens the full Apps grid directly.
     if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.home)) {
       stop();
       if (currentView === 'monitor') window.__lumadockMonitor?.small?.();
       if (window.__lumadockHomeEditing?.()) window.__lumadockHomeEdit?.(false);
+      window.__lumadockHaptic?.('level');
       setView('home'); setMode('expanded'); return;
     }
     if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.appsMenu)) {
       stop();
       if (currentView === 'monitor') window.__lumadockMonitor?.small?.();
       if (window.__lumadockHomeEditing?.()) window.__lumadockHomeEdit?.(false);
+      window.__lumadockHaptic?.('level');
       setView('apps'); setMode('expanded'); return;
     }
     if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.chat)) {
       stop();
       if (currentView === 'monitor') window.__lumadockMonitor?.small?.();
       if (window.__lumadockHomeEditing?.()) window.__lumadockHomeEdit?.(false);
+      window.__lumadockHaptic?.('level');
       setView('chat'); setMode('expanded'); return;
     }
     if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.editWidgets)) {
       stop();
       if (currentView === 'monitor') window.__lumadockMonitor?.small?.();
+      window.__lumadockHaptic?.('level');
       if (currentView !== 'home') { setView('home'); window.__lumadockHomeEdit?.(true); }
       else if (!window.__lumadockHomeEditing?.()) window.__lumadockHomeEdit?.(true);
       else window.__lumadockGallery?.(); // already editing: + opens the widget menu
       return;
     }
-    if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.settings)) { stop(); setView('settings'); return; }
-    if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.hmDone)) { stop(); window.__lumadockHomeEdit?.(false); return; }
-    if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.collapse)) { stop(); window.__lumadockMonitor?.small?.(); window.__lumadockHoldClosed?.(); setMode('rest'); return; }
-    if (inside(e.clientX, e.clientY, hit.sound)) { e.preventDefault(); e.stopImmediatePropagation(); barOpen = !barOpen; barTouched = performance.now(); return; }
+    if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.settings)) { stop(); window.__lumadockHaptic?.('level'); setView('settings'); return; }
+    if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.hmDone)) { stop(); window.__lumadockHaptic?.('level'); window.__lumadockHomeEdit?.(false); return; }
+    if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.collapse)) { stop(); window.__lumadockHaptic?.('alignment'); window.__lumadockMonitor?.small?.(); window.__lumadockHoldClosed?.(); setMode('rest'); return; }
+    if (inside(e.clientX, e.clientY, hit.sound)) { e.preventDefault(); e.stopImmediatePropagation(); barOpen = !barOpen; barTouched = performance.now(); window.__lumadockHaptic?.('level'); return; }
     if (barOpen && inside(e.clientX, e.clientY, hit.volumeBar)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   canvas.addEventListener('pointerdown', e => {
