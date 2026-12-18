@@ -260,7 +260,7 @@
 #lumadock-ai-monitor .ch-model-menu p{margin:4px 8px 2px;font-size:10px;color:#7f8a7a}
 #lumadock-ai-monitor .ch-model-menu code{font:10px Consolas,monospace;color:#ffd7ab}
 #lumadock-ai-monitor .am-picks{display:flex;gap:4px;padding:3px;margin:0 0 8px;border-radius:12px;background:#111411;border:1px solid rgba(255,255,255,.07);width:max-content}
-#lumadock-ai-monitor .am-pick{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#9aa596;padding:5px 11px;border-radius:9px;font:600 11px "Segoe UI",sans-serif;cursor:pointer}
+#lumadock-ai-monitor .am-pick{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#9aa596;padding:5px 11px;border-radius:9px;font:600 11px "Inter Variable","Segoe UI",sans-serif;cursor:pointer}
 #lumadock-ai-monitor .am-pick:hover{color:#fff}
 #lumadock-ai-monitor .am-pick.on{background:#262d24;color:#fff}
 #lumadock-ai-monitor .am-pick i{width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 6px var(--lamp)}
@@ -268,7 +268,7 @@
 #lumadock-ai-monitor.cc-stage .am-shell{padding:8px 14px 10px 96px;gap:8px}
 #lumadock-ai-monitor.cc-stage .tc-page-head{align-items:center;margin:0;justify-content:space-between}
 #lumadock-ai-monitor.cc-stage .tc-page-head > .cc-pill{flex:0 1 auto;margin-right:auto}
-#lumadock-ai-monitor .cc-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.1);font:600 12px "Segoe UI",sans-serif;color:#fff;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lumadock-ai-monitor .cc-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.1);font:600 12px "Inter Variable","Segoe UI",sans-serif;color:#fff;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lumadock-ai-monitor .cc-pill i{width:8px;height:8px;border-radius:50%;background:var(--lamp);box-shadow:0 0 8px var(--lamp);flex:none}
 #lumadock-ai-monitor .cc-pill span{color:rgba(255,255,255,.55);font-weight:500}
 #lumadock-ai-monitor.cc-stage .ch-head-right{margin-top:0}
@@ -280,7 +280,7 @@
 #lumadock-ai-monitor.cc-stage .ch-chat{padding:0 6px 0 0}
 #lumadock-ai-monitor.cc-stage .ch-inner{gap:10px}
 #lumadock-ai-monitor.cc-stage .ch-avatar{display:none}
-#lumadock-ai-monitor.cc-stage .ch-bubble{font:13.5px/1.5 "Segoe UI",sans-serif}
+#lumadock-ai-monitor.cc-stage .ch-bubble{font:13.5px/1.5 "Inter Variable","Segoe UI",sans-serif}
 #lumadock-ai-monitor.cc-stage .ch-bubble:not(.me):not(.ask):not(.error):not(.wide){background:none;border:0;padding:0 2px;max-width:100%;color:#f6efe9}
 #lumadock-ai-monitor.cc-stage .ch-bubble.me{background:rgba(255,255,255,.13);border:0;border-radius:14px;padding:7px 14px;font-weight:600;font-size:13px;max-width:75%}
 #lumadock-ai-monitor.cc-stage .ch-bubble.ask{background:rgba(255,154,31,.13);border:1px solid rgba(255,179,92,.35);border-radius:14px}
@@ -308,36 +308,36 @@
 #lumadock-ai-monitor .ch-bubble.md b{color:#fff}
 /* the model menu: one clean list, the current one with a check */
 #lumadock-ai-monitor .ch-model-menu{top:40px;width:340px;padding:5px;border-radius:14px;background:#1c140f;border:1px solid rgba(255,190,150,.16);box-shadow:0 22px 50px rgba(0,0,0,.65);grid-template-columns:1fr;gap:2px}
-#lumadock-ai-monitor .ch-model-head{padding:5px 10px 4px;font:700 11.5px "Segoe UI",sans-serif;flex-direction:column;align-items:flex-start;gap:1px}
+#lumadock-ai-monitor .ch-model-head{padding:5px 10px 4px;font:700 11.5px "Inter Variable","Segoe UI",sans-serif;flex-direction:column;align-items:flex-start;gap:1px}
 #lumadock-ai-monitor .ch-model-head small{color:rgba(255,236,226,.5)}
-#lumadock-ai-monitor .ch-model-menu button{flex-direction:row;align-items:center;gap:10px;padding:6px 30px 6px 10px;border-radius:10px;font-family:"Segoe UI",sans-serif}
+#lumadock-ai-monitor .ch-model-menu button{flex-direction:row;align-items:center;gap:10px;padding:6px 30px 6px 10px;border-radius:10px;font-family:"Inter Variable","Segoe UI",sans-serif}
 #lumadock-ai-monitor .ch-model-menu button b{font-size:12.5px;min-width:70px;color:#fff}
 #lumadock-ai-monitor .ch-model-menu button small{font-size:11px;color:rgba(255,236,226,.55);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #lumadock-ai-monitor .ch-model-menu button:hover{background:rgba(255,255,255,.07)}
 #lumadock-ai-monitor .ch-model-menu button.on{background:rgba(255,160,100,.16);border-color:transparent}
 #lumadock-ai-monitor .ch-model-menu button i{color:#ffb07a;font-size:13px}
-#lumadock-ai-monitor .ch-model-menu p{margin:2px 10px 3px;padding-top:5px;border-top:1px solid rgba(255,255,255,.07);font:10.5px "Segoe UI",sans-serif;color:rgba(255,236,226,.45)}
+#lumadock-ai-monitor .ch-model-menu p{margin:2px 10px 3px;padding-top:5px;border-top:1px solid rgba(255,255,255,.07);font:10.5px "Inter Variable","Segoe UI",sans-serif;color:rgba(255,236,226,.45)}
 /* the reply box: like the chat's */
 #lumadock-ai-monitor .ch-compose{align-items:center;border-radius:14px;padding:4px 5px 4px 6px}
-#lumadock-ai-monitor .ch-compose textarea{height:32px;padding:7px 8px;font:13px "Segoe UI",sans-serif;caret-color:#ffc29a}
+#lumadock-ai-monitor .ch-compose textarea{height:32px;padding:7px 8px;font:13px "Inter Variable","Segoe UI",sans-serif;caret-color:#ffc29a}
 #lumadock-ai-monitor .ch-compose:focus-within{box-shadow:inset 0 0 0 1px rgba(255,176,122,.5)}
-#lumadock-ai-monitor .ch-compose #am-send{width:30px;height:30px;padding:0;border-radius:50%;background:#fff;color:#1a1310;border:0;font:700 15px "Segoe UI",sans-serif;flex:none}
+#lumadock-ai-monitor .ch-compose #am-send{width:30px;height:30px;padding:0;border-radius:50%;background:#fff;color:#1a1310;border:0;font:700 15px "Inter Variable","Segoe UI",sans-serif;flex:none}
 #lumadock-ai-monitor .ch-compose #am-send:disabled{opacity:.4}
 #lumadock-ai-monitor.cc-codex .ch-typing i,#lumadock-ai-monitor.cc-codex .am-primary{background:#7fb6ff;border-color:#7fb6ff;color:#06182e}
 #lumadock-ai-monitor.cc-codex .ch-bubble.ask{background:rgba(59,130,246,.14);border-color:rgba(127,182,255,.4)}
 #lumadock-ai-monitor.cc-codex .ch-compose:focus-within{box-shadow:inset 0 0 0 1px rgba(127,182,255,.55)}
 #lumadock-ai-monitor.cc-codex .ch-bubble.md code{color:#dbeaff}
-#lumadock-ai-monitor .ch-hist-title{font:700 10.5px "Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,236,226,.5);margin:2px 2px 0}
+#lumadock-ai-monitor .ch-hist-title{font:700 10.5px "Inter Variable","Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,236,226,.5);margin:2px 2px 0}
 #lumadock-ai-monitor .ch-hist{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);min-width:0}
 #lumadock-ai-monitor .ch-hist:hover{background:rgba(255,255,255,.09)}
 #lumadock-ai-monitor .ch-hist div{flex:1;min-width:0;display:flex;flex-direction:column}
-#lumadock-ai-monitor .ch-hist b{font:600 12.5px "Segoe UI",sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lumadock-ai-monitor .ch-hist small{font:11px "Segoe UI",sans-serif;color:rgba(255,236,226,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lumadock-ai-monitor .ch-hist b{font:600 12.5px "Inter Variable","Segoe UI",sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lumadock-ai-monitor .ch-hist small{font:11px "Inter Variable","Segoe UI",sans-serif;color:rgba(255,236,226,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lumadock-ai-monitor .ch-hist-mark{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:rgba(255,255,255,.08);color:#fff}
 #lumadock-ai-monitor .ch-hist-mark.done{background:rgba(94,232,138,.16);color:#7ef0a4}
 #lumadock-ai-monitor .ch-hist-mark.question{background:rgba(255,179,92,.18);color:#ffc27a}
 #lumadock-ai-monitor .ch-hist-mark.error{background:rgba(255,92,92,.16);color:#ff9a9a}
-#lumadock-ai-monitor .ch-hist i{flex:none;font:600 11px "Segoe UI",sans-serif;font-style:normal;color:rgba(255,236,226,.55)}
+#lumadock-ai-monitor .ch-hist i{flex:none;font:600 11px "Inter Variable","Segoe UI",sans-serif;font-style:normal;color:rgba(255,236,226,.55)}
 #lumadock-ai-monitor .ch-hist i.done{color:#7ef0a4}#lumadock-ai-monitor .ch-hist i.question{color:#ffc27a}#lumadock-ai-monitor .ch-hist i.error{color:#ff9a9a}
 @media(prefers-reduced-motion:reduce){#lumadock-ai-monitor .ch-typing i{animation:none}#lumadock-ai-monitor .cx-light i.blink,#lumadock-ai-monitor .am-blink,#lumadock-ai-monitor .am-wave{animation:none}}
 `; document.head.appendChild(style);
@@ -1043,7 +1043,7 @@
             ctx.restore();
           }
           const lrcText = '♪ ' + activeLyric.text;
-          ctx.font = '600 11px "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif';
+          ctx.font = '600 11px "Inter Variable","Segoe UI Variable Text", "Segoe UI", Arial, sans-serif';
           const tw = ctx.measureText ? ctx.measureText(lrcText).width : 100;
           let ox = 0;
           if (tw > availW) {
@@ -1286,7 +1286,7 @@
           ctx.restore();
         }
         const lrcText = '♪ ' + activeLyric.text;
-        ctx.font = '600 11.5px "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif';
+        ctx.font = '600 11.5px "Inter Variable","Segoe UI Variable Text", "Segoe UI", Arial, sans-serif';
         const tw = ctx.measureText ? ctx.measureText(lrcText).width : 100;
         let ox = 0;
         if (tw > availW) {
@@ -1306,7 +1306,7 @@
         lastRenderedLyric = ''; prevRenderedLyric = '';
         const titleAvail = Math.max(40, (mid1 - textStart - timer - privW - ctrlW) * 0.55);
         text(tr.name || 'Spotify', textStart, cy + 4, 11.5, '#f2f5ed', 700, 'left', titleAvail);
-        const nameW = Math.min(titleAvail, (ctx.measureText ? (ctx.font = '700 11.5px "Segoe UI"', ctx.measureText(tr.name || 'Spotify').width) : 80));
+        const nameW = Math.min(titleAvail, (ctx.measureText ? (ctx.font = '700 11.5px "Inter Variable","Segoe UI"', ctx.measureText(tr.name || 'Spotify').width) : 80));
         if (tr.artist) text(tr.artist, textStart + nameW + 10, cy + 4, 11, 'rgba(235,240,230,.55)', 600, 'left', Math.max(0, mid1 - timer - privW - ctrlW - textStart - nameW - 10));
       }
       if (focus?.active()) text(focus.label(), mid1 - 8 - privW - ctrlW, cy + 4, 11.5, '#ffd28a', 700, 'right');
@@ -1692,7 +1692,7 @@
     if (live) hit[key] = b;
   }
   function wrapLines(str, maxW, size, max) {
-    ctx.save(); ctx.font = `500 ${size}px "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif`;
+    ctx.save(); ctx.font = `500 ${size}px "Inter Variable","Segoe UI Variable Text", "Segoe UI", Arial, sans-serif`;
     const out = [];
     for (const para of String(str || '').split('\n')) {
       let line = '';

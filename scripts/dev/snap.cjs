@@ -80,6 +80,7 @@ async function main() {
     await c.ready;
     await c.send('Page.enable'); await c.send('Runtime.enable');
     await sleep(opts.boot);
+    await c.send('Runtime.evaluate', { expression: 'window.__lumadockStayOpen = true' });
     fs.mkdirSync(opts.out, { recursive: true });
     for (const shot of opts.shots) {
       if (shot.js) {

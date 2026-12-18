@@ -22,7 +22,7 @@ body {
   overflow: hidden;
   background: transparent;
   user-select: none;
-  font-family: Arial, sans-serif;
+  font-family: "Inter Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
 
 canvas {
@@ -70,7 +70,7 @@ canvas {
     0 15px;
 
   font:
-    500 11px Arial, sans-serif;
+    500 11px "Inter Variable", "Segoe UI", system-ui, sans-serif;
 
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.025);
@@ -1429,7 +1429,7 @@ function text(
 ) {
   // Windows 11 font for a sharp, modern look.
   ctx.font =
-    `${weight} ${size}px "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif`;
+    `${weight} ${size}px "Inter Variable","Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif`;
 
 
   ctx.fillStyle =
@@ -4965,7 +4965,9 @@ function updateHover(
 
     if (
       !over &&
-      !isTyping()
+      !isTyping() &&
+
+      !window.__lumadockStayOpen // screenshots / demos (scripts/dev/snap.cjs) keep the island open
     ) {
       if (
         leaveStartedAt ===
@@ -5497,7 +5499,7 @@ function drawIslandFrame(
   const sp = mode !== 'expanded' ? window.__lumadockSplitPill?.() : null;
   if (sp && sp.label) {
     ctx.save();
-    ctx.font = '700 10.5px "Segoe UI Variable Text","Segoe UI",sans-serif';
+    ctx.font = '700 10.5px "Inter Variable","Segoe UI Variable Text","Segoe UI",sans-serif';
     const Nsp = window.__lumadockNotch?.();
     const topSafeSp = (mode === 'compact' && !Nsp?.active) ? (Nsp?.insetTop || 0) : 0;
     const pw = Math.min(148, Math.max(66, Math.round(ctx.measureText(sp.label).width + 20)));
@@ -6061,6 +6063,7 @@ try {
 <script src="./src/ui/github-ui.js"></script>
 <script src="./src/ui/power-tools-ui.js"></script>
 <script src="./src/ui/island-window-ui.js"></script>
+<script src="./src/ui/pages/tools-page.js"></script>
 
 </body>
 
