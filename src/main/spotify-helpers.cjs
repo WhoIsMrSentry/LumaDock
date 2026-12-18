@@ -112,6 +112,20 @@ function parseLrcLines(syncedLyrics) {
   return lines;
 }
 
+/**
+ * Plain-language reason for a Spotify HTTP 403, or '' when it is not one we recognise.
+ * Development Mode apps only accept accounts on their user list (at most 5 since Feb 2026), and player
+ * commands need Premium. The raw Spotify text ("the user may not be registered") tells users nothing.
+ */
+function describeSpotifyForbidden(message, { isCustom = false, redirectUri = 'http://127.0.0.1:8888/callback' } = {}) {
+  const msg = String(message || '');
+  if (/not\s+be\s+registered|not\s+registered|developer\.spotify\.com\/dashboard/i.test(msg)) {
+    return t(isCustom ? 'spotify.errors.userNotRegisteredCustom' : 'spotify.errors.userNotRegistered', { uri: redirectUri });
+  }
+  if (/premium/i.test(msg)) return t('spotify.errors.premiumRequired');
+  return '';
+}
+
 /** Classify Spotify /v1/me/playlists errors so HTTP 403 Dev Mode restrictions don't trigger an infinite re-auth loop. */
 function classifySpotifyPlaylistsError(error, cachedItems = []) {
   const msg = String(error?.message || '');
@@ -126,7 +140,7 @@ function classifySpotifyPlaylistsError(error, cachedItems = []) {
       needsReauth: false,
       devModeError: true,
       playlists: [],
-      error: t('spotify.errors.devModeForbidden', { msg: msg || 'Forbidden' })
+      error: error?.friendly ? msg : t('spotify.errors.devModeForbidden', { msg: msg || 'Forbidden' })
     };
   }
   return {
@@ -329,6 +343,7 @@ module.exports = {
   buildLyricsQueries,
   parseLrcLines,
   classifySpotifyPlaylistsError,
+  describeSpotifyForbidden,
   renderSpotifyCallbackHtml,
   parseSpotifyPlaylistInput,
   extractPlaylistTracks,
