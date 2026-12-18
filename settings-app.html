@@ -1,6 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<html lang="en"><head>
+<link rel="stylesheet" href="./src/ui/ds/tokens.css"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <title>LumaDock Settings</title>
 <!--
   LumaDock Settings (settings-app-main.cjs): companion settings app alongside LumaDock.
@@ -20,7 +21,7 @@
     --stage:radial-gradient(120% 90% at 50% 0%,#24262b 0%,#16171a 60%,#121315 100%);--beam:rgba(255,255,255,.10);
     --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 0 0 1px var(--line);
     --pop:0 18px 50px rgba(0,0,0,.45),0 0 0 1px var(--line2);
-    --display:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+    --display:"Inter Variable","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
   }
   :root[data-theme="light"]{
     color-scheme:light;
@@ -49,7 +50,7 @@
   .tc-color-wrap{display:inline-flex;align-items:center;gap:8px;padding:4px 9px;border-radius:9px;background:var(--soft);border:1px solid var(--line)}
   .tc-color-wrap input[type="color"]{width:24px;height:24px;border:0;padding:0;background:transparent;cursor:pointer;border-radius:6px}
   .tc-hex{font:600 11.5px/1 "Cascadia Mono",Consolas,monospace;color:var(--text2)}
-  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.45 "Inter Variable","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none}
   button,input{font:inherit;color:inherit}
   button:focus-visible,input:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px}
   svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

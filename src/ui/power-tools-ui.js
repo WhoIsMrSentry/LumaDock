@@ -11,10 +11,10 @@
 
   const style = document.createElement('style');
   style.textContent = `
-#lumadock-power{position:absolute;z-index:60;display:none;color:#f4f7ef;font:12px/1.4 "Segoe UI Variable Text","Segoe UI",sans-serif;pointer-events:auto}
+#lumadock-power{position:absolute;z-index:60;display:none;color:#f4f7ef;font:12px/1.4 "Inter Variable","Segoe UI Variable Text","Segoe UI",sans-serif;pointer-events:auto}
 #lumadock-power *{box-sizing:border-box}
 #lumadock-power .pw-tabs{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
-#lumadock-power .pw-btn{border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#171c17;color:#dfe7da;padding:5px 10px;font:600 11px "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
+#lumadock-power .pw-btn{border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#171c17;color:#dfe7da;padding:5px 10px;font:600 11px "Inter Variable","Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
 #lumadock-power .pw-btn:hover{background:#232b22;color:#fff}
 #lumadock-power .pw-btn.on,#lumadock-power .pw-btn.pri{background:#c6e994;color:#11180d;border-color:#c6e994}
 #lumadock-power .pw-btn.bad{background:rgba(255,95,86,.14);border-color:rgba(255,95,86,.35);color:#ffaba3}
@@ -25,7 +25,7 @@
 #lumadock-power .pw-row b{font-size:12px;color:#f2f5ef}
 #lumadock-power .pw-row small{color:#8f998d;font-size:10px}
 #lumadock-power .pw-code{font:700 16px/1 Consolas,monospace;letter-spacing:.1em;color:#c6e994;white-space:nowrap;flex-shrink:0}
-#lumadock-power input,#lumadock-power select,#lumadock-power textarea{min-width:0;border:1px solid rgba(255,255,255,.11);border-radius:9px;background:#0b0e0b;color:#fff;padding:5px 8px;font:11.5px "Segoe UI",sans-serif;outline:none;user-select:text}
+#lumadock-power input,#lumadock-power select,#lumadock-power textarea{min-width:0;border:1px solid rgba(255,255,255,.11);border-radius:9px;background:#0b0e0b;color:#fff;padding:5px 8px;font:11.5px "Inter Variable","Segoe UI",sans-serif;outline:none;user-select:text}
 #lumadock-power textarea{resize:none;font-family:Consolas,monospace;font-size:11px}
 #lumadock-power pre{margin:0;padding:7px 9px;border-radius:10px;background:#0a0d0a;color:#c8d4c0;font:10.5px/1.35 Consolas,monospace;overflow:auto;user-select:text;white-space:pre-wrap;word-break:break-word;flex:1}`;
   document.head.appendChild(style);

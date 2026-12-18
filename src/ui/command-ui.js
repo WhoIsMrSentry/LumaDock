@@ -12,16 +12,16 @@
 
   const style = document.createElement('style');
   style.textContent = `
-#lumadock-hub{position:absolute;z-index:60;display:none;color:#f4f7ef;font:12px/1.4 "Segoe UI Variable Text","Segoe UI",sans-serif;pointer-events:auto}
+#lumadock-hub{position:absolute;z-index:60;display:none;color:#f4f7ef;font:12px/1.4 "Inter Variable","Segoe UI Variable Text","Segoe UI",sans-serif;pointer-events:auto}
 #lumadock-hub *{box-sizing:border-box}
 #lumadock-hub .hb-tabs{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
-#lumadock-hub .hb-btn{border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#171c17;color:#dfe7da;padding:5px 10px;font:600 11px "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
+#lumadock-hub .hb-btn{border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#171c17;color:#dfe7da;padding:5px 10px;font:600 11px "Inter Variable","Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
 #lumadock-hub .hb-btn:hover{background:#232b22;color:#fff}
 #lumadock-hub .hb-btn.on,#lumadock-hub .hb-btn.pri{background:#c6e994;color:#11180d;border-color:#c6e994}
 #lumadock-hub .hb-btn.bad{background:rgba(255,95,86,.14);border-color:rgba(255,95,86,.35);color:#ffaba3}
 #lumadock-hub .hb-search-wrap{display:flex;align-items:center;gap:8px;padding:0 12px;height:36px;border-radius:13px;background:#101410;border:1px solid rgba(255,255,255,.12);margin-bottom:8px}
 #lumadock-hub .hb-search-wrap:focus-within{border-color:rgba(198,233,148,.5)}
-#lumadock-hub .hb-search-wrap input{flex:1;min-width:0;border:0;background:transparent;color:#fff;font:500 13px "Segoe UI",sans-serif;outline:none;user-select:text}
+#lumadock-hub .hb-search-wrap input{flex:1;min-width:0;border:0;background:transparent;color:#fff;font:500 13px "Inter Variable","Segoe UI",sans-serif;outline:none;user-select:text}
 #lumadock-hub .hb-answer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;border-radius:12px;background:rgba(198,233,148,.11);border:1px solid rgba(198,233,148,.38);margin-bottom:7px}
 #lumadock-hub .hb-answer b{font-size:13.5px;color:#dff8ba;user-select:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lumadock-hub .hb-swatches{display:flex;align-items:center;gap:6px;margin-bottom:7px;flex-wrap:wrap}
@@ -39,13 +39,13 @@
 #lumadock-hub .hb-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:10px;background:rgba(255,255,255,.04)}
 #lumadock-hub .hb-row b{font-size:11.5px;color:#f2f5ef}
 #lumadock-hub .hb-row small{color:#8f998d;font-size:10.5px}
-#lumadock-hub .hb-in,#lumadock-hub select,#lumadock-hub textarea{border:1px solid rgba(255,255,255,.11);border-radius:9px;background:#0b0e0b;color:#fff;padding:5px 8px;font:11.5px "Segoe UI",sans-serif;outline:none;user-select:text}
+#lumadock-hub .hb-in,#lumadock-hub select,#lumadock-hub textarea{border:1px solid rgba(255,255,255,.11);border-radius:9px;background:#0b0e0b;color:#fff;padding:5px 8px;font:11.5px "Inter Variable","Segoe UI",sans-serif;outline:none;user-select:text}
 #lumadock-hub .hb-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #lumadock-hub .hb-kpi{background:#121612;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:9px 11px;display:flex;flex-direction:column;gap:2px}
 #lumadock-hub .hb-kpi b{font-size:17px;color:#fff}
 #lumadock-hub .hb-kpi small{color:#8f998d;font-size:10px}
 #lumadock-hub .hb-fx-bar{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:13px;background:#121612;border:1px solid rgba(255,255,255,.09);margin-bottom:8px;flex-wrap:wrap}
-#lumadock-hub .hb-fx-res{margin-left:auto;font:700 14px "Segoe UI",sans-serif;color:#c6e994;user-select:text}
+#lumadock-hub .hb-fx-res{margin-left:auto;font:700 14px "Inter Variable","Segoe UI",sans-serif;color:#c6e994;user-select:text}
 #lumadock-hub pre{margin:0;padding:7px 9px;border-radius:10px;background:#0a0d0a;color:#c8d4c0;font:10.5px/1.35 Consolas,monospace;max-height:110px;overflow:auto;user-select:text;white-space:pre-wrap;word-break:break-word}`;
   document.head.appendChild(style);
 

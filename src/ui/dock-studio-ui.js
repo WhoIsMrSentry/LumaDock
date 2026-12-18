@@ -38,10 +38,10 @@
 
   const style = document.createElement('style');
   style.textContent = `
-#lumadock-studio{position:absolute;z-index:60;display:none;color:#f4f7ef;font:12px/1.4 "Segoe UI Variable Text","Segoe UI",sans-serif;pointer-events:auto}
+#lumadock-studio{position:absolute;z-index:60;display:none;color:#f4f7ef;font:12px/1.4 "Inter Variable","Segoe UI Variable Text","Segoe UI",sans-serif;pointer-events:auto}
 #lumadock-studio *{box-sizing:border-box}
 #lumadock-studio .st-tabs{display:flex;gap:6px;margin-top:8px}
-#lumadock-studio .st-btn,#lumadock-strip .st-pill{border:1px solid rgba(255,255,255,.11);border-radius:10px;background:#161b16;color:#dfe7da;padding:5px 10px;font:600 11px "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;transition:background .12s,border-color .12s}
+#lumadock-studio .st-btn,#lumadock-strip .st-pill{border:1px solid rgba(255,255,255,.11);border-radius:10px;background:#161b16;color:#dfe7da;padding:5px 10px;font:600 11px "Inter Variable","Segoe UI",sans-serif;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;transition:background .12s,border-color .12s}
 #lumadock-studio .st-btn:hover,#lumadock-strip .st-pill:hover{background:#232c22;border-color:rgba(198,233,148,.45);color:#fff}
 #lumadock-studio .st-btn.on,#lumadock-studio .st-btn.pri,#lumadock-strip .st-pill.pri{background:#c6e994;color:#10180c;border-color:#c6e994}
 #lumadock-studio .st-btn.bad{background:rgba(255,95,86,.15);border-color:rgba(255,95,86,.4);color:#ffb3ad}
@@ -52,10 +52,10 @@
 #lumadock-studio .st-row-col{display:flex;flex-direction:column;gap:5px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.04)}
 #lumadock-studio .st-row small,#lumadock-studio .st-row-col small{color:#8f998d;font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lumadock-studio .st-slider{flex:1;min-width:80px;accent-color:#c6e994;height:4px;cursor:pointer}
-#lumadock-studio select,#lumadock-studio input[type=text],#lumadock-studio textarea{border:1px solid rgba(255,255,255,.11);border-radius:9px;background:#0c0f0c;color:#fff;padding:5px 8px;font:11.5px "Segoe UI",sans-serif;outline:none;user-select:text}
+#lumadock-studio select,#lumadock-studio input[type=text],#lumadock-studio textarea{border:1px solid rgba(255,255,255,.11);border-radius:9px;background:#0c0f0c;color:#fff;padding:5px 8px;font:11.5px "Inter Variable","Segoe UI",sans-serif;outline:none;user-select:text}
 #lumadock-studio textarea{width:100%;resize:none;min-height:54px}
 #lumadock-studio .st-pills{display:flex;gap:5px;flex-wrap:wrap}
-#lumadock-strip{position:fixed;z-index:85;display:none;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;background:rgba(12,15,12,.94);border:1px solid rgba(198,233,148,.34);box-shadow:0 12px 30px rgba(0,0,0,.55);color:#f2f5ed;font:11.5px "Segoe UI Variable Text","Segoe UI",sans-serif;max-width:740px;pointer-events:auto}
+#lumadock-strip{position:fixed;z-index:85;display:none;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;background:rgba(12,15,12,.94);border:1px solid rgba(198,233,148,.34);box-shadow:0 12px 30px rgba(0,0,0,.55);color:#f2f5ed;font:11.5px "Inter Variable","Segoe UI Variable Text","Segoe UI",sans-serif;max-width:740px;pointer-events:auto}
 #lumadock-strip .st-badge{padding:2px 7px;border-radius:7px;background:rgba(198,233,148,.16);color:#dff8ba;font:700 10px Consolas,monospace}
 #lumadock-strip .st-msg{max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dbe4d6;font-weight:600}`;
   document.head.appendChild(style);
