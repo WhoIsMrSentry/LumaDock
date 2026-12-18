@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>LumaDock — Design System</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./components.css">
+<style>
+  body { margin: 0; background: #050506; min-height: 100vh; }
+  .island { width: min(812px, calc(100vw - 24px)); height: calc(100vh - 48px); margin: 24px auto; padding: 20px 24px; border-radius: 34px; background: var(--ld-bg); box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.05); }
+  .section { margin-top: 28px; }
+  .section > .ld-caps { margin-bottom: 10px; display: block; }
+  .swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+  .swatch { height: 44px; border-radius: 12px; box-shadow: var(--ld-shadow-1); display: flex; align-items: flex-end; padding: 6px; font-size: 9px; color: var(--ld-text-3); }
+  .type > div { margin: 4px 0; }
+</style>
+</head>
+<body class="ld">
+<div class="island">
+  <ld-page heading="Tasarım Sistemi" subheading="LumaDock 2.0 · token'lar, bileşenler ve hareket">
+    <div slot="actions">
+      <ld-tabs value="now" id="tabs">
+        <button value="now"><ld-icon name="now"></ld-icon>Şimdi</button>
+        <button value="media"><ld-icon name="media"></ld-icon>Medya</button>
+        <button value="ai"><ld-icon name="ai"></ld-icon>AI</button>
+        <button value="shelf"><ld-icon name="shelf"></ld-icon>Raf</button>
+        <button value="tools"><ld-icon name="tools"></ld-icon>Araçlar</button>
+      </ld-tabs>
+    </div>
+
+    <div class="section"><span class="ld-caps">Renkler</span>
+      <div class="swatches" id="swatches"></div>
+    </div>
+
+    <div class="section type"><span class="ld-caps">Tipografi (Inter Variable · ğüşiöç İĞÜŞÖÇ)</span>
+      <div style="font-size:var(--ld-fs-3xl);font-weight:700;letter-spacing:-.03em;color:var(--ld-text-strong)">03:42 · Şimdi çalıyor</div>
+      <div style="font-size:var(--ld-fs-2xl);font-weight:650;color:var(--ld-text-strong)">Claude main.js'i düzenliyor</div>
+      <div style="font-size:var(--ld-fs-xl);font-weight:700;color:var(--ld-text-strong)">Sayfa başlığı 18</div>
+      <div style="font-size:var(--ld-fs-lg)">Gövde büyük 15 — Uygulamalar, raf ve ajanlar tek yerde.</div>
+      <div>Gövde 13 — Bir dosyayı adaya sürükle, rafta beklesin.</div>
+      <div class="ld-muted" style="font-size:var(--ld-fs-xs)">Yardımcı 11 — son güncelleme 2 dk önce</div>
+      <div class="ld-mono">npm test · 80/80 ✓</div>
+    </div>
+
+    <div class="section"><span class="ld-caps">Düğmeler ve çipler</span>
+      <div class="ld-inline" style="flex-wrap:wrap">
+        <button class="ld-btn ld-btn--primary"><ld-icon name="download"></ld-icon>Güncelle</button>
+        <button class="ld-btn">İkincil</button>
+        <button class="ld-btn ld-btn--ghost">Hayalet</button>
+        <button class="ld-btn ld-btn--danger">Reddet</button>
+        <button class="ld-btn ld-btn--sm">Küçük</button>
+        <button class="ld-btn ld-btn--icon" aria-label="Ayarlar"><ld-icon name="settings"></ld-icon></button>
+        <button class="ld-btn ld-btn--pill ld-btn--primary">Hap</button>
+        <button class="ld-chip is-on"><ld-icon name="check"></ld-icon>Açık</button>
+        <button class="ld-chip">Kapalı</button>
+        <span class="ld-badge">BETA</span>
+        <span class="ld-badge" style="--tint:var(--ld-warn)">ONAY BEKLİYOR</span>
+        <span class="ld-dot" style="--tint:var(--ld-busy)"></span>
+      </div>
+    </div>
+
+    <div class="section"><span class="ld-caps">Uygulama karoları</span>
+      <div class="ld-grid" style="--cols:3">
+        <ld-tile icon="music" tint="#1ed760" heading="Spotify" status="Blinding Lights · The Weeknd"></ld-tile>
+        <ld-tile icon="ai" tint="#c6e994" heading="AI Ajanları" status="Claude · main.js düzenleniyor"></ld-tile>
+        <ld-tile icon="shelf" tint="#7ab8ff" heading="Raf" status="3 dosya"></ld-tile>
+        <ld-tile icon="timer" tint="#ffb35c" heading="Odak" status="18:42 kaldı"></ld-tile>
+        <ld-tile icon="github" tint="#c6e994" heading="GitHub" status="12 gün seri · 2 PR"></ld-tile>
+        <ld-tile icon="vault" tint="#38f8b2" heading="Kasa" status="2FA kodları"></ld-tile>
+      </div>
+    </div>
+
+    <div class="section"><span class="ld-caps">Liste satırları, anahtarlar, seçiciler</span>
+      <ld-row icon="bell" tint="#ffd166" heading="Bildirimler" sub="Görev bitince ses çal"><ld-toggle checked label="Bildirimler"></ld-toggle></ld-row>
+      <ld-row icon="moon" tint="#b98cff" heading="Hareketi azalt" sub="Animasyonları kısalt"><ld-toggle id="reduce" label="Hareketi azalt"></ld-toggle></ld-row>
+      <ld-row icon="palette" tint="#ff85b3" heading="Ada stili" sub="Görünüm">
+        <ld-segmented value="aurora"><button value="aurora">Aurora</button><button value="glass">Cam</button><button value="solid">Düz</button></ld-segmented>
+      </ld-row>
+      <ld-row icon="speaker" tint="#7fd8ff" heading="Ses" sub="Sistem sesi"><ld-slider value="62" min="0" max="100" style="width:160px" label="Ses"></ld-slider></ld-row>
+    </div>
+
+    <div class="section"><span class="ld-caps">İlerleme</span>
+      <div class="ld-inline" style="--gap:16px">
+        <ld-progress value="42" max="100" style="flex:1"></ld-progress>
+        <ld-progress indeterminate style="flex:1"></ld-progress>
+        <ld-progress variant="ring" value="0.68" max="1" style="--size:40px"></ld-progress>
+        <ld-progress variant="ring" value="0.92" max="1" tint="#ff6b6b" style="--size:40px"></ld-progress>
+      </div>
+    </div>
+
+    <div class="section" style="height:200px;position:relative"><span class="ld-caps">Boş durum + sayfa (sheet) + bildirim</span>
+      <ld-empty icon="shelf" heading="Raf boş" text="Bir dosyayı adanın üstüne sürükle; burada beklesin, sonra istediğin yere taşı.">
+        <button class="ld-btn ld-btn--primary" id="openSheet">Sayfayı aç</button>
+        <button class="ld-btn" id="toast">Bildirim göster</button>
+      </ld-empty>
+      <ld-sheet id="sheet"><div class="ld-stack"><b>Rafa koy</b><span class="ld-muted">3 dosya · 12 MB</span><button class="ld-btn ld-btn--primary">Tamam</button></div></ld-sheet>
+    </div>
+  </ld-page>
+</div>
+<script src="./icons.js"></script>
+<script src="./components.js"></script>
+<script>
+  const sw = document.getElementById('swatches');
+  for (const v of ['bg','surface-1','surface-2','surface-3','accent','good','warn','bad','info','busy','done','error','text','text-2','text-3','text-4']) {
+    const d = document.createElement('div'); d.className = 'swatch'; d.style.background = `var(--ld-${v})`; d.textContent = v; sw.append(d);
+  }
+  document.getElementById('openSheet').onclick = () => document.getElementById('sheet').show();
+  document.getElementById('toast').onclick = () => ld.toast('Rafa eklendi · 3 dosya', { icon: 'shelf' });
+  document.getElementById('reduce').addEventListener('change', e => { document.documentElement.dataset.motion = e.target.checked ? 'reduced' : ''; });
+</script>
+</body>
+</html>
