@@ -1831,5 +1831,24 @@
     "browse": "Gözat",
     "scan": "Tara",
     "uptimeEmpty": "Henüz izlenen servis yok."
+  },
+  "nav": {
+    "now": "Şimdi",
+    "media": "Medya",
+    "ai": "AI",
+    "shelf": "Raf",
+    "tools": "Araçlar"
+  },
+  "launcher": {
+    "title": "Araçlar",
+    "subtitle": "Tüm araçlar tek yerde, gruplu. Ctrl+Alt+Space her şeyi bulur.",
+    "search": "Araç ara…",
+    "groups": {
+      "dev": "Geliştirici",
+      "screen": "Ekran",
+      "everyday": "Günlük"
+    },
+    "empty": "“{q}” ile eşleşen araç yok.",
+    "edit": "Uygulamaları seç"
   }
 }

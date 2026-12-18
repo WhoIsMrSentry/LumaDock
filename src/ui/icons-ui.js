@@ -106,7 +106,38 @@
   // Volume: a glass pill that slides out of the speaker icon (springy), a gradient fill and a white knob.
   let barOpen = false, barTouched = 0, dragging = false, barAnim = 0, shownVolume = volume, track = null;
   const backOut = t => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
-  const pillAnim = { x: null, shown: 0, v: 0, at: 0 }; // the sliding pill behind the page you are on
+  const pillAnim = { x: null, w: 34, shown: 0, v: 0, at: 0 }; // the sliding pill behind the page you are on
+  // LumaDock 2.0 navigation: five sections instead of loose icons. Every page belongs to one of them.
+  const SECTIONS = [['now', 'home', 'home'], ['media', 'music', 'spotify'], ['ai', 'terminal', 'monitor'], ['shelf', 'tray', 'tray'], ['tools', 'appsGrid', 'tools']];
+  const SECTION_OF_VIEW = { home: 'now', shortcuts: 'now', spotify: 'media', mixer: 'media', monitor: 'ai', chat: 'ai', assistant: 'ai', relay: 'ai',
+    tray: 'shelf', clips: 'shelf', note: 'shelf', mirror: 'tools', apps: 'tools', project: 'tools' };
+  const sectionOf = view => SECTION_OF_VIEW[view] || (view && view !== 'settings' && window.__lumadockPage?.isPage(view) ? 'tools' : null);
+  window.__lumadockSectionOf = sectionOf;
+  let sectionBoxes = [];
+  function layoutSections(start, hy, limitRight) {
+    const tr = key => (window.__lumadockT ? window.__lumadockT(key) : key);
+    ctx.save(); ctx.font = '600 12px "Inter Variable","Segoe UI",sans-serif';
+    const labels = SECTIONS.map(([id]) => tr('nav.' + id));
+    const widths = labels.map(l => 38 + Math.ceil(ctx.measureText(l).width));
+    ctx.restore();
+    const gap = 2;
+    const withLabels = start + widths.reduce((a, b) => a + b, 0) + gap * (SECTIONS.length - 1) <= limitRight;
+    let x = start;
+    return SECTIONS.map(([id, ic, view], i) => {
+      const w = withLabels ? widths[i] : 32;
+      const box = { id, icon: ic, view, label: labels[i], labels: withLabels, x, y: hy + 3, width: w, height: 30 };
+      x += w + gap;
+      return box;
+    });
+  }
+  function openSection(id) {
+    if (currentView === 'monitor' && id !== 'ai') window.__lumadockMonitor?.small?.();
+    if (window.__lumadockHomeEditing?.()) window.__lumadockHomeEdit?.(false);
+    window.__lumadockHaptic?.('level');
+    if (id === 'ai') { window.__lumadockOpenAgent?.(); return; }
+    const box = SECTIONS.find(s => s[0] === id);
+    setView(box[2]); setMode('expanded');
+  }
   drawHeader = function (alpha) {
     const left = islandBounds.x, right = left + islandBounds.width;
     const nz = window.__lumadockNotchZones?.() || {};
@@ -122,30 +153,44 @@
       ctx.moveTo(left + 12, 35); ctx.lineTo(right - 12, 35);
     }
     ctx.stroke();
-    const homeX = left + 27, appsMenuX = left + 59, chatX = left + 91, editX = left + 123, soundX = right - 138, settingsX = right - 102, collapseX = right - 66, powerX = right - 30;
+    const soundX = right - 138, settingsX = right - 102, collapseX = right - 66, powerX = right - 30;
+    const onNow = sectionOf(currentView) === 'now';
+    // Tabs line up with the page titles below them (notch: they stay in the left wing).
+    const tabsStart = nz.active ? left + 10 : Math.max(left + 10, contentRect().x + (window.__lumadockPage?.contentX ?? 24) - 10);
+    sectionBoxes = layoutSections(tabsStart, hy, (nz.active ? nz.notchLeft - 8 : soundX - 26) - (onNow ? 34 : 0));
+    const lastBox = sectionBoxes[sectionBoxes.length - 1];
+    const editX = lastBox.x + lastBox.width + 20;
     // the page you are on gets a soft pill behind its icon; switching pages, the pill slides over (and stretches a little on the way)
     const editing = window.__lumadockHomeEditing?.();
-    const target = currentView === 'home' && !editing ? homeX
-      : currentView === 'apps' || (currentView === 'shortcuts' && !editing) ? appsMenuX
-      : currentView === 'chat' ? chatX
+    const activeBox = editing ? null : sectionBoxes.find(b => b.id === sectionOf(currentView));
+    const target = activeBox ? activeBox.x + activeBox.width / 2
       : (currentView === 'home' && editing) ? editX
       : currentView === 'settings' ? settingsX : null;
+    const targetW = activeBox ? activeBox.width : 34;
     const now = performance.now(), dt = Math.min(0.05, (now - (pillAnim.at || now)) / 1000); pillAnim.at = now;
     if (target != null) {
-      if (pillAnim.x == null || pillAnim.shown < 0.05) pillAnim.x = target; // appears where it belongs
+      if (pillAnim.x == null || pillAnim.shown < 0.05) { pillAnim.x = target; pillAnim.w = targetW; } // appears where it belongs
+      pillAnim.w += (targetW - pillAnim.w) * Math.min(1, dt * 16);
       const before = pillAnim.x; pillAnim.x += (target - pillAnim.x) * Math.min(1, dt * 16); pillAnim.v = Math.abs(pillAnim.x - before) / Math.max(dt, 0.001);
     }
     pillAnim.shown += ((target != null ? 1 : 0) - pillAnim.shown) * Math.min(1, dt * 14);
     if (pillAnim.shown > 0.02 && pillAnim.x != null) {
       const stretch = Math.min(18, pillAnim.v / 90);
-      ctx.save(); ctx.globalAlpha *= pillAnim.shown; ctx.beginPath(); ctx.roundRect(pillAnim.x - 17 - stretch / 2, hy + 3, 34 + stretch, 30, 12); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fill(); ctx.restore();
+      ctx.save(); ctx.globalAlpha *= pillAnim.shown; ctx.beginPath(); ctx.roundRect(pillAnim.x - pillAnim.w / 2 - stretch / 2, hy + 3, pillAnim.w + stretch, 30, 12); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fill(); ctx.restore();
     }
-    icon('home', homeX, hy + 18, 19); icon('appsGrid', appsMenuX, hy + 18, 18); icon('chat', chatX, hy + 18, 19); icon('plus', editX, hy + 18, 19); icon('speaker', soundX, hy + 18, 19, LINE, volume); icon('gear', settingsX, hy + 18, 18); icon('collapse', collapseX, hy + 18, 19); drawPower(powerX, hy + 18, inside(pointer.x, pointer.y, hit.power) || quitAsk > 0);
+    for (const b of sectionBoxes) {
+      const on = activeBox && activeBox.id === b.id, over = inside(pointer.x, pointer.y, b);
+      const col = on ? '#ffffff' : over ? '#e8eee4' : '#a9b2a5';
+      icon(b.icon, b.labels ? b.x + 19 : b.x + b.width / 2, hy + 18, 17, on ? '#c6e994' : col);
+      if (b.labels) text(b.label, b.x + 32, hy + 22.5, 12, col, 600);
+    }
+    if (onNow) icon('plus', editX, hy + 18, 19);
+    icon('speaker', soundX, hy + 18, 19, LINE, volume); icon('gear', settingsX, hy + 18, 18); icon('collapse', collapseX, hy + 18, 19); drawPower(powerX, hy + 18, inside(pointer.x, pointer.y, hit.power) || quitAsk > 0);
     // editing the home widgets: a Done button (like iPhone) and a hint cleanly inside wings without crossing the notch
     if (currentView === 'home' && window.__lumadockHomeEditing?.() && !window.__lumadockGalleryOpen?.() && !barOpen) {
       const t = key => (window.__lumadockT ? window.__lumadockT(key) : key);
-      const maxDoneW = nz.active ? Math.min(62, Math.max(44, (nz.notchLeft - 8) - (left + 142))) : 62;
-      const b = { x: left + 142, y: hy + 5, width: maxDoneW, height: 26 }, over = inside(pointer.x, pointer.y, b);
+      const doneX = editX + 20, maxDoneW = nz.active ? Math.min(62, Math.max(44, (nz.notchLeft - 8) - doneX)) : 62;
+      const b = { x: doneX, y: hy + 5, width: maxDoneW, height: 26 }, over = inside(pointer.x, pointer.y, b);
       ctx.beginPath(); ctx.roundRect(b.x, b.y, b.width, b.height, 13); ctx.fillStyle = over ? '#d9f7b3' : '#c6e994'; ctx.fill();
       text(t('header.doneBtn'), b.x + b.width / 2, b.y + 17, 11.5, '#10180c', 700, 'center');
       if (nz.active) {
@@ -162,7 +207,7 @@
     if (barAnim > 0.01) {
       const full = nz.active
         ? Math.min(right - left - 286, Math.max(116, (soundX + 16) - (nz.notchRight + 8)))
-        : (right - left - 286);
+        : Math.min(right - left - 286, Math.max(140, (soundX + 16) - (lastBox.x + lastBox.width + 12)));
       const w = Math.max(30, full * (barOpen ? backOut(Math.min(1, barAnim)) : barAnim)), pr = soundX + 16, px = pr - w, py = hy + 5, ph = 26;
       ctx.save();
       ctx.beginPath(); ctx.roundRect(px, py, w, ph, 13); ctx.fillStyle = 'rgba(28,30,32,.96)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.stroke();
@@ -183,10 +228,9 @@
       icon('speaker', soundX, hy + 18, 19, LINE, volume); // the speaker stays on top of the pill
     }
     if (alpha > 0.35 && mode === 'expanded') {
-      hit.home = { x: homeX - 15, y: hy + 2, width: 30, height: 30 };
-      hit.appsMenu = { x: appsMenuX - 15, y: hy + 2, width: 30, height: 30 };
-      hit.chat = { x: chatX - 15, y: hy + 2, width: 30, height: 30 };
-      hit.editWidgets = { x: editX - 15, y: hy + 2, width: 30, height: 30 };
+      for (const b of sectionBoxes) hit['sec_' + b.id] = { x: b.x, y: b.y, width: b.width, height: b.height };
+      hit.home = hit.sec_now; hit.appsMenu = null; hit.chat = null; // older code checks these
+      hit.editWidgets = onNow ? { x: editX - 15, y: hy + 2, width: 30, height: 30 } : null;
       hit.sound = { x: soundX - 16, y: hy + 1, width: 32, height: 31 };
       hit.settings = { x: settingsX - 15, y: hy + 2, width: 30, height: 30 };
       hit.collapse = { x: collapseX - 15, y: hy + 2, width: 30, height: 30 };
@@ -234,6 +278,10 @@
     if (quitAsk && inside(e.clientX, e.clientY, hit.quitNo)) { stop(); quitAsk = 0; window.__lumadockHaptic?.('level'); sound('click'); return; }
     if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.power)) { stop(); quitAsk = quitAsk ? 0 : 1; quitAskAt = performance.now(); window.__lumadockHaptic?.('level'); sound('click'); return; }
     if (quitAsk) { quitAsk = 0; } // a click anywhere else: never mind
+    if (mode === 'expanded') {
+      const b = sectionBoxes.find(x => inside(e.clientX, e.clientY, hit['sec_' + x.id]));
+      if (b) { stop(); sound('click'); openSection(b.id); return; }
+    }
     // Home always goes to Home; separate Apps icon always opens the full Apps grid directly.
     if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.home)) {
       stop();

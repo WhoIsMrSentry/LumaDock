@@ -1831,5 +1831,24 @@
     "browse": "Browse",
     "scan": "Scan",
     "uptimeEmpty": "No endpoints monitored yet."
+  },
+  "nav": {
+    "now": "Now",
+    "media": "Media",
+    "ai": "AI",
+    "shelf": "Shelf",
+    "tools": "Tools"
+  },
+  "launcher": {
+    "title": "Tools",
+    "subtitle": "Every tool in one place, grouped. Ctrl+Alt+Space finds anything.",
+    "search": "Search tools…",
+    "groups": {
+      "dev": "Developer",
+      "screen": "Screen",
+      "everyday": "Everyday"
+    },
+    "empty": "No tool matches “{q}”.",
+    "edit": "Choose apps"
   }
 }
