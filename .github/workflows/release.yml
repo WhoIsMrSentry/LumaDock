@@ -55,7 +55,11 @@ jobs:
           if ($env:SPOTIFY_ID) {
             @{ spotifyClientId = $env:SPOTIFY_ID.Trim() } | ConvertTo-Json | Set-Content -Encoding UTF8 src/main/build-config.json
           }
-      - run: npx electron-builder --win nsis portable zip --publish never
+      - name: Keep only the Windows x64 Codex runtime
+        run: node scripts/ci/prepare-codex-runtime.cjs win32 x64
+      - run: npx electron-builder --win nsis portable zip --x64 --publish never
+      - name: Verify packed app (Codex + hook scripts unpacked)
+        run: node scripts/ci/verify-packaged-app.cjs dist/win-unpacked/resources win32 x64
       - name: Prepare upload directory
         shell: pwsh
         run: |
@@ -126,8 +130,18 @@ jobs:
           if [ -n "$SPOTIFY_ID" ]; then
             node -e 'require("fs").writeFileSync("src/main/build-config.json", JSON.stringify({ spotifyClientId: process.env.SPOTIFY_ID.trim() }) + "\n")'
           fi
-      - name: Build Linux packages (AppImage, deb, rpm, pacman, tar.gz)
-        run: npx electron-builder --linux --publish never
+      # One architecture per run: each installer must carry the Codex binary (ChatGPT) for its own CPU,
+      # and npm ci on this x64 runner only installs the x64 one.
+      - name: Build Linux x64 packages (AppImage, deb, rpm, pacman, tar.gz)
+        run: |
+          node scripts/ci/prepare-codex-runtime.cjs linux x64
+          npx electron-builder --linux --x64 --publish never
+          node scripts/ci/verify-packaged-app.cjs dist/linux-unpacked/resources linux x64
+      - name: Build Linux arm64 packages (AppImage, deb, rpm, tar.gz)
+        run: |
+          node scripts/ci/prepare-codex-runtime.cjs linux arm64
+          npx electron-builder --linux AppImage deb rpm tar.gz --arm64 --publish never
+          node scripts/ci/verify-packaged-app.cjs dist/linux-arm64-unpacked/resources linux arm64
       - name: Prepare upload directory
         shell: bash
         run: |
