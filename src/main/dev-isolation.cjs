@@ -1,0 +1,19 @@
+'use strict';
+// Development / screenshot runs that must not touch the real installation:
+//   LUMADOCK_USER_DATA=<dir>  → userData (settings, tokens, tray, hook token, single-instance lock) lives there
+// Combine with LUMADOCK_HOOK_PORT=<port> and a USERPROFILE/HOME pointing at a temp folder so ~/.claude,
+// ~/.codex and the hook port file are not the real ones (scripts/dev/snap.cjs does all of this).
+// Must be required before anything reads app.getPath('userData') or takes the single-instance lock.
+const path = require('node:path');
+const { app } = require('electron');
+
+const dir = String(process.env.LUMADOCK_USER_DATA || '').trim();
+const isolated = Boolean(dir) && path.isAbsolute(dir);
+if (isolated) {
+  app.setPath('userData', dir);
+  app.setPath('sessionData', path.join(dir, 'session'));
+}
+// Isolated runs leave OS integration alone (Start menu shortcuts, start at login).
+app.lumadockIsolated = isolated;
+
+module.exports = { isolated };

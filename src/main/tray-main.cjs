@@ -53,6 +53,7 @@ function setStartsWithWindows(on) {
     return;
   }
   try {
+    if (app.lumadockIsolated) return;
     app.setLoginItemSettings({ ...loginOptions(), openAtLogin: !!on });
   } catch {}
   buildMenu();
@@ -88,7 +89,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     // Windows shows the name and icon of a notification from a Start menu shortcut with the same app id.
     // Without it, notifications said "Electron". Made (or fixed) on every start, it costs nothing.
-    if (process.platform === 'win32') {
+    if (process.platform === 'win32' && !app.lumadockIsolated) {
       try {
         const { shell } = require('electron');
         const programs = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');

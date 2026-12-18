@@ -22,6 +22,7 @@ const {
 } = require('./src/main/darwin-helpers.cjs');
 if (process.platform === 'linux') guardStdioStreams();
 if (process.platform === 'darwin') enhanceMacPath();
+require('./src/main/dev-isolation.cjs'); // LUMADOCK_USER_DATA: a separate userData for dev/screenshot runs
 require('./src/main/tray-main.cjs'); // first: tray icon + only one LumaDock at a time
 require('./src/main/island-window-main');
 const {
