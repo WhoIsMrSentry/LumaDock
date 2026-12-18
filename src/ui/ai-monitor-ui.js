@@ -380,6 +380,11 @@
     selected = next; choosing = false; error = ''; render();
     setView('monitor'); setMode('expanded'); lastActivity = performance.now();
   }
+  // For ld.apps (apps.js): the AI app's status, colour and open action.
+  window.__lumadockAgentTop = () => top() || null;
+  window.__lumadockAgentLabel = stateLabel;
+  window.__lumadockAgentColour = colourOf;
+  window.__lumadockOpenAgent = provider => open(provider || 'claudecode');
   function small() {
     if (root.contains(document.activeElement)) document.activeElement.blur();
     markSeen(); currentView = 'home'; setMode('rest');
@@ -2345,7 +2350,6 @@
   }, true);
 
   // ---- Apps: spacious 3-column vector Robo tiles with smooth wheel scroll so every full name & sub-tools read clearly ----
-  const TILE_TINT = { music: '#1ed760', terminal: '#c6e994', timer: '#ffb35c', tray: '#8ab4ff', gear: '#b9c2b4' };
   let appsScroll = 0, appsMaxScroll = 0;
   canvas.addEventListener('wheel', e => {
     if (currentView === 'apps' && mode === 'expanded' && appsMaxScroll > 0) {
@@ -2372,31 +2376,11 @@
     const wx = window.__lumadockWeather?.(), tel = window.__lumadockTelemetry?.(), mkt = window.__lumadockMarket?.()?.items?.[0], git = window.__lumadockGit?.(), ports = window.__lumadockPorts?.() || [];
     const spd = b => b >= 1048576 ? `${(b / 1048576).toFixed(1)}M` : b >= 1024 ? `${Math.round(b / 1024)}K` : `${b || 0}B`;
     const gh = window.__lumadockGitHubData?.();
-    const tiles = [
-      ['music', 'Spotify', spotifyState.track ? short(spotifyState.track.name, 22) : (spotifyConnected ? t('home.noMusic') : t('status.notConnected')), 'spotifyApp', window.__lumadockAlbumColour || TILE_TINT.music],
-      ['terminal', t('appsDir.aiName'), p ? p.name + ' · ' + (p.detail || stateLabel(p.state)) : 'Claude, Codex, Gemini', 'monitor_claudecode', p ? colourOf(p.state) : TILE_TINT.terminal],
-      ['timer', t('appsDir.focusName'), focus?.active() ? `${focus.label()}` : t('appsDir.focusShort'), 'focusApp', TILE_TINT.timer],
-      ['tray', t('appsDir.trayName'), tray ? tn('monitor.files', tray) : t('appsDir.trayShort'), 'trayApp', TILE_TINT.tray],
-      ['copy', t('appsDir.clipsName'), t('appsDir.clipsShort'), 'clipsApp', '#5ad1c4'],
-      ['note', t('appsDir.noteName'), t('appsDir.noteShort'), 'noteApp', '#ffd166'],
-      ['mixer', t('appsDir.mixerName'), window.__lumadockContextState?.()?.ducked ? t('studio.duckShort') : t('studio.mixerShort'), 'mixerApp', '#7fd8ff'],
-      ['pin', t('appsDir.studioName'), t('appsDir.studioShort'), 'studioApp', '#ff9a9e'],
-      ['shield', t('appsDir.relayName'), t('appsDir.relayShort'), 'relayApp', '#ffd166'],
-      ['net', t('appsDir.sysNetName'), st && tel ? `${st.cpuPct}% CPU · ${st.memPct}% RAM · D ${spd(tel.rxBps)}` : 'System & Net', 'netApp', '#5ef2b6'],
-      ['github', t('appsDir.githubName'), gh?.ok ? `${gh.currentStreak || 0}d streak · ${(gh.prs || []).length} PR` : (git ? `${git.branch}` : 'Streak, PR, Git'), 'githubApp', '#c6e994'],
-      ['ports', t('appsDir.portsName'), ports.length ? `${ports.length} ports` : t('appsDir.portsShort'), 'portsApp', '#ff9d6c'],
-      ['translate', t('appsDir.translateName'), t('appsDir.translateShort'), 'translateApp', '#7fb2ff'],
-      ['devtools', t('appsDir.devtoolsName'), t('appsDir.devtoolsShort'), 'devtoolsApp', '#b98cff'],
-      ['vault', t('appsDir.vaultName'), t('appsDir.vaultShort'), 'vaultApp', '#38f8b2'],
-      ['weather', t('appsDir.weatherName'), wx ? `${wx.temp}° ${wx.place}` : t('weatherPage.noCityShort'), 'weatherApp', '#ffd470'],
-      ['market', t('appsDir.marketName'), mkt ? `${mkt.pair} ${mkt.symbol}${mkt.price}` : 'FX & Crypto', 'marketApp', '#a8ff78'],
-      ['command', t('appsDir.commandName'), 'Ctrl+Alt+Space', 'commandApp', '#c6e994'],
-      ['picker', t('appsDir.pickerName'), lastPickedColour || t('home.pickScreenColor'), 'pickerApp', lastPickedColour || '#ff85b3'],
-      ['gear', t('home.appsLabels.settings'), t('home.colorsSoundMore'), 'settingsApp', TILE_TINT.gear]
-    ];
+    // Every app from the registry (apps.js), already without the ones you switched off.
+    const tiles = (window.ld?.apps?.list() || []).map(a => { const v = window.ld.apps.view(a.id); return [v.canvasIcon, v.name, v.status, v.key, v.tint]; });
     // apps you removed in LumaDock Settings -> Apps are not here (Settings itself always is)
-    const off = window.__lumadockAppsOff?.() || new Set(), shown = tiles.filter(tileItem => !off.has(APP_OF_KEY[tileItem[3]]));
-    for (const tileItem of tiles) if (!shown.includes(tileItem)) delete hit[tileItem[3]];
+    const shown = tiles;
+    for (const a of window.ld?.apps?.list({ includeDisabled: true }) || []) if (!window.ld.apps.isEnabled(a.id)) delete hit[a.key || `${a.id}App`];
     const cols = 3;
     const x = area.x + PAGE.contentX, gap = 10, w = Math.floor((area.width - PAGE.contentX * 2 - gap * (cols - 1)) / cols);
     const rows = Math.max(2, Math.ceil((shown.length + 1) / cols));
@@ -2472,37 +2456,14 @@
     clock: { icon: 'clock', get label() { return t('home.appsLabels.clock'); }, key: 'clockApp', tint: () => '#8ab4ff' }
   };
   const APP_ALIAS = { cpu: 'net', dev: 'github' };
-  const APP_OF_KEY = Object.fromEntries(Object.entries(APPS).map(([id, a]) => [a.key, id]));
   const MAX_SHORTCUTS = 4, DEFAULT_SHORTCUTS = ['spotify', 'focus', 'tray', 'settings'];
   const installed = id => !(window.__lumadockAppsOff?.() || new Set()).has(APP_ALIAS[id] || id);
   const shortcuts = () => { try { const v = JSON.parse(localStorage.getItem('lumadock:shortcuts')); if (Array.isArray(v) && v.length) return [...new Set(v.map(id => APP_ALIAS[id] || id))].filter(id => APPS[id] && installed(id)).slice(0, MAX_SHORTCUTS); } catch {} return DEFAULT_SHORTCUTS.filter(installed); };
   const saveShortcuts = list => { try { localStorage.setItem('lumadock:shortcuts', JSON.stringify(list)); } catch {} };
   window.__lumadockShortcuts = shortcuts;
   let editShortcuts = false;
-  function appStatus(id) {
-    const focus = window.__lumadockFocus, p = top(), tray = window.__lumadockTrayCount?.() || 0, st = window.__lumadockStats?.();
-    if (id === 'spotify') return spotifyState.track ? short(spotifyState.track.name, 20) : t('home.appsLabels.music');
-    if (id === 'claude') return p ? p.detail || stateLabel(p.state) : t('status.idle');
-    if (id === 'focus') return focus?.active() ? focus.label() : t('focus.minutesUnit', { n: focus?.minutes?.() || 25 });
-    if (id === 'tray') return tray ? tn('monitor.files', tray) : t('home.empty');
-    if (id === 'clips') return t('home.recentClips');
-    if (id === 'note') return t('home.writeNote');
-    if (id === 'net') { const tel = window.__lumadockTelemetry?.(); return st && tel ? `CPU ${st.cpuPct}% · Disk ${tel.diskPct}%` : 'System & Net'; }
-    if (id === 'github') { const gh = window.__lumadockGitHubData?.(); return gh?.ok ? `${gh.currentStreak || 0}d · ${(gh.prs || []).length} PR` : 'GitHub & Git'; }
-    if (id === 'ports') { const pts = window.__lumadockPorts?.() || []; return pts.length ? `${pts.length} ports` : t('appsDir.portsShort'); }
-    if (id === 'translate') return t('appsDir.translateShort');
-    if (id === 'devtools') return t('appsDir.devtoolsShort');
-    if (id === 'vault') return t('appsDir.vaultShort');
-    if (id === 'weather') { const wx = window.__lumadockWeather?.(); return wx ? `${wx.temp}° ${wx.place}` : t('weatherPage.noCityShort'); }
-    if (id === 'market') { const mkt = window.__lumadockMarket?.()?.items?.[0]; return mkt ? `${mkt.pair} ${mkt.symbol}${mkt.price}` : 'FX & Crypto'; }
-    if (id === 'command') return 'Ctrl+Alt+Space';
-    if (id === 'mixer') return t('studio.mixerShort');
-    if (id === 'studio') return 'Snip & Pin';
-    if (id === 'relay') return 'AI & Build';
-    if (id === 'picker') return lastPickedColour || t('home.pickColor');
-    if (id === 'clock') return new Date().toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
-    return t('home.colorsAndSound');
-  }
+  // Short status under a shortcut/widget: the same text the app shows everywhere (apps.js).
+  const appStatus = id => window.ld?.apps?.view(APP_ALIAS[id] || id)?.status || '';
   function drawShortcuts(area) {
     const PAGE = window.__lumadockPage, list = shortcuts();
     PAGE.title(area, t('home.shortcuts'), editShortcuts ? t('home.shortcutsEditSub', { max: MAX_SHORTCUTS }) : t('home.shortcutsSub'));
@@ -2568,21 +2529,27 @@
     ctx.restore();
     text(w.used + '%', x - 10, y + r + 16, 10, '#d9e2d3', 600);
   }
+  // Screen colour picker (the Picker app): copies the colour and remembers it for the tile.
+  function pickColor() {
+    const runPicker = api.eyedropperStart ? api.eyedropperStart('picker') : api.buddyPickColor?.();
+    runPicker?.then(res => {
+      if (res?.ok && res.hex) {
+        lastPickedColour = res.hex;
+        window.dispatchEvent(new CustomEvent('lumadock:badge', { detail: 'picker_pro' }));
+        window.__lumadockFlash?.(t('home.copiedColor', { hex: res.hex }), 2500);
+        window.__lumadockChime?.('pop');
+      }
+    }).catch(() => {});
+  }
+  window.__lumadockPickColor = pickColor;
+  window.__lumadockLastColour = () => lastPickedColour;
   canvas.addEventListener('click', event => {
     // A tap on Robo himself is for Robo (he hops, gets angry, gets dizzy), not for the card he stands on.
     if (mode === 'expanded' && inside(event.clientX, event.clientY, hit.ghost)) return;
     if (mode === 'expanded' && !['home', 'apps', 'shortcuts'].includes(currentView)) return;
     if (mode === 'expanded' && inside(event.clientX, event.clientY, hit.pickerApp)) {
       event.preventDefault(); event.stopImmediatePropagation(); sound('click');
-      const runPicker = api.eyedropperStart ? api.eyedropperStart('picker') : api.buddyPickColor?.();
-      runPicker?.then(res => {
-        if (res?.ok && res.hex) {
-          lastPickedColour = res.hex;
-          window.dispatchEvent(new CustomEvent('lumadock:badge', { detail: 'picker_pro' }));
-          window.__lumadockFlash?.(t('home.copiedColor', { hex: res.hex }), 2500);
-          window.__lumadockChime?.('pop');
-        }
-      }).catch(() => {});
+      pickColor();
       return;
     }
     if (mode === 'expanded' && inside(event.clientX, event.clientY, hit.cpuApp)) {
