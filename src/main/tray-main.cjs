@@ -63,6 +63,19 @@ function setStartsWithWindows(on) {
 function quit() { app.quit(); } // main.js shows the goodbye first
 function restart() { app.relaunch(); app.quit(); }
 
+// A downloaded update (updater.cjs): restart into it from here, or a link when this copy can't update itself.
+let update = null, updateKey = '';
+app.on('lumadock-update-state', s => {
+  const key = `${s?.status}:${s?.version}:${s?.installable}`;
+  if (key === updateKey) return;
+  updateKey = key; update = s; buildMenu();
+});
+function updateItems() {
+  if (update?.status === 'ready' && update.installable) return [{ label: i18n.t('updater.trayRestart', { version: update.version }), click: () => app.emit('lumadock-update-install') }];
+  if (update?.status === 'available' && !update.installable) return [{ label: i18n.t('updater.trayDownload', { version: update.version }), click: () => app.emit('lumadock-update-open') }];
+  return [];
+}
+
 function buildMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
@@ -73,6 +86,7 @@ function buildMenu() {
     { label: i18n.t('tray.settings'), click: () => app.emit('lumadock-open-settings') },
     { label: i18n.t('tray.startWithWindows'), type: 'checkbox', checked: startsWithWindows(), click: item => setStartsWithWindows(item.checked) },
     { type: 'separator' },
+    ...updateItems(),
     { label: i18n.t('tray.restart'), click: restart },
     { label: i18n.t('tray.quit'), click: quit }
   ]));

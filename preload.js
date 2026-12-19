@@ -322,6 +322,11 @@
     profilesRun: id => ipcRenderer.invoke('power:profiles-run', { id }),
     devKitEval: payload => ipcRenderer.invoke('power:dev-kit', payload),
     settingsFrame: url => ipcRenderer.send('settings-app:frame', url), // the settings app's own Robo
+    // updates (updater.cjs): checking / available / downloading / ready / up_to_date / error
+    onUpdaterState: callback => subscribe('updater:state', callback),
+    updaterGetState: () => ipcRenderer.invoke('updater:get-state'),
+    updaterInstallNow: () => ipcRenderer.invoke('updater:install-now'),
+    updaterOpenRelease: () => ipcRenderer.invoke('updater:open-release'),
     // packs (license-main.cjs): which paid apps are open
     licenseGet: () => ipcRenderer.invoke('license:get'),
     onLicense: callback => subscribe('license:changed', callback),

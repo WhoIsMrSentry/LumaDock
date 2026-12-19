@@ -295,6 +295,42 @@
   const baseMessage = window.__lumadockCompactMessage;
   window.__lumadockCompactMessage = () => (hud && performance.now() < hud.until ? hud.text : '') || baseMessage?.() || '';
 
+  // Updates (updater.cjs): "Downloading update 40%", then "Update ready · Restart". A click on the small
+  // island while that message shows restarts into the new version (installs that can't update themselves
+  // get "New version · Download", and the click opens the release page instead).
+  let updateAction = null, updateStep = -1, updateManualSeen = '';
+  function onUpdate(s) {
+    if (!s) return;
+    if (s.installable && (s.status === 'downloading' || s.status === 'available')) {
+      const pct = Math.max(0, Math.min(100, Math.round(s.percent || 0))), step = Math.floor(pct / 25);
+      if (step === updateStep) return;
+      updateStep = step; updateAction = null;
+      flash(t('updater.downloading', { pct }), 1800);
+    } else if (s.installable && s.status === 'ready') {
+      updateStep = -1;
+      const text = t('updater.ready', { version: s.version });
+      updateAction = { text, run: () => api.updaterInstallNow?.() };
+      flash(text, 8000);
+    } else if (!s.installable && s.status === 'available' && s.version && s.version !== updateManualSeen) {
+      updateManualSeen = s.version;
+      const text = t('updater.availableManual', { version: s.version });
+      updateAction = { text, run: () => api.updaterOpenRelease?.() };
+      flash(text, 6000);
+    } else if (s.status === 'error' || s.status === 'up_to_date') updateStep = -1;
+  }
+  api.onUpdaterState?.(onUpdate);
+  api.updaterGetState?.().then(onUpdate).catch(() => {});
+  // capture phase: before the island's own click, which would open the big island
+  window.addEventListener('click', e => {
+    if (!updateAction || !hud || hud.text !== updateAction.text || performance.now() > hud.until) return;
+    if (mode === 'expanded' || (typeof notchDrag !== 'undefined' && notchDrag.suppressClick)) return;
+    if (window.__lumadockOverIsland && !window.__lumadockOverIsland(e.clientX, e.clientY)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const { run } = updateAction;
+    updateAction = null; hud = null; window.__lumadockSettleSize?.();
+    run();
+  }, true);
+
   // Volume bar: "VOL ▮▮▮▮▮▮▯▯▯▯ 62%"
   let firstVolume = true;
   api.onVolume(({ level, muted }) => {
