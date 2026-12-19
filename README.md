@@ -79,7 +79,7 @@ LumaDock brings a responsive, fluid **Dynamic Island** experience to Windows 10 
 | **GitHub Hub & CI Analyzer** | Live contribution heatmap & streaks (PAT, `gh` CLI, or public profile fallback), review-requested PRs, stargazers, Actions CI logs -> AI relay, and Uptime monitor. |
 | **2FA Vault & Dev Toolkit** | Offline encrypted TOTP (with screen QR scan & AES-256-GCM `.lumavault` backup), secrets vault, HTTP tester, webhook catcher, Cron/Regex kit, Ports/Docker/SSH Tunnels & File Locks. |
 | **Window Studio, Snip & Audio** | Annotatable Screen Snip (Box, Arrow, Step `1,2,3`, Blur redact, Framed, Pin, OCR/AI), Eyedropper & Ruler, Screen/Mic Recorder, Per-App Audio Mixer & Context Autopilot. |
-| **Dedicated Settings App** | Standalone settings suite with live mascot preview, light/dark themes, custom HEX Buddy colors, custom sound packs, and fail-closed auto-updater. |
+| **Dedicated Settings App** | Standalone settings suite with live mascot preview, light/dark themes, custom HEX Buddy colors, custom sound packs, and background auto-updates (only the changed blocks, installed on quit; beta channel). |
 
 ---
 
