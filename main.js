@@ -65,6 +65,7 @@ require('./src/main/project-mode-main');
 require('./src/main/ai-monitor-main.cjs');
 require('./src/main/extras-main.cjs');
 require('./src/main/settings-app-main.cjs'); // LumaDock Settings: settings as their own app
+require('./src/main/updater.cjs').start(); // updates from GitHub releases (electron-updater; old updater on macOS)
 require('./src/main/license-main.cjs'); // packs bought on lumadock.app: which extra apps are open
 
 if (process.platform === 'win32') {

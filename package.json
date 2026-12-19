@@ -4,7 +4,7 @@
   "description": "LumaDock: Dynamic Island for Windows, macOS, and Linux with native AI monitoring.",
   "main": "main.js",
   "scripts": {
-    "test": "node --test tests/monitor.test.cjs tests/windows-check.test.cjs tests/claude-code-hooks.test.cjs tests/extras.test.cjs tests/features.test.cjs tests/linux-helpers.test.cjs tests/darwin-helpers.test.cjs tests/usability.test.cjs tests/connections.test.cjs tests/app-registry.test.cjs tests/character-engine.test.cjs",
+    "test": "node --test tests/monitor.test.cjs tests/windows-check.test.cjs tests/claude-code-hooks.test.cjs tests/extras.test.cjs tests/features.test.cjs tests/linux-helpers.test.cjs tests/darwin-helpers.test.cjs tests/usability.test.cjs tests/connections.test.cjs tests/app-registry.test.cjs tests/character-engine.test.cjs tests/updater.test.cjs",
     "start": "electron .",
     "check:windows": "node src/main/check-windows.cjs",
     "build:mac-native": "bash scripts/mac/build-native.sh",
@@ -20,6 +20,13 @@
     "directories": {
       "output": "dist"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "WhoIsMrSentry",
+        "repo": "LumaDock"
+      }
+    ],
     "files": [
       "main.js",
       "preload.js",
@@ -201,6 +208,7 @@
     "lucide-static": "^1.94.0"
   },
   "dependencies": {
-    "@openai/codex": "^0.160.0"
+    "@openai/codex": "^0.160.0",
+    "electron-updater": "^6.8.11"
   }
 }
