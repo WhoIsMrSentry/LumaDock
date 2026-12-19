@@ -221,9 +221,19 @@
 
   /** The one deterministic pseudo-random for every effect: fixed inputs -> a fixed 0..1. */
   function rand(...xs) {
-    let s = 0;
+    // CPython >= 3.12 sum() of floats uses Neumaier-compensated summation; with 32-bit seeds the
+    // terms reach ~5e10 (ulp ~8e-6), where a naive sum lands on a different sin() lobe after the
+    // *43758 -- so the compensation is reproduced exactly to keep every seeded stream bit-identical.
     const n = Math.min(xs.length, NOISE.length);
-    for (let i = 0; i < n; i++) s += +xs[i] * NOISE[i];
+    let s = n ? +xs[0] * NOISE[0] : 0;
+    let c = 0;
+    for (let i = 1; i < n; i++) {
+      const x = +xs[i] * NOISE[i];
+      const t = s + x;
+      c += Math.abs(s) >= Math.abs(x) ? (s - t) + x : (x - t) + s;
+      s = t;
+    }
+    if (c && Number.isFinite(c)) s += c;
     const v = Math.sin(s) * 43758.5453;
     return ((v % 1) + 1) % 1;
   }
