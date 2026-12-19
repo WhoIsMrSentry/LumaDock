@@ -129,21 +129,31 @@
   };
   let palette = Object.assign({}, PRESETS['Luma cyan']);
 
-  // demo providers (the gallery's controls; effects fall back to synthetic defaults when these return null)
+  // demo providers from the gallery's controls: an empty control removes its provider so the
+  // effect falls back to its own synthetic default (a provider that returns null means "no data").
   const $ = (id) => document.getElementById(id);
   const num = (id) => { const v = $(id) && $(id).value; return v === '' || v == null ? null : +v; };
-  const providers = {
-    battery: () => (num('d-batt') == null || num('d-batt') < 0 ? null : { level: num('d-batt') / 100, charging: $('d-chg').checked }),
-    ccUsage: () => {
-      const now = Date.now() / 1000;
-      return { five_hour: { used_percentage: num('d-5h'), resets_at: now + 2 * 3600 + 17 * 60 },
-        seven_day: { used_percentage: num('d-wk'), resets_at: now + 3 * 86400 + 5 * 3600 } };
-    },
-    weather: () => (num('d-temp') == null && num('d-code') == null ? null
-      : { temp: num('d-temp'), code: num('d-code') == null ? 0 : num('d-code'), day: 1, place: 'Eskişehir' }),
-    ping: () => num('d-ping'),
-    notifCount: () => (num('d-notif') == null ? 3 : num('d-notif')),
-  };
+  function currentProviders() {
+    const p = {
+      ccUsage: () => {
+        const now = Date.now() / 1000;
+        return { five_hour: { used_percentage: num('d-5h'), resets_at: now + 2 * 3600 + 17 * 60 },
+          seven_day: { used_percentage: num('d-wk'), resets_at: now + 3 * 86400 + 5 * 3600 } };
+      },
+      notifCount: () => (num('d-notif') == null ? 3 : num('d-notif')),
+    };
+    if (num('d-batt') != null && num('d-batt') >= 0) p.battery = () => ({ level: num('d-batt') / 100, charging: $('d-chg').checked });
+    if (num('d-temp') != null || num('d-code') != null) {
+      p.weather = () => ({ temp: num('d-temp'), code: num('d-code') == null ? 0 : num('d-code'), day: 1, place: 'Eskişehir' });
+    }
+    if (num('d-ping') != null) p.ping = () => num('d-ping');
+    return p;
+  }
+  function syncProviders() {
+    if (!face) return;
+    for (const k of Object.keys(face.providers)) delete face.providers[k];
+    Object.assign(face.providers, currentProviders());
+  }
 
   // ------------------------------------------------------------- contact-sheet mode (?sheet=name)
   function renderSheet(name) {
@@ -156,7 +166,7 @@
     if (params.get('mono')) palette = PRESETS['OLED (1-bit)'];
     const sheet = $('sheet');
     sheet.style.gridTemplateColumns = `repeat(${cols}, ${128 * scale}px)`;
-    const face = LC.createFace({ random: LC.mulberry32(+(params.get('seed') || 1)), providers });
+    const face = LC.createFace({ random: LC.mulberry32(+(params.get('seed') || 1)), providers: currentProviders() });
     face.update(0);
     face.play(name, params.get('gesture') || 'none');
     let t = 0;
@@ -328,6 +338,7 @@
     for (const [id, key] of Object.entries(map)) $(id).oninput = () => { palette[key] = $(id).value; };
     syncColors();
     $('d-batt').oninput = () => { $('d-batt-v').textContent = +$('d-batt').value < 0 ? 'demo sweep' : `${$('d-batt').value}%`; };
+    for (const id of ['d-batt', 'd-chg', 'd-5h', 'd-wk', 'd-temp', 'd-code', 'd-ping', 'd-notif']) $(id).addEventListener('input', syncProviders);
     $('loadrefs').onclick = () => {
       const base = 'https://raw.githubusercontent.com/HamzaYslmn/esplink-mcp-robot/main/docs/';
       for (const g of ['pip-eyes.gif', 'zen.gif', 'blackhole.gif', 'smoking.gif']) {
@@ -358,7 +369,7 @@
 
   LC.loadEffects().then(() => {
     if (params.get('sheet')) { renderSheet(params.get('sheet')); return; }
-    face = LC.createFace({ providers });
+    face = LC.createFace({ providers: currentProviders() });
     window.face = face;
     buildUI();
     resize();
