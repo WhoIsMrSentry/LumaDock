@@ -253,7 +253,8 @@ test('IPC keeps the settings contract, pushes updater:state to the island and se
   const { updater, app } = make();
   const trayStates = [];
   app.on('lumadock-update-state', s => trayStates.push(s.status));
-  updater.attach({ ipcMain, BrowserWindow: { getAllWindows: () => [island, settings, other] }, shell });
+  updater.attach({ ipcMain, BrowserWindow: { getAllWindows: () => [island, settings, other] }, shell,
+    pageUrls: ['file:///C:/app/mascot.html', 'file:///C:/app/settings-app.html'] });
 
   for (const ch of ['settings-app:update-check', 'settings-app:update-state', 'updater:get-state', 'updater:install-now', 'updater:open-release', 'updater:set-beta']) {
     assert.equal(typeof handlers[ch], 'function', `${ch} is handled`);
@@ -261,6 +262,12 @@ test('IPC keeps the settings contract, pushes updater:state to the island and se
   const fromIsland = { senderFrame: { url: 'file:///C:/app/mascot.html' } };
   const fromSettings = { senderFrame: { url: 'file:///C:/app/settings-app.html' } };
   const fromElsewhere = { senderFrame: { url: 'https://example.com/' } };
+  // Not enough to contain the name: only the exact files count.
+  const lookalike = { senderFrame: { url: 'file:///C:/evil/mascot.html' } };
+  const lookalikeQuery = { senderFrame: { url: 'https://example.com/?x=mascot.html' } };
+  assert.equal(handlers['updater:get-state'](lookalike), null);
+  assert.equal(handlers['updater:get-state'](lookalikeQuery), null);
+  assert.notEqual(handlers['updater:get-state']({ senderFrame: { url: 'file:///c:/APP/Mascot.html#top' } }), null, 'Windows paths ignore case and hash');
   assert.equal(handlers['settings-app:update-state'](fromElsewhere), null);
   assert.equal(handlers['settings-app:update-state'](fromSettings).status, 'idle');
   assert.deepEqual(handlers['updater:install-now'](fromElsewhere), { ok: false, error: 'denied' });
@@ -313,7 +320,8 @@ test('macOS keeps the old updater behind the platform check', async () => {
   const legacyMac = { check: silent => { calls.push(silent); return Promise.resolve({ ok: true, status: 'up_to_date', hash: 'abc1234' }); }, state: () => ({ status: 'up_to_date', tag: 'v1.3.0', hash: 'abc1234' }) };
   const handlers = {};
   const { updater, engines } = make({ installType: 'mac', legacyMac });
-  updater.attach({ ipcMain: { handle: (ch, fn) => { handlers[ch] = fn; } }, BrowserWindow: { getAllWindows: () => [] } });
+  updater.attach({ ipcMain: { handle: (ch, fn) => { handlers[ch] = fn; } }, BrowserWindow: { getAllWindows: () => [] },
+    pageUrls: ['file:///Applications/LumaDock.app/mascot.html', 'file:///Applications/LumaDock.app/settings-app.html'] });
   const fromSettings = { senderFrame: { url: 'file:///Applications/LumaDock.app/settings-app.html' } };
   assert.deepEqual(await handlers['settings-app:update-check'](fromSettings, false), { ok: true, status: 'up_to_date', hash: 'abc1234' });
   await updater.checkNow();

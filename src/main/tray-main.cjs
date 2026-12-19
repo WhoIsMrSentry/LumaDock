@@ -61,7 +61,12 @@ function setStartsWithWindows(on) {
 }
 
 function quit() { app.quit(); } // main.js shows the goodbye first
-function restart() { app.relaunch(); app.quit(); }
+// With a downloaded update waiting, "Restart" goes through the installer (which starts LumaDock again):
+// relaunching the old exe while the installer replaces it left LumaDock closed.
+function restart() {
+  if (update?.status === 'ready' && update.installable) { app.emit('lumadock-update-install'); return; }
+  app.relaunch(); app.quit();
+}
 
 // A downloaded update (updater.cjs): restart into it from here, or a link when this copy can't update itself.
 let update = null, updateKey = '';

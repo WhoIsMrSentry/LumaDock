@@ -9,6 +9,16 @@
 // Electron and electron-updater come in through createUpdater(deps), so the tests can fake both.
 const path = require('node:path');
 const nodeFs = require('node:fs');
+const { pathToFileURL } = require('node:url');
+
+// Only LumaDock's own two pages may drive the updater: the exact files, not any URL that contains their names.
+const OWN_PAGES = ['mascot.html', 'settings-app.html'];
+const defaultPageUrls = () => OWN_PAGES.map(f => pathToFileURL(path.join(__dirname, '..', '..', f)).href);
+function normalizePageUrl(url) {
+  let s = String(url || '').split(/[?#]/)[0];
+  try { s = decodeURIComponent(s); } catch {}
+  return /^file:\/\/\/[a-z]:/i.test(s) ? s.toLowerCase() : s; // Windows paths compare without case
+}
 
 const OWNER = 'WhoIsMrSentry', REPO = 'LumaDock', PRODUCT_NAME = 'LumaDock';
 const RELEASES_URL = `https://github.com/${OWNER}/${REPO}/releases`;
@@ -254,9 +264,11 @@ function createUpdater(deps = {}) {
 
   // IPC for the island (preload.js) and the settings app (settings-app-preload.js), pushes to both windows,
   // and app events for the tray menu (tray-main.cjs).
-  function attach({ ipcMain, BrowserWindow, shell } = {}) {
+  function attach({ ipcMain, BrowserWindow, shell, pageUrls } = {}) {
+    const pages = (pageUrls || defaultPageUrls()).map(normalizePageUrl);
+    const isOurPage = url => pages.includes(normalizePageUrl(url));
     const pageOf = e => String(e?.senderFrame?.url || e?.sender?.getURL?.() || '');
-    const fromOurPages = e => /(mascot|settings-app)\.html/.test(pageOf(e));
+    const fromOurPages = e => isOurPage(pageOf(e));
     const openRelease = () => {
       const url = releaseUrl(state.url, state.version);
       try { shell?.openExternal?.(url); return { ok: true, url }; } catch (err) { return { ok: false, error: shortError(err) }; }
@@ -277,7 +289,7 @@ function createUpdater(deps = {}) {
     handle('updater:set-beta', (e, on) => (fromOurPages(e) ? legacyView(setBeta(on === true)) : null));
     listeners.add(v => {
       for (const w of BrowserWindow?.getAllWindows?.() || []) {
-        try { if (!w.isDestroyed() && /(mascot|settings-app)\.html/.test(w.webContents.getURL())) w.webContents.send('updater:state', v); } catch {}
+        try { if (!w.isDestroyed() && isOurPage(w.webContents.getURL())) w.webContents.send('updater:state', v); } catch {}
       }
       try { app?.emit?.('lumadock-update-state', v); } catch {}
     });
@@ -314,6 +326,6 @@ function start(deps = {}) {
 }
 
 module.exports = {
-  createUpdater, start, detectInstallType, betaChannel, compareVersions, isPrerelease, notesText, pickRelease, fileLogger,
+  createUpdater, start, detectInstallType, normalizePageUrl, betaChannel, compareVersions, isPrerelease, notesText, pickRelease, fileLogger,
   AUTO_TYPES, RELEASES_URL, FIRST_CHECK_MS, CHECK_EVERY_MS
 };
