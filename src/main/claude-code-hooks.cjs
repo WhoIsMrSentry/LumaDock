@@ -11,6 +11,7 @@ const { randomBytes, timingSafeEqual } = require('node:crypto');
 const { questionFrom } = require('./ai-monitor-model.cjs');
 const { nodeScriptCommand, detectScriptRunner } = require('./bundled-runtime.cjs');
 const { t } = require('../shared/i18n.cjs');
+const { mapHookEvent } = require('../ui/character/hook-map.js');
 
 const PORT = Number(process.env.LUMADOCK_HOOK_PORT) || 47823;
 const ROUTE = '/lumadock-hook';
@@ -19,10 +20,10 @@ const STATUS_SCRIPT = path.join(__dirname, 'lumadock-statusline.cjs');
 const WAIT_ROUTE = '/lumadock-wait';
 const REPLY_SCRIPT = path.join(__dirname, 'lumadock-reply.cjs');
 const REPLY_WAIT_S = 1800; // how long an island answer can still wake Claude after it stopped
-const VERSION = 4; // Bump when the installed hook config changes; older installs are upgraded on start.
+const VERSION = 5; // Bump when the installed hook config changes; older installs are upgraded on start.
 const HOOK_URL = 'http://127.0.0.1:' + PORT + ROUTE + '?v=' + VERSION;
-const EVENTS = ['UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PermissionRequest',
-  'Notification', 'Stop', 'StopFailure', 'SessionEnd'];
+const EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PermissionRequest',
+  'Notification', 'Stop', 'StopFailure', 'SubagentStart', 'SubagentStop', 'PreCompact', 'PostCompact', 'SessionEnd'];
 // The terminal dialog stays usable while this hook waits; whoever answers first wins.
 const PERMISSION_WAIT_S = 300;
 const QUESTION_NOTIFICATIONS = new Set(['elicitation_dialog', 'elicitation_url_dialog', 'agent_needs_input']);
@@ -68,6 +69,11 @@ function createHub(options = {}) {
   }
   const sessions = new Map();
   const waiting = new Map(); // session id → open PermissionRequest response
+  let fxSeq = 0;
+  function setCharacterFx(s, ev) {
+    const mapped = mapHookEvent(ev);
+    if (s && mapped) s.characterFx = { ...mapped, seq: ++fxSeq, at: Date.now() };
+  }
   let server = null, listening = false, activePort = PORT, serverError = '', serverErrorKey = '', hooksCache = false, checkedAt = 0;
   const hookUrl = () => 'http://127.0.0.1:' + activePort + ROUTE + '?v=' + VERSION;
   let usage = { fiveHour: null, sevenDay: null, at: 0 };
@@ -301,7 +307,11 @@ function createHub(options = {}) {
     const s = sessions.get(sessionId);
     const decision = behavior === 'allow' ? { behavior: 'allow', updatedInput: s?.permissionInput || {} } : { behavior: 'deny', message: t('status.permissionCodexDenied') };
     if (!release(sessionId, decision)) throw new Error(t('monitor.errors.alreadyAnswered'));
-    if (s) { s.permission = null; s.question = ''; s.state = 'running'; setDetail(s, behavior === 'allow' ? 'status.allowedContinuing' : 'status.denied'); }
+    if (s) {
+      s.permission = null; s.question = ''; s.state = 'running';
+      setDetail(s, behavior === 'allow' ? 'status.allowedContinuing' : 'status.denied');
+      if (behavior === 'deny') setCharacterFx(s, { hook_event_name: 'PermissionDenied' });
+    }
     onChange(); return { ok: true };
   }
 
@@ -394,6 +404,13 @@ function createHub(options = {}) {
     switch (name) {
       case 'SessionStart':
         s.state = 'ready'; setDetail(s, 'status.waitingForQuestion'); break;
+      case 'SubagentStart':
+        s.subagentCount = (s.subagentCount || 0) + 1; break;
+      case 'SubagentStop':
+        s.subagentCount = Math.max(0, (s.subagentCount || 0) - 1); break;
+      case 'PreCompact':
+      case 'PostCompact':
+        break;
       case 'UserPromptSubmit':
         s.startedAt = now; s.endedAt = null; s.state = 'running'; setDetail(s, 'status.workingNamed', { name: who.short }); s.question = ''; s.permission = null;
         s.ask = null; s.plan = null; s.stats = {}; s.steps = []; s.files = []; s.commands = []; s.code = null; s.run = null;
@@ -475,6 +492,7 @@ function createHub(options = {}) {
         s.endedAt = now; s.state = 'error'; s.permission = null; s.question = '';
         setErrorDetail(s, event.error_type || event.error); remember(s, 'error'); onFinish(s); break;
     }
+    setCharacterFx(s, event);
     sessions.set(id, s); onChange();
     return held;
   }
@@ -587,6 +605,7 @@ function createHub(options = {}) {
       sessionId: top.id, lastMessage: top.lastMessage || '', ask: waiting.has(top.id) ? top.ask || null : null,
       plan: waiting.has(top.id) ? top.plan || null : null, stats: top.stats || {}, steps: (top.steps || []).slice(-8), prompt: top.prompt || '', files: (top.files || []).slice(-8), commands: (top.commands || []).slice(-3), code: top.code || null, run: top.run || null, canJump: Boolean(top.pid), canReply: replies.has(top.id) && !waiting.has(top.id), permission: top.permission && waiting.has(top.id) ? top.permission : null,
       tokens: top.tokens || null, costUsd: top.costUsd ?? null,
+      characterFx: top.characterFx || null, subagentCount: top.subagentCount || 0,
       source: { process: who.name, title: top.project }, list: list.slice(0, 4).map(item) };
   }
   const pidOf = sessionId => sessions.get(sessionId)?.pid || null;
