@@ -49,7 +49,7 @@
     const W = img.w;
     const H = img.h;
     const k = img.scale;
-    if (!store.snap || store.snap.scale !== k) store.snap = img.blank();
+    if (!store.snap || store.snap.scale !== k) store.snap = img.blank(W, H, img.mode, { persistent: true });
     const snap = store.snap;
     snap.clear().ctx.drawImage(img.canvas, 0, 0);   // an offscreen copy of the frame
     const c = img.clear().ctx;

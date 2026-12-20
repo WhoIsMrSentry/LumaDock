@@ -377,8 +377,8 @@
       if (L && Math.abs(L.scale - scale) < 1e-6) return;
       this._layers = {
         scale,
-        face: new LC.Surface(W, H, { scale }),
-        eye: new LC.Surface(W, H, { scale }),
+        face: new LC.Surface(W, H, { scale, persistent: true }),
+        eye: new LC.Surface(W, H, { scale, persistent: true }),
       };
     }
 

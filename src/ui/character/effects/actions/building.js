@@ -185,7 +185,7 @@
   function layer(now, key, mode) {
     const st = now.store;
     let s = st[key];
-    if (!s || s.scale !== LC.FRAME.scale) s = st[key] = LC.newImage(mode, [LC.W, LC.H]);
+    if (!s || s.scale !== LC.FRAME.scale) s = st[key] = LC.newImage(mode, [LC.W, LC.H], 0, { persistent: true });
     else s.clear();
     return s;
   }

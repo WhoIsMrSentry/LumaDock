@@ -124,7 +124,7 @@
     const hw = HW;
     const y0 = pyRound(level - Math.abs(tilt)) - 1;
     if (y0 > bot) return;
-    if (!st.liq || st.liq.scale !== img.scale) st.liq = img.blank();
+    if (!st.liq || st.liq.scale !== img.scale) st.liq = img.blank(img.w, img.h, img.mode, { persistent: true });
     const L = st.liq.clear();
     const d = L.draw;
     d.rectangle([cx - hw + 1, y0, cx + hw - 1, bot - hw], { fill: 1 });            // the column...

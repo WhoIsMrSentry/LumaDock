@@ -90,7 +90,7 @@
     const S = SS;
     const [cw, ch] = CUP;
     let lay = store.lay;                                      // one scratch layer per play (the original's `lay`)
-    if (!lay || lay.scale !== img.scale) lay = store.lay = img.blank(W, H, '1');
+    if (!lay || lay.scale !== img.scale) lay = store.lay = img.blank(W, H, '1', { persistent: true });
     else lay.clear();
     const g = lay.draw;
     const cy = H / 2 + 1 + slip;                              // the cups' middle

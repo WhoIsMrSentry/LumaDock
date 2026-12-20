@@ -535,12 +535,92 @@
    * before rendering; Surfaces made during the frame inherit them. `key` changes whenever cached
    * rasters (sprites baked at a scale / colour) must be rebuilt.
    */
+  const SURFACE_POOL = {
+    buckets: new Map(),
+    inUse: [],
+    total: 0,
+    forceEnable: false,
+    stats: { hits: 0, misses: 0 },
+  };
+  const POOL_MAX_BUCKET = 12;
+  const POOL_MAX_TOTAL = 48;
+  let memoDepth = 0;
+
+  function isPoolActive() {
+    if (SURFACE_POOL.forceEnable) return true;
+    if (canvasFactory) return false;
+    return typeof OffscreenCanvas !== 'undefined'
+      || (typeof document !== 'undefined' && typeof document.createElement === 'function');
+  }
+
+  function acquireCanvas(w, h, persistent) {
+    const pw = Math.max(1, Math.ceil(w));
+    const ph = Math.max(1, Math.ceil(h));
+    if (persistent || memoDepth > 0 || !isPoolActive()) return makeCanvas(pw, ph);
+    const key = `${pw}x${ph}`;
+    const bucket = SURFACE_POOL.buckets.get(key);
+    let canvas = null;
+    if (bucket && bucket.length) {
+      canvas = bucket.pop();
+      SURFACE_POOL.total--;
+      SURFACE_POOL.stats.hits++;
+      const c = canvas.getContext('2d');
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = 'source-over';
+      c.globalAlpha = 1;
+      c.filter = 'none';
+      c.clearRect(0, 0, pw, ph);
+    } else {
+      canvas = makeCanvas(pw, ph);
+      SURFACE_POOL.stats.misses++;
+    }
+    SURFACE_POOL.inUse.push({ key, canvas });
+    return canvas;
+  }
+
+  function recycleSurfacePool() {
+    if (!SURFACE_POOL.inUse.length) return;
+    for (const entry of SURFACE_POOL.inUse) {
+      if (SURFACE_POOL.total >= POOL_MAX_TOTAL) break;
+      let bucket = SURFACE_POOL.buckets.get(entry.key);
+      if (!bucket) {
+        bucket = [];
+        SURFACE_POOL.buckets.set(entry.key, bucket);
+      }
+      if (bucket.length < POOL_MAX_BUCKET) {
+        bucket.push(entry.canvas);
+        SURFACE_POOL.total++;
+      }
+    }
+    SURFACE_POOL.inUse.length = 0;
+  }
+
+  function setSurfacePoolEnabled(on) {
+    SURFACE_POOL.forceEnable = Boolean(on);
+  }
+  function getSurfacePoolStats() {
+    return {
+      hits: SURFACE_POOL.stats.hits,
+      misses: SURFACE_POOL.stats.misses,
+      pooled: SURFACE_POOL.total,
+      inUse: SURFACE_POOL.inUse.length,
+    };
+  }
+  function clearSurfacePool() {
+    SURFACE_POOL.buckets.clear();
+    SURFACE_POOL.inUse.length = 0;
+    SURFACE_POOL.total = 0;
+    SURFACE_POOL.stats.hits = 0;
+    SURFACE_POOL.stats.misses = 0;
+  }
+
   const FRAME = {
     scale: 4,
     palette: { eye: '#ffffff', glow: '#7fd4ff', accent: '#ff8a3d', background: '#000000' },
     key: '4|#ffffff|#ff8a3d',
   };
-  function beginFrame(o) {
+  function beginFrame(o = {}) {
+    recycleSurfacePool();
     if (o.scale) FRAME.scale = o.scale;
     if (o.palette) FRAME.palette = Object.assign({}, FRAME.palette, o.palette);
     FRAME.key = `${FRAME.scale}|${FRAME.palette.eye}|${FRAME.palette.accent}`;
@@ -552,7 +632,13 @@
     return function (...args) {
       const k = `${FRAME.key}|${JSON.stringify(args)}`;
       if (cache.has(k)) return cache.get(k);
-      const v = fn.apply(this, args);
+      memoDepth++;
+      let v;
+      try {
+        v = fn.apply(this, args);
+      } finally {
+        memoDepth--;
+      }
       if (cache.size >= max) cache.delete(cache.keys().next().value);
       cache.set(k, v);
       return v;
@@ -597,7 +683,7 @@
       this.size = [this.w, this.h];
       this.mode = opts.mode || '1';
       this.scale = opts.scale || FRAME.scale * Math.min(1, W / this.w, H / this.h);
-      this.canvas = opts.canvas || makeCanvas(this.w * this.scale, this.h * this.scale);
+      this.canvas = opts.canvas || acquireCanvas(this.w * this.scale, this.h * this.scale, Boolean(opts.persistent));
       this.ctx = this.canvas.getContext('2d');
       this.draw = new Draw(this);
       if (opts.fill != null && opts.fill !== 0) this.fill(opts.fill);
@@ -655,7 +741,9 @@
     clear() { this._reset().clearRect(0, 0, this.pw, this.ph); return this; }
 
     /** A same-size blank surface with the same mode/scale. */
-    blank(w = this.w, h = this.h, mode = this.mode) { return new Surface(w, h, { mode, scale: this.scale }); }
+    blank(w = this.w, h = this.h, mode = this.mode, opts = {}) {
+      return new Surface(w, h, Object.assign({ mode, scale: this.scale }, opts));
+    }
 
     copy() {
       const s = this.blank();
@@ -1385,6 +1473,7 @@
     Surface, Draw, Grid, newImage, chops, font, DEFAULT_FONT,
     XOR, ACCENT, alpha, color, parseColor,
     FRAME, beginFrame, memo, memoData,
+    setSurfacePoolEnabled, getSurfacePoolStats, clearSurfacePool,
     makeCanvas, setCanvasFactory, createRecordingCanvas,
     NEAREST: 'nearest', BILINEAR: 'bilinear', BOX: 'box', BICUBIC: 'bicubic',
     MaxFilter: (n = 3) => ({ max: n }), MinFilter: (n = 3) => ({ min: n }),
