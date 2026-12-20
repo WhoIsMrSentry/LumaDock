@@ -602,7 +602,9 @@ test('all modified UI scripts parse with zero syntax errors', () => {
   for (const rel of [
     'src/ui/command-ui.js',
     'src/ui/focus-ui.js',
-    'src/ui/tools-ui.js',
+    'src/ui/shelf-ui.js',
+    'src/ui/shelf-drop-ui.js',
+    'src/ui/pages/shelf-page.js',
     'src/ui/dock-studio-ui.js',
     'src/ui/extras-ui.js',
     'src/ui/lumadock-fun.js',
@@ -730,7 +732,7 @@ test('apps directory shows full un-truncated names on Canvas, completes Studio/T
   const mascot = fs.readFileSync(path.join(ROOT, 'mascot.html'), 'utf8');
   const aiUi = fs.readFileSync(path.join(ROOT, 'src/ui/ai-monitor-ui.js'), 'utf8');
   const studioUi = fs.readFileSync(path.join(ROOT, 'src/ui/dock-studio-ui.js'), 'utf8');
-  const toolsUi = fs.readFileSync(path.join(ROOT, 'src/ui/tools-ui.js'), 'utf8');
+  const shelfUi = ['shelf-ui.js', 'shelf-drop-ui.js', 'pages/shelf-page.js'].map(f => fs.readFileSync(path.join(ROOT, 'src/ui', f), 'utf8')).join('\n');
   const commandUi = fs.readFileSync(path.join(ROOT, 'src/ui/command-ui.js'), 'utf8');
   const extrasUi = fs.readFileSync(path.join(ROOT, 'src/ui/extras-ui.js'), 'utf8');
 
@@ -740,12 +742,12 @@ test('apps directory shows full un-truncated names on Canvas, completes Studio/T
   assert.ok(/const cols = 3/.test(aiUi) && /appsScroll/.test(aiUi) && /appsMaxScroll/.test(aiUi), 'ai-monitor-ui must draw wide 3-column Canvas Apps with scroll');
   assert.ok(/VIEWS\s*=\s*\['mixer',\s*'studio',\s*'relay'\]/.test(studioUi), 'dock-studio-ui must leave apps view on native Canvas');
   assert.ok(/st-ws-name/.test(studioUi) && /data-ws-del/.test(studioUi) && /data-wdel/.test(studioUi), 'dock-studio-ui must support Workspaces add/delete and Watchdog delete');
-  assert.ok(/data-pr-save/.test(toolsUi) && /data-prdel/.test(toolsUi), 'tools-ui must support Prompt template add/delete');
-  assert.ok(/noteTab\s*=\s*tab/.test(toolsUi) && /clipsTab\s*=\s*tab/.test(toolsUi), 'tools-ui must support direct sub-tab navigation from Apps');
-  assert.ok(/__lumadockConvertWebp/.test(studioUi) && /__lumadockConvertWebp/.test(extrasUi), 'tray quick image/EXIF converters must be wired');
+  assert.ok(/vaultPromptSave/.test(shelfUi) && /vaultPromptDel/.test(shelfUi), 'the shelf must support Prompt template add/delete');
+  assert.ok(/__lumadockTools = \{ open: \(view, tab, qrText\)/.test(shelfUi), 'the shelf must open directly on one of its tabs');
+  assert.ok(/__lumadockConvertWebp/.test(studioUi) && /__lumadockConvertWebp/.test(shelfUi), 'shelf quick image/EXIF converters must be wired');
 
   const emojiRe = /[\u{1F300}-\u{1FAFF}]/u;
-  for (const [name, src] of [['dock-studio-ui', studioUi], ['tools-ui', toolsUi], ['command-ui', commandUi]]) {
+  for (const [name, src] of [['dock-studio-ui', studioUi], ['shelf-ui', shelfUi], ['command-ui', commandUi]]) {
     assert.ok(!emojiRe.test(src), `${name} must not contain emojis`);
   }
 });
@@ -818,7 +820,7 @@ test('platform polish: PrintScreen exclusion, dark scrollbars, zero emojis, unlo
   const settingsHtml = fs.readFileSync(path.join(ROOT, 'settings-app.html'), 'utf8');
   const aiUi = fs.readFileSync(path.join(ROOT, 'src/ui/ai-monitor-ui.js'), 'utf8');
   const cmdUi = fs.readFileSync(path.join(ROOT, 'src/ui/command-ui.js'), 'utf8');
-  const toolsUi = fs.readFileSync(path.join(ROOT, 'src/ui/tools-ui.js'), 'utf8');
+  const shelfUi = ['shelf-ui.js', 'shelf-drop-ui.js', 'pages/shelf-page.js'].map(f => fs.readFileSync(path.join(ROOT, 'src/ui', f), 'utf8')).join('\n');
   const extrasUi = fs.readFileSync(path.join(ROOT, 'src/ui/extras-ui.js'), 'utf8');
   const funJs = fs.readFileSync(path.join(ROOT, 'src/ui/lumadock-fun.js'), 'utf8');
   const eyedropper = fs.readFileSync(path.join(ROOT, 'src/ui/eyedropper.html'), 'utf8');
@@ -848,8 +850,8 @@ test('platform polish: PrintScreen exclusion, dark scrollbars, zero emojis, unlo
   assert.ok(/eyedropperStart/.test(aiUi) && /11/.test(eyedropper));
   assert.ok(/1500/.test(cmdUi) && /1500/.test(extrasUi), 'net/stats polling must refresh every 1.5s');
   assert.ok(/hb-fx-amt/.test(cmdUi) && /hb-fx-from/.test(cmdUi) && /hb-fx-to/.test(cmdUi), 'Market converter must be interactive');
-  assert.ok(/data-ctab="qr"/.test(toolsUi) && /data-ctab="ocr"/.test(toolsUi), 'QR and OCR tabs must always be visible');
-  assert.ok(/ex-empty-add/.test(extrasUi) && /trayPickFiles/.test(extrasUi), 'Tray must expose Add Files picker even when empty');
+  assert.ok(/clips: \['recent', 'pinned', 'qr', 'ocr'\]/.test(shelfUi), 'QR and OCR tabs must always be visible');
+  assert.ok(/sh-empty[^\n]*data-act="pick"/.test(shelfUi) && /trayPickFiles/.test(shelfUi), 'the shelf must expose the file picker even when empty');
   assert.ok(/unlocked\s*=\s*\(\)\s*=>\s*true/.test(funJs), 'All Buddy outfits must be unlocked');
   assert.ok(/isHexColor/.test(funJs) && /type="color"/.test(funJs), 'Buddy must support unlimited custom HEX colors');
   assert.ok(/statusSadUntil/.test(funJs) && !/hungry\(\)\s*&&\s*prefs\.faces/.test(funJs), 'Buddy must not stay permanently sad');
@@ -1059,7 +1061,7 @@ test('IPC contracts, updater fail-closed checksum, public GitHub calendar parser
   assert.match(snipMain, /isEyeSender/);
   assert.match(snipMain, /isPinSender/);
   assert.match(snipMain, /\.slice\(0,\s*16000\)/);
-  for (const uiFile of ['command-ui.js', 'github-ui.js', 'power-tools-ui.js', 'dock-studio-ui.js', 'tools-ui.js', 'focus-ui.js', 'extras-ui.js']) {
+  for (const uiFile of ['command-ui.js', 'github-ui.js', 'power-tools-ui.js', 'dock-studio-ui.js', 'focus-ui.js', 'extras-ui.js']) {
     const src = fs.readFileSync(path.join(ROOT, 'src/ui', uiFile), 'utf8');
     assert.match(src, /window\.__lumadockPage\.mount/, `${uiFile} should use centralized __lumadockPage.mount`);
   }
