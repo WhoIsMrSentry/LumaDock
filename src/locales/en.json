@@ -144,6 +144,34 @@
     }
   },
   "monitor": {
+    "risk": {
+      "deletes": "Deletes files, possibly many",
+      "deletesOne": "Deletes a file",
+      "gitForce": "Rewrites history others may have",
+      "gitDelete": "Deletes a branch, tag or history",
+      "gitDiscard": "Throws away changes that are not committed",
+      "publishes": "Makes something public or changes it online",
+      "changesHistory": "Changes the git history",
+      "changesFiles": "Changes or moves files",
+      "admin": "Runs with administrator rights",
+      "remoteCode": "Runs code straight from the internet",
+      "pipedCode": "Runs code you cannot see here",
+      "disk": "Writes to a disk directly",
+      "sensitiveFile": "Changes a file that controls keys or what runs",
+      "secrets": "Touches keys or passwords",
+      "runsScript": "Runs a script",
+      "installs": "Installs or runs a package",
+      "uninstalls": "Removes installed software",
+      "containers": "Changes containers",
+      "infrastructure": "Changes servers or cloud services",
+      "system": "Changes system settings",
+      "stopsPrograms": "Stops running programs",
+      "database": "Works on a database",
+      "network": "Goes online",
+      "outsideProject": "Outside the project folder",
+      "mcp": "Uses a connected service",
+      "unknown": "Not a command I know"
+    },
     "windowTitle": "Claude Code",
     "compactBtn": "Minimize",
     "connectChat": "Connect your conversation",
@@ -259,6 +287,8 @@
       "noActiveSession": "No active session"
     },
     "errors": {
+      "requestChanged": "This request was already answered or changed. Look again.",
+      "holdToAllow": "This can do damage: hold the button to allow it.",
       "selectChatGptOrClaude": "Select ChatGPT or Claude.",
       "windowUnavailable": "Window unavailable.",
       "wrongChatWindow": "The selected window no longer displays this conversation.",
@@ -1901,5 +1931,14 @@
     "shelfEmpty": "Drop files on the island",
     "show": "Show card",
     "hide": "Hide card"
+  },
+  "aiPage": {
+    "chat": "Chat with Robo",
+    "connect": "Connect more",
+    "hold": "Hold to allow",
+    "cut": "Too long to show completely. Read all of it in the terminal first.",
+    "waiting": "{n} requests are waiting",
+    "apart": "{n} need a look of their own",
+    "allowThese": "Allow these {n}"
   }
 }

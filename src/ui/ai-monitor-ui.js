@@ -3,8 +3,6 @@
   const api = window.lumadock;
   if (!api?.aiMonitorGet) return;
   const names = { chatgpt: 'ChatGPT', claude: 'Claude', claudecode: 'Claude Code', codex: 'Codex', gemini: 'Gemini CLI', cursor: 'Cursor Agent' };
-  // The AI tools LumaDock follows: coding agents (hooks) and chat apps.
-  const PICKS = [['claudecode', 'Claude Code'], ['codex', 'Codex'], ['gemini', 'Gemini CLI'], ['cursor', 'Cursor'], ['claude', 'Claude'], ['chatgpt', 'ChatGPT']];
   const t = (key, params) => (window.__lumadockT ? window.__lumadockT(key, params) : key);
   const tn = (keyBase, count, params) => (window.__lumadockTn ? window.__lumadockTn(keyBase, count, params) : keyBase);
   const loc = () => (window.__lumadockLocale ? window.__lumadockLocale() : 'en-US');
@@ -23,323 +21,8 @@
   const statusReader = document.createElement('div'); statusReader.id = 'lumadock-ai-monitor-status';
   statusReader.setAttribute('role', 'status'); statusReader.setAttribute('aria-live', 'polite'); document.body.appendChild(statusReader);
   const style = document.createElement('style'); style.textContent = `
-#lumadock-ai-monitor{position:absolute;z-index:60;display:none;color:#f4f7ef;font:12px/1.4 Arial,sans-serif;pointer-events:auto;user-select:text}
-#lumadock-ai-monitor *{box-sizing:border-box}
+#lumadock-ai-monitor{position:absolute;z-index:60;display:none;pointer-events:auto}
 #lumadock-ai-monitor-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none}
-#lumadock-ai-monitor .am-shell{height:100%;display:flex;flex-direction:column;gap:7px;min-height:0;padding-bottom:4px}
-#lumadock-ai-monitor .am-head{display:flex;align-items:center;gap:8px;flex:none}
-#lumadock-ai-monitor .am-head strong{font-size:17px;flex:1}
-#lumadock-ai-monitor .am-hint{color:#c2ccbd;font-size:11px}
-#lumadock-ai-monitor button{border:1px solid #394333;border-radius:12px;padding:7px 11px;color:#eef3e8;background:#252c22;font:600 11px Arial,sans-serif;cursor:pointer}
-#lumadock-ai-monitor button:hover{background:#343e2d}
-#lumadock-ai-monitor button:focus-visible,#lumadock-ai-monitor textarea:focus-visible{outline:2px solid #c6e994;outline-offset:2px}
-#lumadock-ai-monitor button:disabled{opacity:.5;cursor:default}
-#lumadock-ai-monitor .am-primary{background:#c6e994;color:#172011;border-color:#c6e994}
-#lumadock-ai-monitor .am-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:center;flex:1;min-height:0}
-#lumadock-ai-monitor .am-card{text-align:left;border:1px solid #404939;border-radius:17px;background:#192016;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0;font-weight:400}
-#lumadock-ai-monitor .am-card b{font-size:15px}
-#lumadock-ai-monitor .am-card .am-row{font-weight:600}
-#lumadock-ai-monitor .am-legend{display:flex;gap:14px;flex:none}
-#lumadock-ai-monitor .cc-status{display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:6px 11px;border-radius:14px;background:#121512;border:1px solid rgba(255,255,255,.08);font-weight:700;font-size:11px;white-space:nowrap}
-#lumadock-ai-monitor .cc-status i{width:8px;height:8px;border-radius:50%;background:var(--lamp);box-shadow:0 0 8px var(--lamp);display:block}
-#lumadock-ai-monitor .cc-icon{margin-top:6px;width:32px;height:30px;padding:0;font-size:14px}
-#lumadock-ai-monitor .cc-kicker{margin:6px 0 0;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9aa596}
-#lumadock-ai-monitor .cc-kicker + .tc-page-title{margin-top:1px}
-#lumadock-ai-monitor .cc-grid{display:grid;grid-template-columns:168px 1fr;gap:14px;flex:1;min-height:0;align-items:start}
-#lumadock-ai-monitor .cc-steps{display:flex;flex-direction:column;gap:2px;min-height:0;overflow:hidden;position:relative}
-#lumadock-ai-monitor .cc-steps::before{content:'';position:absolute;left:9px;top:14px;bottom:44px;width:1px;background:rgba(255,255,255,.08)}
-#lumadock-ai-monitor .cc-step{display:flex;gap:8px;align-items:flex-start;padding:5px 2px;min-width:0}
-#lumadock-ai-monitor .cc-step span{display:flex;flex-direction:column;min-width:0}
-#lumadock-ai-monitor .cc-step em{font-style:normal;font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:6px;align-items:baseline}
-#lumadock-ai-monitor .cc-step em i{font-style:normal;font-weight:600;font-size:10px;color:#7f8a7a}
-#lumadock-ai-monitor .cc-step.todo em{color:#5d6858}
-#lumadock-ai-monitor .cc-step.running em{color:#ffb35c}
-#lumadock-ai-monitor .cc-step small{color:#7f8a7a;font:10px Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lumadock-ai-monitor .cc-step.done em{color:#aab4a5}
-#lumadock-ai-monitor .cc-step b{flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:10px;margin-top:0;position:relative;z-index:1;background:#000}
-#lumadock-ai-monitor .cc-ok{background:#163d22;color:#22e05a}
-#lumadock-ai-monitor .cc-bad{background:#3d1616;color:#ff5c5c}
-#lumadock-ai-monitor .cc-dot{border:1.5px solid #2c342a}
-#lumadock-ai-monitor .cc-spin{border:2px solid rgba(255,154,31,.25);border-top-color:#ff9a1f;animation:cc-spin .8s linear infinite}
-@keyframes cc-spin{to{transform:rotate(360deg)}}
-#lumadock-ai-monitor .cc-limit{margin-top:auto;display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:10px;color:#9aa596;padding:6px 2px 2px}
-#lumadock-ai-monitor .cc-limit b{color:#e8eee4}
-#lumadock-ai-monitor .cc-limit div{grid-column:1/-1;height:4px;border-radius:3px;background:#232a22;overflow:hidden}
-#lumadock-ai-monitor .cc-limit i{display:block;height:100%;border-radius:3px}
-#lumadock-ai-monitor .cc-card{background:linear-gradient(180deg,#121612,#0c0f0c);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:13px 15px;display:flex;flex-direction:column;gap:8px;min-height:0;max-height:100%;overflow:auto}
-#lumadock-ai-monitor .cc-wide{align-items:flex-start}
-#lumadock-ai-monitor .cc-center{justify-content:center}
-#lumadock-ai-monitor .cc-label{color:#9aa596;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
-#lumadock-ai-monitor .cc-big{margin:0;font-size:15px;font-weight:700}
-#lumadock-ai-monitor .cc-red{color:#ff8a8a}
-#lumadock-ai-monitor .cc-code{display:block;font:11px/1.45 Consolas,monospace;color:#ffd7ab;background:#151915;border-radius:8px;padding:6px 8px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:56px;overflow:auto}
-#lumadock-ai-monitor .cc-msg{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.5;flex:1;min-height:0;overflow:auto}
-#lumadock-ai-monitor .cc-actions{display:flex;gap:8px;align-items:center;margin-top:auto}
-#lumadock-ai-monitor .cc-actions .am-note{flex:1}
-#lumadock-ai-monitor .am-ask{margin-bottom:8px}
-#lumadock-ai-monitor .am-tag{display:inline-block;background:#2a3227;color:#c6e994;border-radius:8px;padding:1px 7px;margin-right:6px;font-size:10px;font-weight:700}
-#lumadock-ai-monitor .am-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0}
-#lumadock-ai-monitor .cc-solo{grid-template-columns:1fr}
-#lumadock-ai-monitor .cc-fit{scrollbar-width:none}
-#lumadock-ai-monitor .cc-fit .am-ask{margin:0}
-#lumadock-ai-monitor .cc-inline{display:flex;gap:8px;align-items:center}
-#lumadock-ai-monitor .cc-inline .am-note{flex:1;min-width:0}
-#lumadock-ai-monitor .cc-inline .am-primary{flex:none;padding:9px 18px}
-#lumadock-ai-monitor ::-webkit-scrollbar{width:6px;height:6px}
-#lumadock-ai-monitor ::-webkit-scrollbar-track{background:transparent}
-#lumadock-ai-monitor ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:3px}
-#lumadock-ai-monitor ::-webkit-scrollbar-button{display:none}
-#lumadock-ai-monitor .am-option:hover{border-color:rgba(255,179,92,.6);background:rgba(255,179,92,.08)}
-#lumadock-ai-monitor .am-option{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;font-weight:400;padding:10px 12px;border-radius:12px;min-width:0}
-#lumadock-ai-monitor .am-option small{color:#aab4a5;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#lumadock-ai-monitor .am-option.on{background:#ff9a1f;color:#1a1206;border-color:#ff9a1f}
-#lumadock-ai-monitor .am-option.on small{color:#3b2a0f}
-#lumadock-ai-monitor .am-note{flex:1;min-width:0;border:1px solid #536046;border-radius:10px;padding:6px 9px;background:#141b11;color:#f5f8f1;font:12px Arial,sans-serif;width:100%}
-#lumadock-ai-monitor .am-row .am-note{width:auto}
-#lumadock-ai-monitor .am-plan{border-left:3px solid #4cc9f0;padding:2px 10px;font-size:12px}
-#lumadock-ai-monitor .am-plan h4{margin:6px 0 2px;font-size:13px}
-#lumadock-ai-monitor .am-plan p{margin:2px 0}
-#lumadock-ai-monitor .am-plan code,#lumadock-ai-monitor .am-li code{font:11px Consolas,monospace;color:#ffd7ab}
-#lumadock-ai-monitor .am-jump{margin-left:auto}
-#lumadock-ai-monitor .am-jump + .am-quiet{margin-left:0}
-#lumadock-ai-monitor .am-said{color:#aab4a5;font-size:11px;margin-bottom:3px}
-#lumadock-ai-monitor .am-question.am-done{border-left-color:#22e05a}
-#lumadock-ai-monitor .am-usage{flex:none}
-#lumadock-ai-monitor .am-lead{font-size:13px;margin:0 0 8px}
-#lumadock-ai-monitor .am-question b{display:block;margin-bottom:4px}
-#lumadock-ai-monitor .am-question code{display:block;font:11px/1.4 Consolas,monospace;color:#ffd7ab;white-space:pre-wrap;overflow-wrap:anywhere;max-height:70px;overflow:auto}
-#lumadock-ai-monitor .am-list{margin-top:8px;display:flex;flex-direction:column;gap:4px}
-#lumadock-ai-monitor .am-item{background:#151a13;border-radius:10px;padding:5px 9px;min-width:0}
-#lumadock-ai-monitor .am-item b{flex:none;max-width:40%}
-#lumadock-ai-monitor .am-quiet{margin-left:auto;background:transparent;border-color:transparent;color:#aab4a5}
-#lumadock-ai-monitor .am-quiet:hover{background:#2a1f1d;color:#ffaba3}
-#lumadock-ai-monitor .am-row{display:flex;align-items:center;gap:8px;flex:none}
-#lumadock-ai-monitor .am-dot{width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 10px color-mix(in srgb,var(--lamp),transparent 50%);display:inline-block;flex:none}
-#lumadock-ai-monitor .am-blink{animation:am-pulse 1.3s ease-in-out infinite}
-#lumadock-ai-monitor .am-body{flex:1;min-height:0;overflow:auto}
-#lumadock-ai-monitor .am-question{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;border-left:3px solid #ffa94b;padding:3px 10px}
-#lumadock-ai-monitor .am-compose{display:flex;gap:8px;align-items:flex-end;flex:none}
-#lumadock-ai-monitor textarea{resize:none;flex:1;min-width:0;height:52px;border:1px solid #536046;border-radius:12px;padding:9px;background:#141b11;color:#f5f8f1;font:12px/1.4 Arial,sans-serif;user-select:text}
-#lumadock-ai-monitor .am-error{color:#ffaba3;font-size:11px;overflow-wrap:anywhere;max-height:44px;overflow:auto}
-#lumadock-ai-monitor .am-track{height:4px;overflow:hidden;border-radius:6px;background:#35402d;flex:none}
-#lumadock-ai-monitor .am-wave{width:35%;height:100%;background:#ffa94b;animation:am-travel 1.5s ease-in-out infinite}
-#lumadock-ai-monitor .am-clock{margin-left:auto;color:#d1dacb;font-variant-numeric:tabular-nums;font-size:11px}
-#lumadock-ai-monitor .am-window{display:block;width:100%;text-align:left;margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#lumadock-ai-monitor .am-source{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-@keyframes am-pulse{0%,100%{opacity:1}50%{opacity:.25}}
-@keyframes am-travel{0%{transform:translateX(-100%)}100%{transform:translateX(380%)}}
-#lumadock-ai-monitor .cx-jump{margin-top:10px;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:12px;background:#151915;border:1px solid rgba(255,255,255,.1);color:#e8eee4;font-size:11px;font-weight:600;white-space:nowrap}
-#lumadock-ai-monitor .cx-jump:hover{background:#1e241d;border-color:rgba(255,255,255,.22)}
-#lumadock-ai-monitor .cx-jump span{color:#9aa596}
-#lumadock-ai-monitor .cx-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;flex:1;min-height:0}
-#lumadock-ai-monitor .cx-hero{position:relative;display:flex;gap:16px;padding:16px 18px;border-radius:18px;border:1px solid rgba(255,255,255,.07);background:linear-gradient(160deg,#151a15,#0b0d0b);min-height:0;overflow:hidden}
-#lumadock-ai-monitor .cx-hero::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 0% 0%,var(--glow,transparent),transparent 60%);opacity:.18}
-#lumadock-ai-monitor .cx-orange{--glow:#ff9a1f}
-#lumadock-ai-monitor .cx-green{--glow:#22e05a}
-#lumadock-ai-monitor .cx-red{--glow:#ff3b3b}
-#lumadock-ai-monitor .cx-light{position:relative;flex:none;align-self:flex-start;display:flex;flex-direction:column;gap:6px;padding:7px 6px;border-radius:14px;background:#050605;border:1px solid rgba(255,255,255,.08)}
-#lumadock-ai-monitor .cx-light i{display:block;width:14px;height:14px;border-radius:50%;opacity:.16;transition:opacity .3s}
-#lumadock-ai-monitor .cx-light .red{background:#ff3b3b}
-#lumadock-ai-monitor .cx-light .orange{background:#ff9a1f}
-#lumadock-ai-monitor .cx-light .green{background:#22e05a}
-#lumadock-ai-monitor .cx-light i.on{opacity:1;box-shadow:0 0 12px currentColor}
-#lumadock-ai-monitor .cx-light .red.on{color:#ff3b3b}
-#lumadock-ai-monitor .cx-light .orange.on{color:#ff9a1f}
-#lumadock-ai-monitor .cx-light .green.on{color:#22e05a}
-#lumadock-ai-monitor .cx-light i.blink{animation:am-pulse 1.1s ease-in-out infinite}
-#lumadock-ai-monitor .cx-main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;min-height:0}
-#lumadock-ai-monitor .cx-label{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9aa596}
-#lumadock-ai-monitor .cx-label em{font-style:normal;color:#c2ccbd}
-#lumadock-ai-monitor .cx-label em.orange{color:#ffb35c}
-#lumadock-ai-monitor .cx-label em.green{color:#5ee88a}
-#lumadock-ai-monitor .cx-label em.red{color:#ff8a8a}
-#lumadock-ai-monitor .cx-label span{letter-spacing:0;text-transform:none;font-weight:600}
-#lumadock-ai-monitor .cx-timer{font-variant-numeric:tabular-nums;color:#e8eee4}
-#lumadock-ai-monitor .cx-title{margin:0;font-size:18px;font-weight:700;line-height:1.25;color:#fff;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-#lumadock-ai-monitor .cx-code{display:block;font:11px/1.4 Consolas,monospace;color:#ffd7ab;background:rgba(255,255,255,.05);border-radius:8px;padding:5px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lumadock-ai-monitor .cx-prompt{margin-top:auto;display:flex;flex-direction:column;gap:2px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)}
-#lumadock-ai-monitor .cx-prompt span{font-size:10px;font-weight:700;color:#7f8a7a;letter-spacing:.06em;text-transform:uppercase}
-#lumadock-ai-monitor .cx-prompt q{font-size:12px;color:#c2ccbd;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;quotes:'“' '”'}
-#lumadock-ai-monitor .cx-msg{flex:1;min-height:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height:1.5;color:#eef3e8;padding-right:4px}
-#lumadock-ai-monitor .cx-compose textarea{height:38px;padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12)}
-#lumadock-ai-monitor .cx-compose .am-primary{padding:9px 16px}
-#lumadock-ai-monitor .cx-side{display:flex;flex-direction:column;gap:6px;padding:12px 12px 10px;border-radius:18px;border:1px solid rgba(255,255,255,.07);background:#0d100d;min-height:0;min-width:0}
-#lumadock-ai-monitor .cx-side-head{display:flex;justify-content:space-between;align-items:baseline;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9aa596;padding:0 2px}
-#lumadock-ai-monitor .cx-side-head small{letter-spacing:0;text-transform:none;font-weight:600;color:#7f8a7a}
-#lumadock-ai-monitor .cx-feed{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:2px;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
-#lumadock-ai-monitor .cx-step{display:flex;align-items:center;gap:9px;padding:4px 2px;min-width:0}
-#lumadock-ai-monitor .cx-ico{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.05);color:#c2ccbd}
-#lumadock-ai-monitor .cx-step.running .cx-ico{background:rgba(255,154,31,.14);color:#ffb35c}
-#lumadock-ai-monitor .cx-txt{flex:1;min-width:0;display:flex;flex-direction:column}
-#lumadock-ai-monitor .cx-txt em{font-style:normal;font-size:11.5px;font-weight:600;color:#e8eee4}
-#lumadock-ai-monitor .cx-step.done .cx-txt em{color:#aab4a5}
-#lumadock-ai-monitor .cx-txt small{font:10px Consolas,monospace;color:#7f8a7a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lumadock-ai-monitor .cx-step > b{flex:none;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:9px}
-#lumadock-ai-monitor .cx-ok{color:#22e05a;background:rgba(34,224,90,.12)}
-#lumadock-ai-monitor .cx-bad{color:#ff5c5c;background:rgba(255,92,92,.12)}
-#lumadock-ai-monitor .cx-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#5d6858;font-size:11px;text-align:center}
-#lumadock-ai-monitor .cx-limit{display:flex;flex-direction:column;gap:4px;padding:8px 2px 0;border-top:1px solid rgba(255,255,255,.06);font-size:10.5px;color:#9aa596}
-#lumadock-ai-monitor .cx-limit > div:first-child{display:flex;justify-content:space-between}
-#lumadock-ai-monitor .cx-limit b{color:#e8eee4}
-#lumadock-ai-monitor .cx-limit small{font-size:9.5px;color:#7f8a7a}
-#lumadock-ai-monitor .cx-bar{height:4px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
-#lumadock-ai-monitor .cx-bar i{display:block;height:100%;border-radius:3px}
-#lumadock-ai-monitor .cx-others{flex:none;font-size:10.5px;color:#9aa596;padding:0 4px}
-#lumadock-ai-monitor .tc-page-head > .ch-head-right{flex:none}
-#lumadock-ai-monitor .ch-head-right{display:flex;align-items:center;gap:8px;margin-top:10px}
-#lumadock-ai-monitor .ch-head-right .cx-jump{margin-top:0}
-#lumadock-ai-monitor .ch-status{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:12px;background:#121512;border:1px solid rgba(255,255,255,.08);font-weight:700;font-size:11px;white-space:nowrap}
-#lumadock-ai-monitor .ch-status i{width:8px;height:8px;border-radius:50%;background:var(--lamp);box-shadow:0 0 8px var(--lamp);display:block}
-#lumadock-ai-monitor .ch-status b{font-weight:600;color:#c2ccbd;font-variant-numeric:tabular-nums}
-#lumadock-ai-monitor .ch-chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column-reverse;padding:2px 6px 6px 0}
-#lumadock-ai-monitor .ch-inner{display:flex;flex-direction:column;gap:8px}
-#lumadock-ai-monitor .ch-row{display:flex;align-items:flex-end;gap:8px;min-width:0}
-#lumadock-ai-monitor .ch-row.me{justify-content:flex-end}
-#lumadock-ai-monitor .ch-avatar{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#22291f;color:#c6e994;border:1px solid rgba(198,233,148,.2)}
-#lumadock-ai-monitor .ch-bubble{max-width:78%;padding:9px 13px;border-radius:16px 16px 16px 5px;background:#171c17;border:1px solid rgba(255,255,255,.07);font-size:12.5px;line-height:1.5;color:#eef3e8;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
-#lumadock-ai-monitor .ch-bubble.me{border-radius:16px 16px 5px 16px;background:#2b3a26;border-color:rgba(198,233,148,.18);color:#f2f7ec}
-#lumadock-ai-monitor .ch-bubble.wide{max-width:none;flex:1;white-space:normal}
-#lumadock-ai-monitor .ch-bubble.ask{border-color:rgba(255,154,31,.45);background:#1d1810}
-#lumadock-ai-monitor .ch-bubble.error{border-color:rgba(255,92,92,.4);background:#1d1111;white-space:normal}
-#lumadock-ai-monitor .ch-bubble.typing{display:flex;align-items:center;gap:10px;white-space:normal}
-#lumadock-ai-monitor .ch-bubble .cc-actions{margin-top:8px}
-#lumadock-ai-monitor .ch-bubble .cx-code{margin-top:6px}
-#lumadock-ai-monitor .ch-label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffb35c;margin-bottom:4px}
-#lumadock-ai-monitor .ch-dim{color:#9aa596}
-#lumadock-ai-monitor .ch-typing{display:inline-flex;gap:3px}
-#lumadock-ai-monitor .ch-typing i{width:6px;height:6px;border-radius:50%;background:#ffb35c;animation:ch-dot 1.2s ease-in-out infinite}
-#lumadock-ai-monitor .ch-typing i:nth-child(2){animation-delay:.15s}
-#lumadock-ai-monitor .ch-typing i:nth-child(3){animation-delay:.3s}
-@keyframes ch-dot{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-3px)}}
-#lumadock-ai-monitor .ch-steps{display:flex;flex-direction:column;gap:1px;margin:0 0 0 32px;padding:2px 0 2px 10px;border-left:1.5px solid rgba(255,255,255,.08)}
-#lumadock-ai-monitor .ch-step{display:flex;align-items:center;gap:7px;font-size:11px;color:#9aa596;min-width:0;padding:2px 0}
-#lumadock-ai-monitor .ch-step .ch-ico{flex:none;display:grid;place-items:center;color:#7f8a7a}
-#lumadock-ai-monitor .ch-step.running .ch-ico,#lumadock-ai-monitor .ch-step.running em{color:#ffb35c}
-#lumadock-ai-monitor .ch-step em{font-style:normal;font-weight:600;flex:none}
-#lumadock-ai-monitor .ch-step small{font:10.5px Consolas,monospace;color:#6f7a6b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
-#lumadock-ai-monitor .ch-step > b{flex:none;width:14px;height:14px;border-radius:50%;display:grid;place-items:center;font-size:8px}
-#lumadock-ai-monitor .ch-step > b.cc-spin{border-width:1.5px}
-#lumadock-ai-monitor .ch-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#7f8a7a;text-align:center;font-size:11.5px}
-#lumadock-ai-monitor .ch-empty svg{color:#c6e994;margin-bottom:4px}
-#lumadock-ai-monitor .ch-empty b{color:#eef3e8;font-size:14px}
-#lumadock-ai-monitor .ch-compose{flex:none;display:flex;gap:8px;align-items:center;padding:6px;border-radius:16px;background:#111411;border:1px solid rgba(255,255,255,.09)}
-#lumadock-ai-monitor .ch-compose textarea{height:34px;border:0;background:transparent;padding:8px 8px;font-size:12.5px}
-#lumadock-ai-monitor .ch-compose textarea:focus-visible{outline:none}
-#lumadock-ai-monitor .ch-compose .am-primary{border-radius:11px;padding:8px 16px}
-#lumadock-ai-monitor .ch-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:10.5px;color:#7f8a7a;padding:2px 4px}
-#lumadock-ai-monitor .ch-limit{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-#lumadock-ai-monitor .ch-limit b{color:#e8eee4}
-#lumadock-ai-monitor .ch-limit i{display:block;width:70px;height:4px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
-#lumadock-ai-monitor .ch-limit s{display:block;height:100%;border-radius:3px}
-#lumadock-ai-monitor .ch-summary{margin:2px 0 0 32px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,#131813,#0e110e);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:7px}
-#lumadock-ai-monitor .ch-sum-head{display:flex;justify-content:space-between;align-items:center;font-size:11px}
-#lumadock-ai-monitor .ch-sum-title{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9aa596}
-#lumadock-ai-monitor .ch-sum-head .ok{color:#5ee88a}
-#lumadock-ai-monitor .ch-sum-head .ask{color:#ffb35c}
-#lumadock-ai-monitor .ch-sum-head .bad{color:#ff8a8a}
-#lumadock-ai-monitor .ch-sum-chips{display:flex;flex-wrap:wrap;gap:6px}
-#lumadock-ai-monitor .ch-sum-chips span{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:9px;background:rgba(255,255,255,.05);font-size:11px;color:#dfe7da}
-#lumadock-ai-monitor .ch-sum-chips svg{color:#9aa596}
-#lumadock-ai-monitor .ch-sum-files{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
-#lumadock-ai-monitor .ch-sum-files small{font-size:10px;color:#7f8a7a;margin-right:2px}
-#lumadock-ai-monitor .ch-sum-files code{font:10.5px Consolas,monospace;color:#ffd7ab;background:rgba(255,215,171,.07);border-radius:6px;padding:2px 6px}
-#lumadock-ai-monitor .am-shell{position:relative}
-#lumadock-ai-monitor .ch-model{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:12px;background:#121512;border:1px solid rgba(255,255,255,.08);font-size:11px;font-weight:700;color:#e8eee4;white-space:nowrap}
-#lumadock-ai-monitor .ch-model svg{color:#c6e994}
-#lumadock-ai-monitor .ch-model span{color:#7f8a7a;font-size:9px}
-#lumadock-ai-monitor .ch-model-menu{position:absolute;top:50px;right:0;z-index:20;width:420px;padding:8px;border-radius:16px;background:#101310;border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px rgba(0,0,0,.6);display:grid;grid-template-columns:1fr 1fr;gap:4px}
-#lumadock-ai-monitor .ch-model-menu .ch-model-head,#lumadock-ai-monitor .ch-model-menu p{grid-column:1/-1}
-#lumadock-ai-monitor .ch-model-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 8px 4px;font-size:11px;font-weight:700;color:#fff}
-#lumadock-ai-monitor .ch-model-head small{font-weight:500;color:#9aa596;font-size:10px}
-#lumadock-ai-monitor .ch-model-menu button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:6px 26px 6px 10px;min-width:0;border:1px solid transparent;border-radius:11px;background:transparent;font-weight:400}
-#lumadock-ai-monitor .ch-model-menu button:hover{background:rgba(255,255,255,.05)}
-#lumadock-ai-monitor .ch-model-menu button.on{background:rgba(198,233,148,.09);border-color:rgba(198,233,148,.25)}
-#lumadock-ai-monitor .ch-model-menu button b{font-size:12px}
-#lumadock-ai-monitor .ch-model-menu button small{font-size:10px;line-height:1.3;color:#9aa596}
-#lumadock-ai-monitor .ch-model-menu button i{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-style:normal;color:#c6e994;font-weight:700}
-#lumadock-ai-monitor .ch-model-menu p{margin:4px 8px 2px;font-size:10px;color:#7f8a7a}
-#lumadock-ai-monitor .ch-model-menu code{font:10px Consolas,monospace;color:#ffd7ab}
-#lumadock-ai-monitor .am-picks{display:flex;gap:4px;padding:3px;margin:0 0 8px;border-radius:12px;background:#111411;border:1px solid rgba(255,255,255,.07);width:max-content}
-#lumadock-ai-monitor .am-pick{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#9aa596;padding:5px 11px;border-radius:9px;font:600 11px "Inter Variable","Segoe UI",sans-serif;cursor:pointer}
-#lumadock-ai-monitor .am-pick:hover{color:#fff}
-#lumadock-ai-monitor .am-pick.on{background:#262d24;color:#fff}
-#lumadock-ai-monitor .am-pick i{width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 6px var(--lamp)}
-/* on Robo's stage (Claude Code / Codex): the chat look, Robo bottom left */
-#lumadock-ai-monitor.cc-stage .am-shell{padding:8px 14px 10px 96px;gap:8px}
-#lumadock-ai-monitor.cc-stage .tc-page-head{align-items:center;margin:0;justify-content:space-between}
-#lumadock-ai-monitor.cc-stage .tc-page-head > .cc-pill{flex:0 1 auto;margin-right:auto}
-#lumadock-ai-monitor .cc-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.1);font:600 12px "Inter Variable","Segoe UI",sans-serif;color:#fff;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lumadock-ai-monitor .cc-pill i{width:8px;height:8px;border-radius:50%;background:var(--lamp);box-shadow:0 0 8px var(--lamp);flex:none}
-#lumadock-ai-monitor .cc-pill span{color:rgba(255,255,255,.55);font-weight:500}
-#lumadock-ai-monitor.cc-stage .ch-head-right{margin-top:0}
-#lumadock-ai-monitor.cc-stage .ch-model,#lumadock-ai-monitor.cc-stage .ch-status,#lumadock-ai-monitor.cc-stage .cx-jump{background:rgba(255,255,255,.09);border:0;border-radius:999px;padding:6px 12px}
-#lumadock-ai-monitor.cc-stage .ch-model svg{color:#ffc29a}
-#lumadock-ai-monitor.cc-stage .ch-model-menu{background:#1c120d;border-color:rgba(255,170,120,.18)}
-#lumadock-ai-monitor.cc-stage .ch-model-menu button.on{background:rgba(255,154,90,.14);border-color:rgba(255,154,90,.35)}
-#lumadock-ai-monitor.cc-stage .ch-model-menu button i{color:#ffb07a}
-#lumadock-ai-monitor.cc-stage .ch-chat{padding:0 6px 0 0}
-#lumadock-ai-monitor.cc-stage .ch-inner{gap:10px}
-#lumadock-ai-monitor.cc-stage .ch-avatar{display:none}
-#lumadock-ai-monitor.cc-stage .ch-bubble{font:13.5px/1.5 "Inter Variable","Segoe UI",sans-serif}
-#lumadock-ai-monitor.cc-stage .ch-bubble:not(.me):not(.ask):not(.error):not(.wide){background:none;border:0;padding:0 2px;max-width:100%;color:#f6efe9}
-#lumadock-ai-monitor.cc-stage .ch-bubble.me{background:rgba(255,255,255,.13);border:0;border-radius:14px;padding:7px 14px;font-weight:600;font-size:13px;max-width:75%}
-#lumadock-ai-monitor.cc-stage .ch-bubble.ask{background:rgba(255,154,31,.13);border:1px solid rgba(255,179,92,.35);border-radius:14px}
-#lumadock-ai-monitor.cc-stage .ch-bubble.wide{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);border-radius:14px}
-#lumadock-ai-monitor.cc-stage .ch-bubble.error{background:rgba(255,92,92,.12);border:1px solid rgba(255,120,120,.3);border-radius:14px}
-#lumadock-ai-monitor.cc-stage .ch-bubble.typing{background:none;border:0;padding:0 2px}
-#lumadock-ai-monitor.cc-stage .ch-typing i{background:#ffb07a}
-#lumadock-ai-monitor.cc-stage .ch-steps{margin:0;border-left-color:rgba(255,255,255,.12)}
-#lumadock-ai-monitor.cc-stage .ch-step{color:rgba(255,236,226,.62)}
-#lumadock-ai-monitor.cc-stage .ch-step small{color:rgba(255,236,226,.45)}
-#lumadock-ai-monitor.cc-stage .ch-summary{margin:0;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.08);border-radius:14px}
-#lumadock-ai-monitor.cc-stage .ch-sum-chips span{background:rgba(255,255,255,.08);color:#fff3ea}
-#lumadock-ai-monitor.cc-stage .ch-sum-files code{background:rgba(255,190,150,.12);color:#ffd1b0}
-#lumadock-ai-monitor.cc-stage .ch-compose{background:rgba(255,255,255,.08);border:0;border-radius:12px;padding:3px 4px 3px 6px}
-#lumadock-ai-monitor.cc-stage .ch-compose textarea{background:transparent;border:0;color:#fff}
-#lumadock-ai-monitor.cc-stage .ch-compose .am-primary{background:#fff;color:#1a1310;border:0;border-radius:999px;padding:7px 16px}
-#lumadock-ai-monitor.cc-stage .ch-foot{color:rgba(255,236,226,.55)}
-#lumadock-ai-monitor.cc-stage .am-primary{background:#ffb07a;border-color:#ffb07a;color:#2a1508}
-#lumadock-ai-monitor.cc-stage .ch-empty{color:rgba(255,236,226,.6)}#lumadock-ai-monitor.cc-stage .ch-empty svg{color:#ffb07a}
-#lumadock-ai-monitor .ch-bubble.md{white-space:normal}
-#lumadock-ai-monitor .ch-bubble.md p{margin:0 0 8px}#lumadock-ai-monitor .ch-bubble.md p:last-child{margin-bottom:0}
-#lumadock-ai-monitor .ch-bubble.md ul,#lumadock-ai-monitor .ch-bubble.md ol{margin:2px 0 8px;padding-left:20px}#lumadock-ai-monitor .ch-bubble.md li{margin:2px 0}
-#lumadock-ai-monitor .ch-bubble.md code{font:12px "Cascadia Code",Consolas,monospace;background:rgba(255,255,255,.1);border-radius:5px;padding:1px 5px;color:#ffe2cc}
-#lumadock-ai-monitor .ch-bubble.md pre{margin:4px 0 8px;padding:8px 11px;border-radius:10px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.08);font:12px/1.5 "Cascadia Code",Consolas,monospace;color:#ffe6d4;white-space:pre-wrap;overflow-wrap:anywhere}
-#lumadock-ai-monitor .ch-bubble.md b{color:#fff}
-/* the model menu: one clean list, the current one with a check */
-#lumadock-ai-monitor .ch-model-menu{top:40px;width:340px;padding:5px;border-radius:14px;background:#1c140f;border:1px solid rgba(255,190,150,.16);box-shadow:0 22px 50px rgba(0,0,0,.65);grid-template-columns:1fr;gap:2px}
-#lumadock-ai-monitor .ch-model-head{padding:5px 10px 4px;font:700 11.5px "Inter Variable","Segoe UI",sans-serif;flex-direction:column;align-items:flex-start;gap:1px}
-#lumadock-ai-monitor .ch-model-head small{color:rgba(255,236,226,.5)}
-#lumadock-ai-monitor .ch-model-menu button{flex-direction:row;align-items:center;gap:10px;padding:6px 30px 6px 10px;border-radius:10px;font-family:"Inter Variable","Segoe UI",sans-serif}
-#lumadock-ai-monitor .ch-model-menu button b{font-size:12.5px;min-width:70px;color:#fff}
-#lumadock-ai-monitor .ch-model-menu button small{font-size:11px;color:rgba(255,236,226,.55);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#lumadock-ai-monitor .ch-model-menu button:hover{background:rgba(255,255,255,.07)}
-#lumadock-ai-monitor .ch-model-menu button.on{background:rgba(255,160,100,.16);border-color:transparent}
-#lumadock-ai-monitor .ch-model-menu button i{color:#ffb07a;font-size:13px}
-#lumadock-ai-monitor .ch-model-menu p{margin:2px 10px 3px;padding-top:5px;border-top:1px solid rgba(255,255,255,.07);font:10.5px "Inter Variable","Segoe UI",sans-serif;color:rgba(255,236,226,.45)}
-/* the reply box: like the chat's */
-#lumadock-ai-monitor .ch-compose{align-items:center;border-radius:14px;padding:4px 5px 4px 6px}
-#lumadock-ai-monitor .ch-compose textarea{height:32px;padding:7px 8px;font:13px "Inter Variable","Segoe UI",sans-serif;caret-color:#ffc29a}
-#lumadock-ai-monitor .ch-compose:focus-within{box-shadow:inset 0 0 0 1px rgba(255,176,122,.5)}
-#lumadock-ai-monitor .ch-compose #am-send{width:30px;height:30px;padding:0;border-radius:50%;background:#fff;color:#1a1310;border:0;font:700 15px "Inter Variable","Segoe UI",sans-serif;flex:none}
-#lumadock-ai-monitor .ch-compose #am-send:disabled{opacity:.4}
-#lumadock-ai-monitor.cc-codex .ch-typing i,#lumadock-ai-monitor.cc-codex .am-primary{background:#7fb6ff;border-color:#7fb6ff;color:#06182e}
-#lumadock-ai-monitor.cc-codex .ch-bubble.ask{background:rgba(59,130,246,.14);border-color:rgba(127,182,255,.4)}
-#lumadock-ai-monitor.cc-codex .ch-compose:focus-within{box-shadow:inset 0 0 0 1px rgba(127,182,255,.55)}
-#lumadock-ai-monitor.cc-codex .ch-bubble.md code{color:#dbeaff}
-#lumadock-ai-monitor .ch-hist-title{font:700 10.5px "Inter Variable","Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,236,226,.5);margin:2px 2px 0}
-#lumadock-ai-monitor .ch-hist{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);min-width:0}
-#lumadock-ai-monitor .ch-hist:hover{background:rgba(255,255,255,.09)}
-#lumadock-ai-monitor .ch-hist div{flex:1;min-width:0;display:flex;flex-direction:column}
-#lumadock-ai-monitor .ch-hist b{font:600 12.5px "Inter Variable","Segoe UI",sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lumadock-ai-monitor .ch-hist small{font:11px "Inter Variable","Segoe UI",sans-serif;color:rgba(255,236,226,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lumadock-ai-monitor .ch-hist-mark{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:rgba(255,255,255,.08);color:#fff}
-#lumadock-ai-monitor .ch-hist-mark.done{background:rgba(94,232,138,.16);color:#7ef0a4}
-#lumadock-ai-monitor .ch-hist-mark.question{background:rgba(255,179,92,.18);color:#ffc27a}
-#lumadock-ai-monitor .ch-hist-mark.error{background:rgba(255,92,92,.16);color:#ff9a9a}
-#lumadock-ai-monitor .ch-hist i{flex:none;font:600 11px "Inter Variable","Segoe UI",sans-serif;font-style:normal;color:rgba(255,236,226,.55)}
-#lumadock-ai-monitor .ch-hist i.done{color:#7ef0a4}#lumadock-ai-monitor .ch-hist i.question{color:#ffc27a}#lumadock-ai-monitor .ch-hist i.error{color:#ff9a9a}
-@media(prefers-reduced-motion:reduce){#lumadock-ai-monitor .ch-typing i{animation:none}#lumadock-ai-monitor .cx-light i.blink,#lumadock-ai-monitor .am-blink,#lumadock-ai-monitor .am-wave{animation:none}}
 `; document.head.appendChild(style);
   const escape = text => String(text || '').replace(/[&<>"']/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
   function md(text) {
@@ -389,230 +72,28 @@
     if (root.contains(document.activeElement)) document.activeElement.blur();
     markSeen(); currentView = 'home'; setMode('rest');
   }
-  const bind = (id, fn) => root.querySelector('#' + id)?.addEventListener('click', fn);
-  // Claude Code · Codex · Claude · ChatGPT: each with its own little lamp.
-  function picker() {
-    return `<div class="am-picks">${PICKS.map(([id, label]) => {
-      const q = providers().find(x => x.provider === id), st = q?.connected ? (q.permission ? 'question' : q.state) : 'disconnected';
-      return `<button type="button" class="am-pick ${selected === id ? 'on' : ''}" data-pick="${id}"><i class="${q && busy(q) ? 'am-blink' : ''}" style="--lamp:${q?.connected ? colourOf(st) : 'rgba(255,255,255,.18)'}"></i>${label}</button>`;
-    }).join('')}</div>`;
+  // ---- the page itself: src/ui/pages/ai-page.js (this file keeps the data and the actions) ----
+  let receivedAt = Date.now(), page = null;
+  function render() { page?.update(); }
+  function mountPage() {
+    page = window.ld?.aiPage?.mount(root, {
+      t, tn, loc, md, stateLabel, colourOf, busy, ringColour,
+      providers, current, history: () => state.history || [], receivedAt: () => receivedAt,
+      pending: () => pending, error: () => error, windows: () => ({ choosing, list: windows }),
+      select(id) { if (id === selected) return; markSeen(); selected = id; choosing = false; setErr(); render(); },
+      call: hooks, reply, launch, choose, scan, connect: index => connect(windows[index]?.id),
+      stopChoosing() { choosing = false; setErr(); render(); },
+      async disconnect() { const result = await api.aiMonitorDisconnect(selected); if (result.ok) { setErr(); update(result); } else setErr(result.error, result.errorKey); render(); },
+      openConnections() { window.lumadock.settingsOpen?.('connect'); small(); }, // connecting lives in the settings window
+      openChat: () => setView('chat'),
+      draft: () => drafts.get(key(current())) || '', setDraft: text => drafts.set(key(current()), text),
+      typing(on) { projectInputFocused = on; if (on) sendInteractive(true); }
+    }) || null;
+    render();
   }
-  function render() {
-    const p = current(), input = root.querySelector('textarea');
-    const focused = Boolean(input && input === document.activeElement), start = input?.selectionStart, end = input?.selectionEnd;
-    const sub = p?.kind === 'hooks' ? (p.connected ? (p.source?.title ? t('monitor.projectPrefix', { title: p.source.title }) : t('monitor.followingSessions', { name: p.name })) : t('status.notConnectedYet')) : '';
-    root.innerHTML = p?.kind === 'hooks' ? `<div class="am-shell">${hooksPage(p, sub)}${error ? `<div class="am-error" role="alert">${escape(error)}</div>` : ''}</div>`
-      : `<div class="am-shell"><div class="tc-page-head"><div><p class="tc-page-title">${escape(p?.name || 'Claude Code')}</p><p class="tc-page-sub">${escape(sub)}</p></div><button type="button" id="am-small">${escape(t('monitor.compactBtn'))}</button></div>${
-      choosing ? `<div class="am-hint">${escape(t('monitor.chooseWindowHint', { name: names[selected] }))}</div><div class="am-body">${windows.length ? windows.map((win, index) => `<button type="button" class="am-window" data-window="${index}" ${pending ? 'disabled' : ''}>${escape(win.title)} <span class="am-hint">· ${escape(win.process)}</span></button>`).join('') : `<div class="am-hint">${escape(t('monitor.noSuitableWindow'))}</div>`}</div><div class="am-row"><button type="button" id="am-launch">${escape(t('monitor.openApp', { name: names[selected] }))}</button><button type="button" id="am-scan" ${pending ? 'disabled' : ''}>${escape(t('common.refresh'))}</button><button type="button" id="am-cancel">${escape(t('common.back'))}</button></div>` :
-      p?.kind === 'hooks' ? hooksPage(p) :
-      p?.soon ? `<div class="am-body"><p><strong>${escape(t('monitor.browserSoonTitle', { name: names[selected] }))}</strong></p><p class="am-hint">${escape(t('monitor.browserSoonBody', { name: names[selected] }))}</p></div>` :
-      !p?.connected ? `<div class="am-body"><p><strong>${escape(t('monitor.followWithRobo', { name: names[selected] }))}</strong></p><p class="am-hint">${escape(t('monitor.enableInConnections', { name: names[selected] }))}</p></div><div class="am-row"><button type="button" class="am-primary" id="am-open-connect">${escape(t('monitor.openConnections'))}</button></div>` :
-      `<div class="am-row">${lamp(p)}<strong>${escape(p.detail || stateLabel(p.state))}</strong><span class="am-clock">${p.elapsed || 0}s</span></div>${busy(p) ? `<div class="am-track" role="status" aria-label="${escape(t('monitor.aiBusyAria'))}"><div class="am-wave"></div></div>` : ''}<div class="am-hint am-source" title="${escape(p.source?.title)}">${escape(p.source?.process)} · ${escape(p.source?.title)}</div><div class="am-body">${p.state === 'question' ? `<div class="am-question">${escape(p.question)}</div>` : `<p class="am-hint">${escape(p.state === 'done' ? t('monitor.replyReadyInChat') : p.state === 'ready' ? t('monitor.readyInChatFollow') : p.state === 'unavailable' ? t('monitor.unavailableWindowHint') : busy(p) ? t('monitor.busyKeepOpen') : t('monitor.openChatCheck'))}</p>`}</div>${p.canReply ? `<div class="am-compose"><textarea id="am-answer" maxlength="5000" placeholder="${escape(t('monitor.yourAnswer'))}" aria-label="${escape(t('monitor.answerQuestionAria'))}"></textarea><button type="button" class="am-primary" id="am-send">${escape(t('common.send'))}</button></div>` : ''}<div class="am-row"><button type="button" id="am-launch">${escape(t('monitor.openChatBtn'))}</button><button type="button" id="am-connect">${escape(t('common.reconnect'))}</button><button type="button" id="am-disconnect">${escape(t('common.disconnect'))}</button></div>`
-    }${error ? `<div class="am-error" role="alert">${escape(error)}</div>` : ''}</div>`;
-    bind('am-small', small); bind('am-connect', choose);
-    bind('am-scan', scan); bind('am-launch', launch); bind('am-cancel', () => { choosing = false; setErr(); render(); });
-    bind('am-disconnect', async () => { const result = await api.aiMonitorDisconnect(selected); if (result.ok) { setErr(); update(result); } else { setErr(result.error, result.errorKey); render(); } });
-    bind('am-send', reply);
-    bind('am-open-connect', () => { window.lumadock.settingsOpen?.('connect'); small(); }); // connecting lives in the LumaDock app now
-    bind('am-hooks-install', () => hooks('aiMonitorHooksInstall', current()?.agent)); bind('am-hooks-uninstall', () => hooks('aiMonitorHooksUninstall', current()?.agent));
-    root.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => { if (b.dataset.pick !== selected) { markSeen(); selected = b.dataset.pick; choosing = false; setErr(); render(); } }));
-    // Show the end of Claude's message (the question) when the answer box takes space.
-    if (p?.kind === 'hooks' && !p.plan && !p.ask) { const body = root.querySelector('.am-body'); if (body) body.scrollTop = body.scrollHeight; }
-    if (p?.ask) bindAsk(p);
-    bind('am-plan-ok', () => hooks('aiMonitorHooksPlan', p?.sessionId, true, ''));
-    bind('am-plan-no', () => hooks('aiMonitorHooksPlan', p?.sessionId, false, root.querySelector('#am-plan-note')?.value || ''));
-    bind('am-jump', () => hooks('aiMonitorHooksJump', p?.sessionId));
-    bind('am-model', () => { modelMenu = !modelMenu; render(); });
-    for (const b of root.querySelectorAll('[data-model]')) b.addEventListener('click', () => { modelMenu = false; hooks('aiMonitorHooksModel', b.dataset.model); });
-    root.querySelector('#am-plan-note')?.addEventListener('focus', () => { projectInputFocused = true; sendInteractive(true); });
-    bind('am-allow',() => hooks('aiMonitorHooksDecide', p?.sessionId, 'allow')); bind('am-deny', () => hooks('aiMonitorHooksDecide', p?.sessionId, 'deny'));
-    for (const button of root.querySelectorAll('[data-provider]')) button.addEventListener('click', () => open(button.dataset.provider));
-    for (const button of root.querySelectorAll('[data-window]')) button.addEventListener('click', () => connect(windows[Number(button.dataset.window)]?.id));
-    const fresh = root.querySelector('textarea');
-    if (fresh) {
-      fresh.value = drafts.get(key(p)) || ''; fresh.disabled = pending;
-      fresh.addEventListener('input', () => drafts.set(key(current()), fresh.value));
-      fresh.addEventListener('focus', () => { projectInputFocused = true; sendInteractive(true); });
-      fresh.addEventListener('blur', () => { projectInputFocused = false; });
-      fresh.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); reply(); } });
-      if (focused) { fresh.focus(); if (typeof fresh.setSelectionRange === 'function') fresh.setSelectionRange(start, end); }
-      const send = root.querySelector('#am-send'); if (send) send.disabled = pending;
-    } else projectInputFocused = false;
-  }
-  // "5h: 23% · resets at 14:30 · week: 41%" under the status.
-  function usageLine(p) {
-    const u = p.usage || {}, at = s => new Date(s * 1000).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
-    const parts = [];
-    if (u.fiveHour) parts.push(`${escape(t('monitor.fiveHour'))}: <b style="color:${ringColour(u.fiveHour.used)}">${u.fiveHour.used}%</b>${u.fiveHour.resetsAt ? ' · ' + escape(t('monitor.resetsAt', { time: at(u.fiveHour.resetsAt) })) : ''}`);
-    if (u.sevenDay) parts.push(`${escape(t('monitor.week'))}: ${u.sevenDay.used}%`);
-    if (u.context != null) parts.push(escape(t('monitor.contextUsed', { pct: u.context })));
-    return parts.length ? `<div class="am-hint am-usage">${parts.join(' · ')}</div>` : '';
-  }
-  // Claude page, like an iPhone Live Activity:
-  // left a big card with a real traffic light (LumaDock's idea), what Claude does now, a live timer and your question;
-  // right the activity feed (one line per step, with an icon) and your 5-hour limit.
-  // Questions, plans and permissions get the full width, so answering is easy.
-  const ICON_PATHS = {
-    read: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
-    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
-    run: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m7 10 3 2.5L7 15M12 15h4"/>',
-    search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
-    web: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>',
-    agent: '<path d="M12 3v5M12 16v5M3 12h5M16 12h5M7 7l2 2M15 15l2 2M17 7l-2 2M9 15l-2 2"/>',
-    other: '<circle cx="12" cy="12" r="7"/><path d="M12 9v3l2 2"/>'
-  };
-  const svg = (name, size = 15) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[name] || ICON_PATHS.other}</svg>`;
   const toolNow = k => t('tools.now.' + (k || 'other'));
-  const toolPast = k => t('tools.past.' + (k || 'other'));
   const clock = sec => sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   const shortWhat = (kind, what) => !what ? '' : ['read', 'edit'].includes(kind) ? what.split(/[\\/]/).pop() : what.replace(/\s+/g, ' ');
-  // Live timer: the page is only rebuilt on events, so this ticks the seconds in between.
-  setInterval(() => {
-    for (const el of root.querySelectorAll('.cx-timer[data-live="1"]')) el.textContent = clock(Number(el.dataset.base) + Math.floor((Date.now() - Number(el.dataset.at)) / 1000));
-  }, 1000);
-
-  // Which Claude model Claude Code uses (written to Claude Code's settings.json by the main process).
-  const MODEL_INFO = () => ({
-    default: [t('monitor.modelDefault'), t('monitor.models.default')],
-    opus: ['Opus', t('monitor.models.opus')],
-    sonnet: ['Sonnet', t('monitor.models.sonnet')],
-    haiku: ['Haiku', t('monitor.models.haiku')],
-    opusplan: ['Opus plan', t('monitor.models.opusplan')]
-  });
-  let modelMenu = false;
-  function modelPicker(p) {
-    const models = MODEL_INFO(), current = p.model || 'default', label = (current === 'default' ? t('monitor.modelDefault') : null) || models[current]?.[0] || String(current).replace(/^custom:/, '');
-    const button = `<button type="button" class="ch-model" id="am-model" aria-expanded="${modelMenu}" title="${escape(t('monitor.modelPickerTitle'))}">${svg('agent', 12)}${escape(label)}<span>▾</span></button>`;
-    const menu = !modelMenu ? '' : `<div class="ch-model-menu" role="menu"><div class="ch-model-head">${escape(t('monitor.modelPickerQuestion'))}${p.modelNow ? `<small>${escape(t('monitor.currentlyActive'))}: ${escape(p.modelNow)}</small>` : ''}</div>${
-      Object.entries(models).map(([key, [name, info]]) => `<button type="button" role="menuitemradio" aria-checked="${key === current}" class="${key === current ? 'on' : ''}" data-model="${key}"><b>${name}</b><small>${info}</small>${key === current ? '<i>✓</i>' : ''}</button>`).join('')
-    }<p>${escape(t('monitor.modelNewSessionHint'))}: <code>/model</code></p></div>`;
-    return { button, menu };
-  }
-
-  function hooksPage(p) {
-    const off = pending ? 'disabled' : '';
-    const st = p.permission ? 'question' : p.state;
-    const project = p.source?.title && p.source.title !== t('monitor.session.noActiveSession') ? p.source.title : '';
-    const statusText = stateLabel(st);
-    // Only while Claude works: a live timer. When he's done the time doesn't matter anymore.
-    const timer = busy(p) ? ` · <b class="cx-timer" data-live="1" data-base="${p.elapsed || 0}" data-at="${Date.now()}">${clock(p.elapsed || 0)}</b>` : '';
-    const calm = p.agent === 'codex' ? '#5b9bff' : '#e8865a', lampOf = x => ['ready', 'disconnected', 'connecting'].includes(x) ? calm : colourOf(x); // quiet = the AI's own colour, not grey
-    const pill = p.connected ? `<span class="ch-status" style="--lamp:${lampOf(st)}"><i class="${busy(p) ? 'am-blink' : ''}"></i>${statusText}${timer}</span>` : '';
-    const jump = p.canJump ? `<button type="button" class="cx-jump" id="am-jump" title="${escape(t('monitor.bringWindowFront', { name: p.name }))}">${escape(t('monitor.toTerminal'))} <span>↗</span></button>` : '';
-    const picker = p.connected && p.agent !== 'codex' ? modelPicker(p) : { button: '', menu: '' }; // the Claude model choice is for Claude Code only
-    const codingConnected = providers().filter(x => x.kind === 'hooks' && (x.connected || x.hooksInstalled));
-    const switcher = codingConnected.length > 1
-      ? `<div class="am-picks">${codingConnected.map(q => {
-          const stq = q.permission ? 'question' : q.state;
-          return `<button type="button" class="am-pick ${selected === q.provider ? 'on' : ''}" data-pick="${q.provider}"><i class="${busy(q) ? 'am-blink' : ''}" style="--lamp:${colourOf(stq)}"></i>${escape(q.name)}</button>`;
-        }).join('')}</div>`
-      : '';
-    const head = p.connected
-      ? `<div class="tc-page-head"><div class="cc-pill"><i style="--lamp:${lampOf(st)}" class="${busy(p) ? 'am-blink' : ''}"></i>${escape(project || p.name)}${project ? `<span>· ${escape(p.name)}</span>` : ''}</div><div class="ch-head-right">${picker.button}${pill}${jump}</div></div>${switcher}${picker.menu}`
-      : `<div class="tc-page-head"><div><p class="cc-kicker">${escape(p.name)}</p><p class="tc-page-title">${escape(project || p.name)}</p></div><div class="ch-head-right">${picker.button}${pill}${jump}</div></div>${switcher}${picker.menu}`;
-    if (!p.connected) {
-      if (p.agent === 'codex' && p.available === false) return head + `<div class="cc-card cc-wide"><p class="cc-big">${escape(t('monitor.codexMissingTitle'))}</p><p class="am-hint">${escape(t('monitor.codexMissingBody'))}</p></div>`;
-      return head + `<div class="cc-card cc-wide"><p class="cc-big">${escape(t('monitor.seeActivityTitle', { name: p.name }))}</p><p class="am-hint">${escape(p.agent === 'codex' ? t('monitor.seeActivityCodex') : t('monitor.seeActivityClaude'))}</p>${
-        p.error ? `<p class="am-error">${escape(p.error)}</p>` : p.hooksInstalled ? `<p class="am-hint">${escape(t('monitor.connectedWaiting'))}</p>`
-          : `<button type="button" class="am-primary" id="am-open-connect">${escape(t('monitor.connectInApp'))}</button><p class="am-hint">${escape(t('monitor.connectOneSwitchHint'))}</p>`}</div>`;
-    }
-
-    // ---- the conversation, like the Claude app: you on the right, Claude on the left ----
-    const msgs = [];
-    if (p.prompt) msgs.push(`<div class="ch-row me"><div class="ch-bubble me">${escape(p.prompt)}</div></div>`);
-    const steps = (p.steps || []).slice(-6);
-    if (steps.length) msgs.push(`<div class="ch-steps">${steps.map(s => `<div class="ch-step ${s.state}"><span class="ch-ico">${svg(s.kind, 12)}</span><em>${escape(s.state === 'running' ? toolNow(s.kind) : toolPast(s.kind))}</em><small>${escape(shortWhat(s.kind, s.what))}</small>${s.state === 'running' ? '<b class="cc-spin"></b>' : s.state === 'failed' ? '<b class="cx-bad">✕</b>' : '<b class="cx-ok">✓</b>'}</div>`).join('')}</div>`);
-    const claude = (inner, cls = '') => `<div class="ch-row"><span class="ch-avatar">${svg('run', 13)}</span><div class="ch-bubble ${cls}">${inner}</div></div>`;
-    if (p.ask) msgs.push(claude(askForm(p), 'wide'));
-    else if (p.plan) msgs.push(claude(`<div class="ch-label">${escape(t('monitor.plan'))}</div><div class="am-plan">${planHtml(p.plan)}</div><div class="cc-actions"><button type="button" class="am-primary" id="am-plan-ok" ${off}>${escape(t('monitor.approve'))}</button><input id="am-plan-note" class="am-note" maxlength="4000" placeholder="${escape(t('monitor.whatShouldChange'))}"><button type="button" id="am-plan-no" ${off}>${escape(t('monitor.adjust'))}</button></div>`, 'wide'));
-    else if (p.permission) msgs.push(claude(`<div class="ch-label">${escape(t('monitor.mayIDoThis'))}</div><b>${escape(p.permission.tool)}</b>${p.permission.what ? `<code class="cx-code">${escape(p.permission.what)}</code>` : ''}<div class="cc-actions"><button type="button" class="am-primary" id="am-allow" ${off}>${escape(t('monitor.allow'))}</button><button type="button" id="am-deny" ${off}>${escape(t('monitor.deny'))}</button></div>`, 'wide'));
-    else if (st === 'question') msgs.push(claude(md(p.question || p.lastMessage || t('monitor.claudeNeedsYouTerminal')), 'ask md'));
-    else if (st === 'done' && p.lastMessage) msgs.push(claude(md(p.lastMessage), 'md'));
-    else if (st === 'error' || st === 'stopped') msgs.push(claude(`<b>${escape(p.detail || t('buddy.chat.wrong'))}</b><br><span class="ch-dim">${escape(t('monitor.checkTerminalError'))}</span>`, 'error'));
-    else if (busy(p)) {
-      const activeStep = (p.steps || []).filter(x => x.state === 'running').pop();
-      const runningTxt = activeStep ? `${toolNow(activeStep.kind)} ${shortWhat(activeStep.kind, activeStep.what)}` : t('monitor.claudeWorkingShort');
-      msgs.push(claude(`<span class="ch-typing"><i></i><i></i><i></i></span><span class="ch-dim">${escape(runningTxt)}</span>`, 'typing'));
-    }
-    // ---- always a summary at the end: what Claude did, which files changed ----
-    if (['done', 'error', 'stopped'].includes(st) || (st === 'question' && !p.ask && !p.plan && !p.permission)) {
-      const n = p.stats || {}, chip = (icon, count, label) => count ? `<span>${svg(icon, 12)}${escape(label)}</span>` : '';
-      const chips = [
-        chip('edit', n.edit, tn('monitor.filesEdited', n.edit)),
-        chip('read', n.read, tn('monitor.filesRead', n.read)),
-        chip('run', n.run, tn('monitor.commands', n.run)),
-        chip('search', (n.search || 0) + (n.web || 0), tn('monitor.searches', (n.search || 0) + (n.web || 0)))
-      ].join('');
-      const head = st === 'done' ? `<b class="ok">${escape(t('status.doneCheck'))}</b>` : st === 'question' ? `<b class="ask">${escape(t('status.waitingDot'))}</b>` : `<b class="bad">${escape(t('status.stoppedError'))}</b>`;
-      const files = (p.files || []).length ? `<div class="ch-sum-files"><small>${escape(t('monitor.changed'))}</small>${p.files.map(f => `<code>${escape(f)}</code>`).join('')}</div>` : '';
-      msgs.push(`<div class="ch-summary"><div class="ch-sum-head"><span class="ch-sum-title">${escape(t('monitor.summary'))}</span>${head}</div>${chips ? `<div class="ch-sum-chips">${chips}</div>` : `<div class="ch-sum-chips"><span>${escape(t('monitor.noFilesTouched'))}</span></div>`}${files}</div>`);
-    }
-    const past = (state.history || []).filter(h => (h.agent || 'claude') === (p.agent || 'claude')).slice(0, 8);
-    if (!msgs.length && past.length) {
-      const when = at => { const d = new Date(at), today = new Date().toDateString() === d.toDateString(); return (today ? '' : d.toLocaleDateString(loc(), { day: 'numeric', month: 'short' }) + ' · ') + d.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }); };
-      const RES = { done: ['✓', t('status.done')], question: ['●', t('status.question')], error: ['✕', t('status.error')] };
-      const dur = s => (s >= 60 ? t('settings.minsShort', { m: Math.round(s / 60) }) : t('settings.secsShort', { s }));
-      msgs.push(`<div class="ch-hist-title">${escape(t('monitor.recentActivity', { name: p.name }))}</div>` + past.slice().reverse().map(h => { // oldest first: the newest sits at the bottom, in view
-        const [mark, word] = RES[h.result] || ['•', ''], extra = [h.project, h.files ? tn('monitor.files', h.files) : '', h.seconds ? dur(h.seconds) : ''].filter(Boolean).join(' · ');
-        return `<div class="ch-hist"><span class="ch-hist-mark ${escape(h.result)}">${mark}</span><div><b>${escape(h.prompt)}</b><small>${escape(when(h.at))}${extra ? ' · ' + escape(extra) : ''}</small></div><i class="${escape(h.result)}">${escape(word)}</i></div>`;
-      }).join(''));
-    }
-    if (!msgs.length) msgs.push(`<div class="ch-empty">${svg('run', 26)}<b>${escape(t('monitor.noConversation'))}</b><span>${escape(t('monitor.typeSomethingIn', { name: p.name }))}</span></div>`);
-
-    // ---- bottom: reply box (when Claude waits for you) or a small limit line ----
-    const u = p.usage?.fiveHour;
-    const tokCost = [p.tokens ? `${p.tokens >= 1000 ? (p.tokens / 1000).toFixed(1) + 'k' : p.tokens} tok` : '', Number.isFinite(p.costUsd) ? `$${p.costUsd.toFixed(3)}` : ''].filter(Boolean).join(' · ');
-    const limit = u
-      ? `<span class="ch-limit">${tokCost ? `<em>${escape(tokCost)}</em> · ` : ''}${escape(t('monitor.fiveHourLimit'))} <b>${u.used}%</b><i><s style="width:${Math.min(100, u.used)}%;background:${ringColour(u.used)}"></s></i></span>`
-      : (tokCost ? `<span class="ch-limit">${escape(tokCost)}</span>` : '');
-    const footer = p.canReply && !p.ask && !p.plan && !p.permission
-      ? `<div class="ch-compose"><textarea id="am-answer" maxlength="5000" placeholder="${escape(st === 'question' ? t('monitor.yourAnswer') : t('monitor.typeForClaude'))}" aria-label="${escape(t('monitor.messageToClaude'))}"></textarea><button type="button" class="am-primary" id="am-send" aria-label="${escape(t('common.send'))}" title="${escape(t('monitor.sendWithEnter'))}">↑</button></div>`
-      : `<div class="ch-foot"><span>${escape(busy(p) ? t('monitor.claudeWorkingHint') : st === 'done' ? t('monitor.keepGoingTerminal') : '')}</span>${limit}</div>`;
-    return head + `<div class="ch-chat"><div class="ch-inner">${msgs.join('')}</div></div>${footer}`; // column-reverse: always shows the newest message
-  }
-  function statsLine(stats = {}) {
-    const keys = ['read', 'edit', 'run', 'search', 'web', 'agent'];
-    const parts = keys.filter(k => stats[k]).map(k => `${escape(t('monitor.statsLine.' + k))} <b>${stats[k]}</b>`);
-    return parts.length ? `<div class="am-hint am-usage">${parts.join(' · ')}</div>` : '';
-  }
-  // Multiple-choice questions: click an option (or several), or type your own answer.
-  let askKey = '', askPick = {}, askOther = {};
-  function askForm(p) {
-    const keyNow = p.sessionId + JSON.stringify(p.ask);
-    if (keyNow !== askKey) { askKey = keyNow; askPick = {}; askOther = {}; }
-    return p.ask.map((q, qi) => `<div class="am-ask"><div class="am-said">${q.header ? `<span class="am-tag">${escape(q.header)}</span>` : ''}${escape(q.question)}${q.multiSelect ? ` <i>${escape(t('monitor.pickMultiple'))}</i>` : ''}</div><div class="am-options">${
-      q.options.map((o, oi) => `<button type="button" class="am-option ${(askPick[qi] || []).includes(o.label) ? 'on' : ''}" data-q="${qi}" data-o="${oi}" title="${escape(o.description)}"><b>${escape(o.label)}</b>${o.description ? `<small>${escape(o.description)}</small>` : ''}</button>`).join('')
-    }</div><div class="cc-inline"><input class="am-note" data-other="${qi}" maxlength="2000" placeholder="${escape(t('monitor.orTypeOwnAnswer'))}" value="${escape(askOther[qi] || '')}">${qi === p.ask.length - 1 ? `<button type="button" class="am-primary" id="am-ask-send" ${pending ? 'disabled' : ''}>${escape(t('common.send'))}</button>` : ''}</div></div>`).join('');
-  }
-  function bindAsk(p) {
-    for (const b of root.querySelectorAll('[data-q]')) b.addEventListener('click', () => {
-      const qi = Number(b.dataset.q), q = p.ask[qi], label = q.options[Number(b.dataset.o)].label, list = askPick[qi] || [];
-      askPick[qi] = q.multiSelect ? (list.includes(label) ? list.filter(x => x !== label) : [...list, label]) : [label];
-      askOther[qi] = '';
-      // One single-choice question: one click is enough.
-      if (p.ask.length === 1 && !q.multiSelect) sendAsk(p); else render();
-    });
-    for (const input of root.querySelectorAll('[data-other]')) {
-      input.addEventListener('input', () => { askOther[Number(input.dataset.other)] = input.value; });
-      input.addEventListener('focus', () => { projectInputFocused = true; sendInteractive(true); });
-      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendAsk(p); } });
-    }
-    bind('am-ask-send', () => sendAsk(p));
-  }
-  function sendAsk(p) {
-    const answers = {};
-    p.ask.forEach((q, qi) => { answers[q.question] = (askOther[qi] || '').trim() || (q.multiSelect ? askPick[qi] || [] : (askPick[qi] || [])[0] || ''); });
-    hooks('aiMonitorHooksAnswer', p.sessionId, answers);
-  }
-  // Plans are Markdown: show headings, lists and code in a readable way.
-  function planHtml(md) {
-    return escape(md).split('\n').map(line => {
-      const inline = s => s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
-      if (/^#{1,6}\s/.test(line)) return `<h4>${inline(line.replace(/^#+\s*/, ''))}</h4>`;
-      if (/^\s*([-*]|\d+\.)\s/.test(line)) return `<div class="am-li">• ${inline(line.replace(/^\s*([-*]|\d+\.)\s/, ''))}</div>`;
-      return line.trim() ? `<p>${inline(line)}</p>` : '';
-    }).join('');
-  }
   async function hooks(method, ...args) {
     if (pending) return; pending = true; setErr(); render();
     try { const result = await api[method](...args); if (result.ok) update(result); else setErr(result.error, result.errorKey); }
@@ -649,7 +130,7 @@
   }
   function update(next) {
     if (!next?.ok || !Array.isArray(next.providers)) return;
-    state = next; window.__lumadockMonitorIndicator = providers();
+    state = next; receivedAt = Date.now(); window.__lumadockMonitorIndicator = providers();
     try { askSize(); } catch {}
     // Ignore ticking clocks when deciding to re-render; they are updated in place below.
     const signature = JSON.stringify(providers().map(p => ({ ...p, elapsed: 0, list: p.list?.map(s => ({ ...s, elapsed: 0 })) }))) + (state.history?.[0]?.at || 0);
@@ -661,10 +142,6 @@
         window.__lumadockBuddyBurst?.(topAi.state === 'error' ? 'sad' : topAi.state === 'question' ? 'curious' : 'happy',
           `${topAi.name}: ${stateLabel(topAi.state)}`, 5000, colourOf(topAi.state));
       }
-    }
-    const clock = root.querySelector('.am-clock:not([data-sid])'); if (clock) clock.textContent = `${current()?.elapsed || 0}s`;
-    for (const item of current()?.list || []) {
-      const el = [...root.querySelectorAll('.am-clock[data-sid]')].find(x => x.dataset.sid === item.id); if (el) el.textContent = `${item.elapsed}s`;
     }
   }
   // ---- Traffic light in the eyes of the ghost (read by drawGhost in mascot.html) ----
@@ -733,7 +210,7 @@
   const oldTargetHeight = targetHeight, oldSetMode = setMode, oldDrawExpanded = drawExpanded, oldDrawSmall = drawSmall, oldHover = updateHover;
   targetHeight = function () {
     const notchExtra = window.__lumadockNotch?.()?.headerExtra || 0;
-    return ['monitor', 'assistant'].includes(currentView) ? (300 + notchExtra) : oldTargetHeight();
+    return ['monitor', 'assistant'].includes(currentView) ? (330 + notchExtra) : oldTargetHeight();
   };
   // While music plays, the island stays at compact lyrics bar size instead of dropping into rest pill.
   setMode = function (next, playSound = true) { return oldSetMode(next === 'rest' && medium() ? 'compact' : next, playSound); };
@@ -758,8 +235,13 @@
     drawHeader(alpha); // the Claude page uses the full width (no LumaDock, usage is shown in the page itself)
     // Claude Code / Codex: Robo's stage, warm orange for Claude, violet for Codex (like the chat, chat-ui.js)
     // ...and it glows in your traffic-light colour of the moment: busy, a question, done or an error
-    const p = current(), st = p?.permission ? 'question' : p?.state;
-    if (p?.kind === 'hooks' && p.connected) window.__lumadockRoboStage?.(contentRect(), p.agent === 'codex' ? 'codex' : 'claude', busy(p), ['running', 'sending', 'question', 'done', 'error', 'stopped'].includes(st) ? window.__lumadockStateColour?.(st) : null);
+    // The character stands in the left column, under the list of agents, as big as the free room allows.
+    const p = current(), st = p?.permission ? 'question' : p?.state, live = Boolean(p?.connected);
+    const area = contentRect(), r = window.__lumadockStageRect?.(area);
+    if (!r) return;
+    const free = r.height - (page?.railBottom() || 0) - 10, size = Math.max(40, Math.min(112, free * 0.72));
+    const tint = !live ? '#1b1d20' : ['running', 'sending', 'question', 'done', 'error', 'stopped'].includes(st) ? window.__lumadockStateColour(st) : null;
+    window.__lumadockRoboStage?.(area, p?.agent === 'codex' ? 'codex' : 'claude', live && busy(p), tint, free > 46 ? { x: r.x + 96, y: r.y + r.height - 8 - size * 0.5, size } : null);
   };
   function drawLamp(p, x, y) {
     const colour = colourOf(p.state);
@@ -884,6 +366,10 @@
     api.volumeStep?.(e.deltaY < 0 ? 4 : -4);
     window.__lumadockHaptic?.('alignment');
   }, { passive: false });
+  // Permission in the small island: show the real command, and offer Allow only when all of it fits and it is
+  // not dangerous. Everything else gets "View": you should see what you allow.
+  const askText = r => !r.what ? r.tool : r.run ? r.what.replace(/\s+/g, ' ') : r.what.split(/[\\/]/).pop();
+  const allowHere = r => r.level !== 'danger' && !r.cut && r.full === r.what && askText(r).length <= 44;
   function smallStatus(p) {
     const step = (p.steps || []).filter(x => x.state === 'running').pop();
     if (busy(p)) return step ? `${toolNow(step.kind)} ${shortWhat(step.kind, step.what)}` : t('status.working');
@@ -905,6 +391,7 @@
   drawSmall = function () {
     askSize();
     hit.musicTuck = hit.cPrev = hit.cPlay = hit.cNext = hit.cCtrlZone = hit.cDl = hit.cJoin = null;
+    hit.cAllow = hit.cDeny = hit.cOpen = null; // only what is drawn in this frame can be clicked
     ctrlZoneBox = dlBox = joinBox = null;
     if (mode !== 'compact') tuckBox = null;
     const now = performance.now();
@@ -978,8 +465,8 @@
         ctx.beginPath(); ctx.arc(lx + 7, cy, 4.5, 0, Math.PI * 2); ctx.fillStyle = colourOf(p.state); ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 9; ctx.fill(); ctx.restore();
         hit.ghost = { x: lx - 6, y: 0, width: lw + 12, height: H };
         if (p.permission && !p.ask && !p.plan && p.permission.kind === 'tool') {
-          const what = p.permission.what ? p.permission.what.split(/[\\/]/).pop() : p.permission.tool;
-          leftText(t('monitor.mayIAllow', { what }), '#f2f5ed', lx + 16);
+          const r = p.permission, bind = { requestId: r.id, sessionId: p.sessionId };
+          leftText(t('monitor.mayIAllow', { what: askText(r) }), '#f2f5ed', lx + 16);
           const bh = Math.min(22, Math.max(18, H - 8)), by = cy - bh / 2;
           const gap = 5, avail = Math.max(76, rw - 24);
           const noW = Math.min(60, Math.floor((avail - gap) / 2)), yesW = Math.min(60, avail - gap - noW);
@@ -988,9 +475,9 @@
             const over = inside(pointer.x, pointer.y, { x, y: by, width: w, height: bh });
             ctx.save(); ctx.beginPath(); ctx.roundRect(x, by, w, bh, bh / 2); ctx.fillStyle = primary ? (over ? '#d9f7b3' : '#c6e994') : (over ? '#3a2b29' : '#2a2321'); ctx.fill(); ctx.restore();
             text(label, x + w / 2, cy + 3.5, 10.5, primary ? '#10180c' : '#ffb3a8', 700, 'center', w - 6);
-            hit[key] = { x, y: by, width: w, height: bh };
+            hit[key] = { x, y: by, width: w, height: bh, ...bind };
           };
-          btn(yesX, yesW, t('monitor.allow'), 'cAllow', true);
+          if (allowHere(r)) btn(yesX, yesW, t('monitor.allow'), 'cAllow', true); else btn(yesX, yesW, t('monitor.view'), 'cOpen', true);
           btn(noX, noW, t('monitor.deny'), 'cDeny', false);
           return;
         }
@@ -1202,12 +689,14 @@
       // Claude asks permission: answer right here, without opening the island.
       if (p.permission && !p.ask && !p.plan && p.permission.kind === 'tool') {
         const yesW = 70, noW = 74, bh = 24, by = cy - bh / 2, noX = mid1 - noW, yesX = noX - yesW - 6;
-        line(t('monitor.mayIAllow', { what: p.permission.what ? p.permission.what.split(/[\\/]/).pop() : p.permission.tool }), '#f2f5ed', mid0);
+        const r = p.permission;
+        line(t('monitor.mayIAllow', { what: askText(r) }), '#f2f5ed', mid0);
         const btn = (x, w, label, key, primary) => { const over = inside(pointer.x, pointer.y, { x, y: by, width: w, height: bh });
           ctx.save(); ctx.beginPath(); ctx.roundRect(x, by, w, bh, bh / 2); ctx.fillStyle = primary ? (over ? '#d9f7b3' : '#c6e994') : (over ? '#3a2b29' : '#2a2321'); ctx.fill(); ctx.restore();
-          text(label, x + w / 2, by + 16, 11, primary ? '#10180c' : '#ffb3a8', 700, 'center'); hit[key] = { x, y: by, width: w, height: bh }; };
+          text(label, x + w / 2, by + 16, 11, primary ? '#10180c' : '#ffb3a8', 700, 'center'); hit[key] = { x, y: by, width: w, height: bh, requestId: r.id, sessionId: p.sessionId }; };
         ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(yesX - 30, topSafe + 2, mid1 - yesX + 30, bandH - 4); ctx.restore();
-        btn(yesX, yesW, t('monitor.allow'), 'cAllow', true); btn(noX, noW, t('monitor.deny'), 'cDeny', false);
+        if (allowHere(r)) btn(yesX, yesW, t('monitor.allow'), 'cAllow', true); else btn(yesX, yesW, t('monitor.view'), 'cOpen', true);
+        btn(noX, noW, t('monitor.deny'), 'cDeny', false);
         return;
       }
       if (p.state === 'question' && !p.permission && !p.ask && !p.plan) return line(t('monitor.claudeHasQuestion'));
@@ -2584,8 +2073,8 @@
     // Answer from the compact island (Allow / Deny / View).
     if (mode === 'compact') {
       const p = top(), stop = () => { event.preventDefault(); event.stopImmediatePropagation(); };
-      if (p && inside(event.clientX, event.clientY, hit.cAllow)) { stop(); hooks('aiMonitorHooksDecide', p.sessionId, 'allow'); window.__lumadockHaptic?.('level'); sound('click'); return; }
-      if (p && inside(event.clientX, event.clientY, hit.cDeny)) { stop(); hooks('aiMonitorHooksDecide', p.sessionId, 'deny'); window.__lumadockHaptic?.('level'); sound('click'); return; }
+      if (p && inside(event.clientX, event.clientY, hit.cAllow)) { stop(); hooks('aiMonitorHooksDecide', hit.cAllow.sessionId, 'allow', { requestId: hit.cAllow.requestId }); window.__lumadockHaptic?.('level'); sound('click'); return; }
+      if (p && inside(event.clientX, event.clientY, hit.cDeny)) { stop(); hooks('aiMonitorHooksDecide', hit.cDeny.sessionId, 'deny', { requestId: hit.cDeny.requestId }); window.__lumadockHaptic?.('level'); sound('click'); return; }
       if (p && inside(event.clientX, event.clientY, hit.cOpen)) { stop(); window.__lumadockHaptic?.('level'); open(p.provider); return; }
     }
     // Click the small or medium island while the eyes show a colour: open that status.
@@ -2614,13 +2103,11 @@
     const show = ['monitor', 'assistant'].includes(currentView) && mode === 'expanded' && visual.width > 600 && visual.height > 245;
     const display = show ? 'block' : 'none'; if (root.style.display !== display) root.style.display = display;
     if (show) {
-      const p = current(), stage = Boolean(p?.kind === 'hooks' && p.connected && window.__lumadockPlaceOnStage);
-      root.classList.toggle('cc-stage', stage); root.classList.toggle('cc-codex', stage && p.agent === 'codex'); // Codex: blue
-      if (stage) window.__lumadockPlaceOnStage(root, contentRect()); else window.__lumadockPage.place(root, contentRect());
+      (window.__lumadockPlaceOnStage || window.__lumadockPage.place)(root, contentRect());
     }
     requestAnimationFrame(position);
   }
   window.addEventListener('lumadock:prefs', () => { lastSignature = ''; render(); });
   window.__lumadockI18n?.onChange?.(() => { if (errorKey) error = t(errorKey); lastSignature = ''; render(); });
-  window.__lumadockMonitor = Object.freeze({ open, small, state: () => state, refresh: () => { lastSignature = ''; update(state); } }); render(); requestAnimationFrame(position);
+  window.__lumadockMonitor = Object.freeze({ open, small, state: () => state, refresh: () => { lastSignature = ''; update(state); } }); mountPage(); requestAnimationFrame(position);
 })();

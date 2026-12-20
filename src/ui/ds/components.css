@@ -224,6 +224,18 @@ ld-empty .ld-empty__title { color: var(--ld-text-strong); font-weight: var(--ld-
 ld-empty .ld-empty__text { max-width: 320px; font-size: var(--ld-fs-sm); }
 ld-empty .ld-empty__actions { display: flex; gap: var(--ld-space-2); margin-top: var(--ld-space-2); }
 
+/* ------------------------------------------------------------------ ld-hold (hold to confirm) */
+ld-hold { display: inline-flex; --tint: var(--ld-bad); }
+ld-hold .ld-hold__btn {
+  position: relative; overflow: hidden; height: var(--ld-control-h); padding: 0 var(--ld-space-4); border-radius: var(--ld-radius-sm); cursor: pointer; touch-action: none; user-select: none;
+  border: 1px solid color-mix(in srgb, var(--tint) 45%, transparent); background: color-mix(in srgb, var(--tint) 14%, transparent); color: var(--ld-text-strong);
+  font: var(--ld-fw-semibold) var(--ld-fs-sm) / 1 var(--ld-font);
+}
+ld-hold .ld-hold__fill { position: absolute; inset: 0; background: color-mix(in srgb, var(--tint) 70%, transparent); transform: scaleX(0); transform-origin: left center; }
+ld-hold:not(.is-holding) .ld-hold__fill { transition: transform var(--ld-dur) var(--ld-ease-out); }
+ld-hold .ld-hold__label { position: relative; }
+ld-hold .ld-hold__btn:disabled { opacity: .45; cursor: default; }
+
 /* ------------------------------------------------------------------ toast / sheet */
 .ld-toasts { position: fixed; z-index: var(--ld-z-toast); left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
 ld-toast {

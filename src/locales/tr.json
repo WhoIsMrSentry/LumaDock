@@ -144,6 +144,34 @@
     }
   },
   "monitor": {
+    "risk": {
+      "deletes": "Dosya siler, belki de çok sayıda",
+      "deletesOne": "Bir dosyayı siler",
+      "gitForce": "Başkalarında da olabilecek geçmişi yeniden yazar",
+      "gitDelete": "Dal, etiket veya geçmiş siler",
+      "gitDiscard": "Commit'lenmemiş değişiklikleri atar",
+      "publishes": "Bir şeyi yayınlar veya çevrimiçi değiştirir",
+      "changesHistory": "Git geçmişini değiştirir",
+      "changesFiles": "Dosyaları değiştirir veya taşır",
+      "admin": "Yönetici haklarıyla çalışır",
+      "remoteCode": "İnternetten gelen kodu doğrudan çalıştırır",
+      "pipedCode": "Burada görünmeyen bir kodu çalıştırır",
+      "disk": "Doğrudan diske yazar",
+      "sensitiveFile": "Anahtarları veya neyin çalışacağını belirleyen bir dosyayı değiştirir",
+      "secrets": "Anahtar veya parolalara dokunur",
+      "runsScript": "Bir betik çalıştırır",
+      "installs": "Paket kurar veya çalıştırır",
+      "uninstalls": "Kurulu yazılımı kaldırır",
+      "containers": "Konteynerleri değiştirir",
+      "infrastructure": "Sunucu veya bulut servislerini değiştirir",
+      "system": "Sistem ayarlarını değiştirir",
+      "stopsPrograms": "Çalışan programları durdurur",
+      "database": "Veritabanı üzerinde çalışır",
+      "network": "İnternete bağlanır",
+      "outsideProject": "Proje klasörünün dışında",
+      "mcp": "Bağlı bir servisi kullanır",
+      "unknown": "Tanımadığım bir komut"
+    },
     "windowTitle": "Claude Code",
     "compactBtn": "Küçült",
     "connectChat": "Sohbetinizi bağlayın",
@@ -259,6 +287,8 @@
       "noActiveSession": "Aktif oturum yok"
     },
     "errors": {
+      "requestChanged": "Bu istek zaten yanıtlandı veya değişti. Yeniden bak.",
+      "holdToAllow": "Bu zarar verebilir: izin vermek için düğmeyi basılı tut.",
       "selectChatGptOrClaude": "ChatGPT veya Claude seçin.",
       "windowUnavailable": "Pencere kullanılamıyor.",
       "wrongChatWindow": "Seçilen pencere artık bu sohbeti göstermiyor.",
@@ -1901,5 +1931,14 @@
     "shelfEmpty": "Dosyaları adaya bırak",
     "show": "Kartı göster",
     "hide": "Kartı gizle"
+  },
+  "aiPage": {
+    "chat": "Robo ile sohbet",
+    "connect": "Başka bağla",
+    "hold": "İzin vermek için basılı tut",
+    "cut": "Tamamı gösterilemeyecek kadar uzun. Önce hepsini terminalde oku.",
+    "waiting": "{n} istek bekliyor",
+    "apart": "{n} tanesine ayrıca bakılmalı",
+    "allowThese": "Bu {n} isteğe izin ver"
   }
 }
