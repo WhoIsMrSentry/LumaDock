@@ -117,6 +117,12 @@ canvas {
 <script src="./src/ui/ds/components.js"></script>
 <script src="./src/ui/app-registry.js"></script>
 <script src="./src/ui/apps.js"></script>
+<script src="./src/ui/character/core.js"></script>
+<script src="./src/ui/character/engine.js"></script>
+<script src="./src/ui/character/accessories.js"></script>
+<script src="./src/ui/character/species.js"></script>
+<script src="./src/ui/character/hook-map.js"></script>
+<script src="./src/ui/character/island.js"></script>
 <script>
 
 'use strict';
@@ -1854,6 +1860,12 @@ function drawGhost(
 
   // "Cloud" look: a bright white, soft rounded blob with dark eyes (the eyes take the traffic-light colour),
   // and a small status dot. Pops on the black island.
+  // Owl, cat, fox, penguin, slime: their own body, accessories and the same face (character/island.js).
+  // Robo's outfits (lumadock-fun.js decor) are drawn for Robo only.
+  if (window.__lumadockCharacter?.drawSpecies?.(ctx, { size: 82, eye })) {
+    ctx.restore();
+    return;
+  }
   if (look.style === 'blob') {
     drawBlob(look, status, eye, eyeAlpha, fx);
     window.__lumadockGhostDecor?.(ctx);
@@ -2127,6 +2139,11 @@ function drawBlob(look, status, eye, eyeAlpha, fx) {
   ctx.roundRect(-22, -12, 24, 3.2, 1.6);
   ctx.fill();
   ctx.restore();
+
+  // The esplink face engine (character/island.js) fills the visor; the hand-drawn eyes below are the fallback
+  // until it has loaded.
+  if (window.__lumadockCharacter?.drawFace?.(ctx, { x: -27, y: -11, width: 54, height: 27, clip: [-29, -15, 58, 35, 14],
+    eye: isAngry ? '#ff3b5c' : eye, alpha: eyeAlpha })) return;
 
   // Glowing OLED visor eyes (esplink-mcp-robot procedural animations)
   const activeMood = isAngry ? 'angry' : fx.mood;

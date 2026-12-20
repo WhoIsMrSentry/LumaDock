@@ -14,6 +14,7 @@
     pack: 'classic', seasonal: true, hunger: true, volumeHud: true, batteryWarn: true, appAnim: true, fullscreenHide: false, fullscreenQuiet: true, menuBarFit: true, haptics: true, displayIndex: -1,
     alignment: 'center', topOffset: 0, notchSim: false, focusDnd: true,
     islandStyle: 'aurora', weatherFx: true, miniHud: false,
+    species: 'robo', accessories: {}, charSize: 'M',
     testMode: false, name: 'LumaDock', lightBusy: '#ff9a1f', lightDone: '#22e05a', lightError: '#ff3b3b' };
   const savedPrefs = store.get('lumadock:prefs', {});
   if (!savedPrefs.newLook) { savedPrefs.body = 'cloud'; savedPrefs.newLook = true; store.set('lumadock:prefs', savedPrefs); }
@@ -332,6 +333,8 @@
   }
   function jump() { pv.bounceAt = now(); bounceAt = now(); }
   window.__lumadockFeel = feel;
+  // character/island.js: the feeling that is on right now (it ends by itself after its time).
+  window.__lumadockFeeling = () => (feeling && now() < feelingUntil ? feeling : null);
   window.__lumadockCelebrate = (kind = 'done', bits = 40) => { chime(kind); jump(); confetti(bits); window.__lumadockBuddyBurst?.('happy', '', 5000); };
   window.__lumadockChime = kind => chime(kind);
   window.__lumadockCheer = () => { jump(); feel('happy', 1000); chime('pop'); window.__lumadockBuddyBurst?.('happy', '', 5000); };
@@ -342,6 +345,7 @@
   canvas.addEventListener('click', wake, true);
   const asleep = () => sleepEnabled && !window.__lumadockStatus?.() && !focus.active() && !spotifyState.is_playing
     && !(pointer.known && inside(pointer.x, pointer.y, islandBounds)) && Date.now() - lastWake > prefs.sleepMin * 60000;
+  window.__lumadockSleeping = asleep;
 
   // ---------- hello and goodbye ----------
   let showAt = null;
