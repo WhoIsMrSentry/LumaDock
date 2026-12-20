@@ -253,12 +253,18 @@
       this.input = document.createElement('input');
       this.input.type = 'range';
       this.append(this.input);
-      this.input.addEventListener('input', () => { this.paint(); this.dispatchEvent(new Event('input', { bubbles: true })); });
-      this.input.addEventListener('change', () => this.dispatchEvent(new Event('change', { bubbles: true })));
+      // Your hand wins over updates from outside only while it is on the slider (not as long as it has focus).
+      this.input.addEventListener('pointerdown', () => { this._held = true; });
+      // One 'input' per move and one 'change' at the end: the inner input's own events stay inside, and dragging
+      // back to where you started (the browser sends no change then) still ends with a change.
+      const done = () => { this._held = false; if (!this._moved) return; this._moved = false; this.dispatchEvent(new Event('change', { bubbles: true })); };
+      this.input.addEventListener('input', e => { e.stopPropagation(); this._moved = true; this.paint(); this.dispatchEvent(new Event('input', { bubbles: true })); });
+      this.input.addEventListener('change', e => { e.stopPropagation(); done(); });
+      for (const type of ['pointerup', 'pointercancel', 'blur']) this.input.addEventListener(type, () => setTimeout(done, 0));
     }
     update() {
       for (const a of ['min', 'max', 'step']) { const v = this.getAttribute(a); if (v != null) this.input[a] = v; }
-      const v = this.getAttribute('value'); if (v != null && document.activeElement !== this.input) this.input.value = v;
+      const v = this.getAttribute('value'); if (v != null && !this._held) this.input.value = v;
       const label = this.getAttribute('label'); if (label) this.input.setAttribute('aria-label', label);
       this.paint();
     }

@@ -138,7 +138,7 @@
     }
     if (id === 'shelf') {
       return html`<div class="now-card__head"><ld-icon name="shelf"></ld-icon><span>${t('nav.shelf')}</span></div>
-        <div class="now-big ld-num">${d.n}</div><div class="ld-muted">${d.n ? t('nowPage.shelfFiles') : t('nowPage.shelfEmpty')}</div>`;
+        ${d.n ? html.raw(html`<div class="now-big ld-num">${d.n}</div>`) : ''}<div class="ld-muted now-card__body">${d.n ? t('nowPage.shelfFiles') : t('nowPage.shelfEmpty')}</div>`;
     }
     if (id === 'system') {
       if (!d.st) return html`<div class="now-card__head"><ld-icon name="cpu"></ld-icon><span>${t('nowPage.cards.system')}</span></div><div class="ld-muted now-card__body">…</div>`;
