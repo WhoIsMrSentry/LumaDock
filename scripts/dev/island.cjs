@@ -99,7 +99,7 @@ async function launch({ boot = 4500, keep = false, prefs = null } = {}) {
     const token = () => fs.readFileSync(path.join(userData, 'claude-code-hook-token'), 'utf8').trim();
     const post = (route, body) => fetch(`http://127.0.0.1:${hookPort}${route}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-lumadock-token': token() }, body: JSON.stringify(body) });
     return { errors, send, eval: evaluate, main, stub, calls, mouse, at, click, until, sleep, close, profile,
-      hook: event => post('/lumadock-hook', event), status: usage => post('/lumadock-status', usage),
+      hook: event => post('/lumadock-hook', event), wait: event => post('/lumadock-wait', event), status: usage => post('/lumadock-status', usage),
       key: async (key, code = key) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: { Escape: 27, Enter: 13, ' ': 32 }[key] || 0 }); },
       type: text => send('Input.insertText', { text }),
       shot: async file => { const { data } = await send('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(data, 'base64')); return file; } };
