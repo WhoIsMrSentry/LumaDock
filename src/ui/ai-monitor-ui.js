@@ -68,6 +68,14 @@
   window.__lumadockAgentLabel = stateLabel;
   window.__lumadockAgentColour = colourOf;
   window.__lumadockOpenAgent = provider => open(provider || 'claudecode');
+  /** Files from the shelf for the AI that waits for an answer: into its reply box, you write the question and send it. */
+  window.__lumadockAskAbout = added => {
+    const p = providers().find(q => q.connected && q.canReply && !q.ask && !q.plan && !(q.pending || []).length); if (!p) return false;
+    const before = (drafts.get(key(p)) || '').trimEnd();
+    drafts.set(key(p), (before ? before + '\n' : '') + added);
+    open(p.provider, true); setTimeout(() => page?.showDraft(), 350);
+    return true;
+  };
   function small() {
     if (root.contains(document.activeElement)) document.activeElement.blur();
     markSeen(); currentView = 'home'; setMode('rest');

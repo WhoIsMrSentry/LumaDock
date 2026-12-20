@@ -3,7 +3,7 @@
 // and uses hardware-friendly opacity/translate motion (zero Chromium software Canvas blur).
 (function appSwitch() {
   const IN = 200; // ms
-  const ROOTS = '#lumadock-ai-monitor,#lumadock-settings-v2,#lumadock-extras,#lumadock-focus,#lumadock-tools,#lumadock-chat,#lumadock-hub,#lumadock-studio,#lumadock-github,#lumadock-power';
+  const ROOTS = '#lumadock-ai-monitor,#lumadock-settings-v2,#lumadock-extras,#lumadock-focus,#lumadock-chat,#lumadock-hub,#lumadock-studio,#lumadock-github,#lumadock-power';
   const style = document.createElement('style');
   style.textContent = `
 body.tc-sw-in :is(${ROOTS}){animation:tc-sw-in .2s cubic-bezier(.2,.9,.25,1) both}
