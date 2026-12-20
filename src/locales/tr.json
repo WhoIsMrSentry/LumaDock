@@ -393,7 +393,7 @@
   },
   "header": {
     "doneBtn": "Bitti",
-    "dragHint": "Taşımak için sürükleyin · yeni bileşenler için +",
+    "dragHint": "Kartları gizle veya göster",
     "quitTitle": "LumaDock kapatılsın mı?",
     "quitYes": "Evet, kapat",
     "quitNo": "Hayır",
@@ -1875,5 +1875,31 @@
     },
     "empty": "“{q}” ile eşleşen araç yok.",
     "edit": "Uygulamaları seç"
+  },
+  "nowPage": {
+    "cards": {"focus": "Odak", "weather": "Hava", "system": "Sistem"},
+    "say": {
+      "asks": "{name} onayını bekliyor",
+      "error": "{name} bir hatayla karşılaştı",
+      "done": "{name} bitirdi ✓",
+      "focus": "Odaklanıyoruz · {time} kaldı",
+      "sleep": "Zzz… uyandır beni",
+      "night": "Hâlâ uyanık mısın? Buradayım.",
+      "morning": "Günaydın!",
+      "day": "Selam! Ne yapıyoruz?",
+      "evening": "İyi akşamlar, ben {name}."
+    },
+    "noMusic": "Çalan bir şey yok",
+    "prev": "Önceki",
+    "playPause": "Oynat / duraklat",
+    "next": "Sonraki",
+    "noAgent": "Bağlı ajan yok",
+    "waiting": "BEKLİYOR",
+    "stop": "Durdur",
+    "start": "Başlat",
+    "shelfFiles": "dosya rafta",
+    "shelfEmpty": "Dosyaları adaya bırak",
+    "show": "Kartı göster",
+    "hide": "Kartı gizle"
   }
 }

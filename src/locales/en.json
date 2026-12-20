@@ -393,7 +393,7 @@
   },
   "header": {
     "doneBtn": "Done",
-    "dragHint": "Drag to move · + for new widgets",
+    "dragHint": "Hide or show cards",
     "quitTitle": "Quit LumaDock?",
     "quitYes": "Yes, quit",
     "quitNo": "No",
@@ -1875,5 +1875,31 @@
     },
     "empty": "No tool matches “{q}”.",
     "edit": "Choose apps"
+  },
+  "nowPage": {
+    "cards": {"focus": "Focus", "weather": "Weather", "system": "System"},
+    "say": {
+      "asks": "{name} needs your OK",
+      "error": "{name} hit an error",
+      "done": "{name} is done ✓",
+      "focus": "Focusing · {time} left",
+      "sleep": "Zzz… wake me up",
+      "night": "Still up? I’m here.",
+      "morning": "Good morning!",
+      "day": "Hi! What are we doing?",
+      "evening": "Good evening, {name} here."
+    },
+    "noMusic": "Nothing playing",
+    "prev": "Previous",
+    "playPause": "Play / pause",
+    "next": "Next",
+    "noAgent": "No agent connected",
+    "waiting": "WAITING",
+    "stop": "Stop",
+    "start": "Start",
+    "shelfFiles": "files on the shelf",
+    "shelfEmpty": "Drop files on the island",
+    "show": "Show card",
+    "hide": "Hide card"
   }
 }

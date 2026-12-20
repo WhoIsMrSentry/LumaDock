@@ -197,7 +197,7 @@
         const hx = nz.notchRight + 10, hw = (soundX - 20) - hx;
         if (hw >= 48) text(t('header.dragHint'), hx, b.y + 17, 10.5, '#7f8a7a', 500, 'left', hw);
       } else {
-        text(t('header.dragHint'), b.x + b.width + 12, b.y + 17, 11, '#7f8a7a', 500);
+        text(t('header.dragHint'), b.x + b.width + 12, b.y + 17, 11, '#7f8a7a', 500, 'left', Math.max(40, soundX - 26 - (b.x + b.width + 12)));
       }
       hit.hmDone = b;
     }
