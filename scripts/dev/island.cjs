@@ -3,6 +3,8 @@
 //
 //   const app = await launch();                    // own userData, own home (~/.claude, ~/.codex), own hook port
 //   await app.eval("setMode('expanded')");         // run JS in the island (async, returns JSON values)
+//   await app.main("return require('electron').app.getVersion()");   // the same in the main process
+//   await app.stub({ 'spotify:get-state': { connected: true } });   // answer IPC calls yourself; app.calls() lists them
 //   await app.mouse('down', x, y);                 // real, trusted mouse events (also 'up', 'move', 'click')
 //   await app.hook({ session_id, hook_event_name, … });   // speak to it like Claude Code does
 //   await app.shot('file.png'); await app.close();
@@ -33,16 +35,16 @@ async function launch({ boot = 4500, keep = false, prefs = null } = {}) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'lumadock-dev-'));
   const home = path.join(profile, 'home'), userData = path.join(profile, 'userData');
   fs.mkdirSync(home, { recursive: true });
-  const debugPort = await freePort(), hookPort = await freePort();
+  const debugPort = await freePort(), hookPort = await freePort(), mainPort = await freePort();
   const env = { ...process.env, LUMADOCK_USER_DATA: userData, LUMADOCK_HOOK_PORT: String(hookPort), USERPROFILE: home, HOME: home, CODEX_HOME: path.join(home, '.codex') };
   delete env.ELECTRON_RUN_AS_NODE;
-  const child = spawn(require(path.join(ROOT, 'node_modules', 'electron')), [ROOT, `--remote-debugging-port=${debugPort}`], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = spawn(require(path.join(ROOT, 'node_modules', 'electron')), [`--inspect=127.0.0.1:${mainPort}`, ROOT, `--remote-debugging-port=${debugPort}`], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   let stderr = ''; child.stderr.on('data', d => { stderr = (stderr + d).slice(-4000); });
   const exited = new Promise(resolve => child.once('exit', resolve));
   const errors = [];
-  let ws = null;
+  let ws = null, mainWs = null;
   const close = async () => {
-    try { ws?.close(); } catch {}
+    try { ws?.close(); mainWs?.close(); } catch {}
     child.kill();
     await Promise.race([exited, sleep(5000)]); await sleep(300);
     if (!keep) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 });
@@ -70,7 +72,7 @@ async function launch({ boot = 4500, keep = false, prefs = null } = {}) {
     await evaluate('window.__lumadockStayOpen = true'); // the island does not fold away because no mouse is over it
     if (prefs) await evaluate(`Object.assign(window.__lumadockPrefs(), ${JSON.stringify(prefs)})`);
     const mouse = async (kind, x, y) => {
-      const one = (type, buttons) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
+      const one = (type, buttons) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
       if (kind === 'move') return one('mouseMoved', mouse.held ? 1 : 0);
       if (kind === 'down') { await one('mouseMoved', 0); mouse.held = true; return one('mousePressed', 1); }
       if (kind === 'up') { mouse.held = false; return one('mouseReleased', 0); }
@@ -79,9 +81,24 @@ async function launch({ boot = 4500, keep = false, prefs = null } = {}) {
     /** Middle of an element, as the mouse sees it (scrolled into view first). */
     const at = selector => evaluate(`const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null`);
     const click = async selector => { const p = await until(() => at(selector), 5000, `element ${selector}`); await mouse('click', p.x, p.y); };
+    let mainSeq = 0; const mainWaiting = new Map();
+    const main = async js => {
+      if (!mainWs) {
+        const [node] = await (await fetch(`http://127.0.0.1:${mainPort}/json/list`)).json();
+        mainWs = new WebSocket(node.webSocketDebuggerUrl);
+        await new Promise((resolve, reject) => { mainWs.onopen = resolve; mainWs.onerror = reject; });
+        mainWs.onmessage = ev => { const m = JSON.parse(ev.data), done = mainWaiting.get(m.id); mainWaiting.delete(m.id); done?.(m); };
+      }
+      const m = await new Promise(resolve => { const id = ++mainSeq; mainWaiting.set(id, resolve); mainWs.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: `(async () => { ${js} })()`, awaitPromise: true, returnByValue: true, includeCommandLineAPI: true } })); });
+      if (m.error || m.result.exceptionDetails) throw new Error(m.error?.message || m.result.exceptionDetails.exception?.description || m.result.exceptionDetails.text);
+      return m.result.result.value;
+    };
+    const stub = answers => main(`const { ipcMain } = require('electron'); globalThis.__calls ||= [];
+      for (const [channel, answer] of Object.entries(${JSON.stringify(answers)})) { ipcMain.removeHandler(channel); ipcMain.handle(channel, (_e, ...args) => { globalThis.__calls.push([channel, ...args]); return answer; }); }`);
+    const calls = channel => main(`return (globalThis.__calls || []).filter(c => ${JSON.stringify(channel || '')} === '' || c[0] === ${JSON.stringify(channel || '')}).map(c => c.slice(${channel ? 1 : 0}))`);
     const token = () => fs.readFileSync(path.join(userData, 'claude-code-hook-token'), 'utf8').trim();
     const post = (route, body) => fetch(`http://127.0.0.1:${hookPort}${route}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-lumadock-token': token() }, body: JSON.stringify(body) });
-    return { errors, send, eval: evaluate, mouse, at, click, until, sleep, close, profile,
+    return { errors, send, eval: evaluate, main, stub, calls, mouse, at, click, until, sleep, close, profile,
       hook: event => post('/lumadock-hook', event), status: usage => post('/lumadock-status', usage),
       key: async (key, code = key) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: { Escape: 27, Enter: 13, ' ': 32 }[key] || 0 }); },
       type: text => send('Input.insertText', { text }),
