@@ -222,7 +222,9 @@
     aiMonitorSetNotify:enabled => ipcRenderer.invoke('ai-monitor:set-notify', { enabled }),
     aiMonitorHooksReply:(sessionId, text) => ipcRenderer.invoke('ai-monitor:hooks-reply', { sessionId, text }),
     aiMonitorHooksSeen:() => ipcRenderer.invoke('ai-monitor:hooks-seen'),
-    aiMonitorHooksDecide:(sessionId, behavior) => ipcRenderer.invoke('ai-monitor:hooks-decide', { sessionId, behavior }),
+    // opts: { requestId } of the request that was on screen, { held: true } when the button was held down
+    aiMonitorHooksDecide:(sessionId, behavior, opts = {}) => ipcRenderer.invoke('ai-monitor:hooks-decide', { sessionId, behavior, requestId: opts.requestId, held: opts.held === true }),
+    aiMonitorHooksDecideMany: requestIds => ipcRenderer.invoke('ai-monitor:hooks-decide-many', { requestIds }),
     aiMonitorReply:(provider, questionId, text) => ipcRenderer.invoke('ai-monitor:reply', { provider, questionId, text }),
     onAiMonitorState: callback => subscribe('ai-monitor:state', callback),
     onAiMonitorOpen: callback => subscribe('ai-monitor:open', callback),

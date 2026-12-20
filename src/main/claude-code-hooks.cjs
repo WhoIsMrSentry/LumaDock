@@ -12,6 +12,7 @@ const { questionFrom } = require('./ai-monitor-model.cjs');
 const { nodeScriptCommand, detectScriptRunner } = require('./bundled-runtime.cjs');
 const { t } = require('../shared/i18n.cjs');
 const { mapHookEvent } = require('../ui/character/hook-map.js');
+const { assessTool } = require('../shared/command-safety.cjs');
 
 const PORT = Number(process.env.LUMADOCK_HOOK_PORT) || 47823;
 const ROUTE = '/lumadock-hook';
@@ -302,9 +303,17 @@ function createHub(options = {}) {
     try { wait.res.writeHead(200, body ? { 'content-type': 'application/json' } : {}).end(body); } catch {}
     return true;
   }
-  function decide(sessionId, behavior) {
+  // An answer belongs to one request, not to "whatever this session asks now": between reading a request and
+  // clicking, it can be answered in the terminal and a different one can take its place. And a dangerous one
+  // only passes when the button was held, whichever button it came from (the page, the small island, …).
+  function decide(sessionId, behavior, { requestId = '', held = false } = {}) {
     if (!['allow', 'deny'].includes(behavior)) throw new Error(t('monitor.errors.chooseAllowOrDeny'));
-    const s = sessions.get(sessionId);
+    const s = sessions.get(sessionId), asked = s?.permission;
+    if (behavior === 'allow' && asked && asked.kind !== 'tool') throw new Error(t('monitor.errors.requestChanged')); // a question or a plan has its own answer
+    if (asked?.id && waiting.has(sessionId)) {
+      if (behavior === 'allow' || requestId) { if (requestId !== asked.id) throw new Error(t('monitor.errors.requestChanged')); }
+      if (behavior === 'allow' && asked.level === 'danger' && held !== true) throw new Error(t('monitor.errors.holdToAllow'));
+    }
     const decision = behavior === 'allow' ? { behavior: 'allow', updatedInput: s?.permissionInput || {} } : { behavior: 'deny', message: t('status.permissionCodexDenied') };
     if (!release(sessionId, decision)) throw new Error(t('monitor.errors.alreadyAnswered'));
     if (s) {
@@ -313,6 +322,28 @@ function createHub(options = {}) {
       if (behavior === 'deny') setCharacterFx(s, { hook_event_name: 'PermissionDenied' });
     }
     onChange(); return { ok: true };
+  }
+
+  // Every tool request that is open right now, oldest first.
+  function pendingRequests(agent) {
+    return [...sessions.values()]
+      .filter(s => waiting.has(s.id) && s.permission?.kind === 'tool' && (!agent || (s.agent || 'claude') === agent))
+      .sort((a, b) => a.permission.at - b.permission.at)
+      .map(s => ({ ...s.permission, sessionId: s.id, project: s.project || '' }));
+  }
+  // "Allow these N": exactly the requests that were on screen (their ids), and only the harmless kind.
+  // Anything that was answered, replaced or needs a look of its own is skipped, never allowed.
+  function decideMany(requestIds) {
+    const ids = [...new Set((Array.isArray(requestIds) ? requestIds : []).map(String))].slice(0, 50);
+    if (!ids.length) throw new Error(t('monitor.errors.requestChanged'));
+    const open = new Map(pendingRequests().map(r => [r.id, r]));
+    let allowed = 0;
+    for (const id of ids) {
+      const r = open.get(id);
+      if (r?.level !== 'ok') continue;
+      try { decide(r.sessionId, 'allow', { requestId: id }); allowed++; } catch {}
+    }
+    return { ok: true, allowed, skipped: ids.length - allowed };
   }
 
   // Multiple-choice question (AskUserQuestion): answers map question text → chosen label(s) or your own text.
@@ -453,7 +484,11 @@ function createHub(options = {}) {
         const input = event.tool_input && typeof event.tool_input === 'object' ? event.tool_input : {};
         s.permissionInput = input; s.ask = null; s.plan = null;
         s.state = 'question'; setDetail(s, 'status.needsPermission');
-        s.permission = { kind: 'tool', tool: toolLabel(event, who.short), what: toolDetail(event) };
+        // Judged on the full command; `what` is only the short text for small places, `full` what the page shows.
+        const risk = assessTool(event), full = toolDetail(event, 8000);
+        s.permission = { kind: 'tool', id: randomBytes(8).toString('hex'), at: now, tool: toolLabel(event, who.short), what: toolDetail(event),
+          full, run: Boolean(input.command), cut: toolDetail(event, Infinity).length > full.length, level: risk.level, reason: risk.reason };
+        if (s.permission.cut && risk.level === 'ok') { s.permission.level = 'review'; s.permission.reason = 'unknown'; } // not all of it can be shown
         if (event.tool_name === 'AskUserQuestion' && Array.isArray(input.questions)) {
           s.ask = input.questions.slice(0, 4).map(q => ({ question: String(q?.question || ''), header: String(q?.header || '').slice(0, 20),
             multiSelect: Boolean(q?.multiSelect), options: (Array.isArray(q?.options) ? q.options : []).slice(0, 6)
@@ -606,7 +641,7 @@ function createHub(options = {}) {
       plan: waiting.has(top.id) ? top.plan || null : null, stats: top.stats || {}, steps: (top.steps || []).slice(-8), prompt: top.prompt || '', files: (top.files || []).slice(-8), commands: (top.commands || []).slice(-3), code: top.code || null, run: top.run || null, canJump: Boolean(top.pid), canReply: replies.has(top.id) && !waiting.has(top.id), permission: top.permission && waiting.has(top.id) ? top.permission : null,
       tokens: top.tokens || null, costUsd: top.costUsd ?? null,
       characterFx: top.characterFx || null, subagentCount: top.subagentCount || 0,
-      source: { process: who.name, title: top.project }, list: list.slice(0, 4).map(item) };
+      source: { process: who.name, title: top.project }, pending: pendingRequests(agent), list: list.slice(0, 4).map(item) };
   }
   const pidOf = sessionId => sessions.get(sessionId)?.pid || null;
   // The window was closed: learn it again from the next hook.
@@ -621,7 +656,7 @@ function createHub(options = {}) {
   return { projects, start, stop, install, uninstall, installed, installCodex, uninstallCodex, codexInstalled, codexAvailable,
     installGemini, uninstallGemini, geminiInstalled, geminiAvailable,
     installCursor, uninstallCursor, cursorInstalled, cursorAvailable,
-    history: () => history.slice(), view, apply, applyUsage, decide, seen, reply, answerQuestions, decidePlan, pidOf, forgetWindow, getModel, setModel, PORT };
+    history: () => history.slice(), view, apply, applyUsage, decide, decideMany, pendingRequests, seen, reply, answerQuestions, decidePlan, pidOf, forgetWindow, getModel, setModel, PORT };
 }
 
 // Groups for "what Claude did" (read 3 · edited 2 · ran 1 ...).
@@ -663,10 +698,10 @@ function toolLabel(event, who = 'Claude') {
   return t(info.key, info.params);
 }
 // What exactly will happen, so you can judge before allowing.
-function toolDetail(event) {
+function toolDetail(event, max = 300) {
   const input = event.tool_input || {};
   const text = input.command || input.file_path || input.url || input.query || input.pattern || '';
-  return String(text).slice(0, 300);
+  return String(text).slice(0, max);
 }
 // After its reset time a usage window starts again at 0%.
 const live = (w, now) => (w && w.resetsAt && w.resetsAt * 1000 <= now ? { used: 0, resetsAt: null } : w);
