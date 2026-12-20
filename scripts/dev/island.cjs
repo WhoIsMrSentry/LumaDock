@@ -1,0 +1,95 @@
+'use strict';
+// Start the real LumaDock isolated and drive it: screenshots (snap.cjs) and UI tests (tests/ui/*.ui.cjs).
+//
+//   const app = await launch();                    // own userData, own home (~/.claude, ~/.codex), own hook port
+//   await app.eval("setMode('expanded')");         // run JS in the island (async, returns JSON values)
+//   await app.mouse('down', x, y);                 // real, trusted mouse events (also 'up', 'move', 'click')
+//   await app.hook({ session_id, hook_event_name, … });   // speak to it like Claude Code does
+//   await app.shot('file.png'); await app.close();
+//
+// Nothing of the installed app, its settings or the real ~/.claude is read or changed.
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const freePort = () => new Promise(resolve => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
+
+async function until(fn, timeoutMs, what) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    let value = null;
+    try { value = await fn(); } catch {}
+    if (value) return value;
+    if (Date.now() > deadline) throw new Error(`timed out: ${what}`);
+    await sleep(100);
+  }
+}
+
+async function launch({ boot = 4500, keep = false, prefs = null } = {}) {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'lumadock-dev-'));
+  const home = path.join(profile, 'home'), userData = path.join(profile, 'userData');
+  fs.mkdirSync(home, { recursive: true });
+  const debugPort = await freePort(), hookPort = await freePort();
+  const env = { ...process.env, LUMADOCK_USER_DATA: userData, LUMADOCK_HOOK_PORT: String(hookPort), USERPROFILE: home, HOME: home, CODEX_HOME: path.join(home, '.codex') };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const child = spawn(require(path.join(ROOT, 'node_modules', 'electron')), [ROOT, `--remote-debugging-port=${debugPort}`], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+  let stderr = ''; child.stderr.on('data', d => { stderr = (stderr + d).slice(-4000); });
+  const exited = new Promise(resolve => child.once('exit', resolve));
+  const errors = [];
+  let ws = null;
+  const close = async () => {
+    try { ws?.close(); } catch {}
+    child.kill();
+    await Promise.race([exited, sleep(5000)]); await sleep(300);
+    if (!keep) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 });
+  };
+  try {
+    const target = await until(async () => (await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json()).find(t => t.type === 'page' && /mascot\.html/.test(t.url)), 40000, 'the island window');
+    ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
+    let seq = 0; const waiting = new Map();
+    ws.onmessage = ev => {
+      const m = JSON.parse(ev.data);
+      if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description || m.params.exceptionDetails?.text);
+      else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map(a => a.value ?? a.description ?? '').join(' '));
+      const w = waiting.get(m.id); if (!w) return; waiting.delete(m.id);
+      if (m.error) w.reject(new Error(m.error.message)); else w.resolve(m.result);
+    };
+    const send = (method, params = {}) => new Promise((resolve, reject) => { const id = ++seq; waiting.set(id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params })); });
+    await send('Page.enable'); await send('Runtime.enable');
+    const evaluate = async js => {
+      const r = await send('Runtime.evaluate', { expression: `(async () => { ${js} })()`, awaitPromise: true, returnByValue: true });
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+      return r.result.value;
+    };
+    await sleep(boot);
+    await evaluate('window.__lumadockStayOpen = true'); // the island does not fold away because no mouse is over it
+    if (prefs) await evaluate(`Object.assign(window.__lumadockPrefs(), ${JSON.stringify(prefs)})`);
+    const mouse = async (kind, x, y) => {
+      const one = (type, buttons) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
+      if (kind === 'move') return one('mouseMoved', mouse.held ? 1 : 0);
+      if (kind === 'down') { await one('mouseMoved', 0); mouse.held = true; return one('mousePressed', 1); }
+      if (kind === 'up') { mouse.held = false; return one('mouseReleased', 0); }
+      await one('mouseMoved', 0); await one('mousePressed', 1); return one('mouseReleased', 0);
+    };
+    /** Middle of an element, as the mouse sees it (scrolled into view first). */
+    const at = selector => evaluate(`const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null`);
+    const click = async selector => { const p = await until(() => at(selector), 5000, `element ${selector}`); await mouse('click', p.x, p.y); };
+    const token = () => fs.readFileSync(path.join(userData, 'claude-code-hook-token'), 'utf8').trim();
+    const post = (route, body) => fetch(`http://127.0.0.1:${hookPort}${route}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-lumadock-token': token() }, body: JSON.stringify(body) });
+    return { errors, send, eval: evaluate, mouse, at, click, until, sleep, close, profile,
+      hook: event => post('/lumadock-hook', event), status: usage => post('/lumadock-status', usage),
+      key: async (key, code = key) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: { Escape: 27, Enter: 13, ' ': 32 }[key] || 0 }); },
+      type: text => send('Input.insertText', { text }),
+      shot: async file => { const { data } = await send('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(data, 'base64')); return file; } };
+  } catch (error) {
+    await close();
+    throw new Error(`${error.message}${stderr ? '\n' + stderr : ''}`);
+  }
+}
+
+module.exports = { launch, until, sleep, ROOT };
