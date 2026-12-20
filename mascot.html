@@ -4457,48 +4457,8 @@ window.lumadock?.onMediaArtworkLoaded?.(data => {
 });
 
 
-function drawSpotify(
-  content
-) {
-  drawGhost(
-    content.x +
-    content.width -
-    42,
-    content.y +
-    content.height /
-    2,
-    58
-  );
-
-
-  text(
-    spotifyState.track
-      ?.name ||
-      __t('spotify.nothingPlayingTitle'),
-
-    content.x +
-    110,
-    content.y +
-    32,
-    14,
-    '#fff',
-    600
-  );
-
-
-  text(
-    spotifyState.track
-      ?.artist ||
-      __t('spotify.nothingPlayingPrompt'),
-
-    content.x +
-    110,
-    content.y +
-    52,
-    10,
-    '#8f998d'
-  );
-}
+// What lies under the Media page (src/ui/pages/media-page.js replaces it).
+function drawSpotify() {}
 
 
 // ============================================================
@@ -6083,6 +6043,7 @@ try {
 <script src="./src/ui/island-window-ui.js"></script>
 <script src="./src/ui/pages/tools-page.js"></script>
 <script src="./src/ui/pages/now-page.js"></script>
+<script src="./src/ui/pages/media-page.js"></script>
 
 </body>
 
