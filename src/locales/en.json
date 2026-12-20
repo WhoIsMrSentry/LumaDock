@@ -505,7 +505,7 @@
     "copiedColor": "{hex} copied",
     "limitWord": "Limit",
     "appsLabels": {
-      "tray": "Tray",
+      "tray": "Shelf",
       "clips": "Clipboard",
       "note": "Notes",
       "system": "System",
@@ -625,57 +625,35 @@
     "stopwatch": "Stopwatch"
   },
   "trayApp": {
-    "title": "Tray",
-    "subHasFiles": "Drag a file out, or click to open it",
-    "subEmpty": "Drop files on the island to keep them handy",
-    "dropRelease": "Let go, I'll catch it!",
-    "emptyTitle": "Your tray is empty",
-    "emptySub": "Drop a file on LumaDock to keep it for a bit",
-    "removeLabel": "Remove {name} from the tray",
-    "caughtInTray": "In your tray",
+    "removeLabel": "Remove {name} from the shelf",
+    "caughtInTray": "On your shelf",
     "processingFiles": "{count} files…",
     "processingFile": "Working…",
-    "willSaveToTray": "The file will go into your tray",
     "mirrorTitle": "Mirror",
     "mirrorSub": "Quick check before your call · camera stops when you leave",
     "noCameraError": "No camera found, or Windows denied access (Settings → Privacy → Camera).",
-    "notInTray": "This file is not in your tray.",
-    "qrShareBtn": "QR Drop",
+    "notInTray": "This file is not on your shelf.",
     "qrStop": "Stop sharing",
-    "qrTitle": "Send to Phone via Wi-Fi",
-    "qrSub": "Scan with your camera to download ({count} files)",
+    "qrTitle": "Send to your phone",
+    "qrSub": "Scan with your camera to download ({count})",
     "qrCopyUrl": "Copy link",
-    "pickFilesBtn": "Add Files"
+    "pickFilesBtn": "Add files"
   },
   "toolsPage": {
     "clipboardTitle": "Clipboard",
-    "clipboardSub": "Your recent copied text & images · click to copy",
     "clipboardEmptyTitle": "Nothing copied yet",
     "clipboardEmptySub": "Copy something (Ctrl + C) and it will appear here.",
     "noteTitle": "Note",
-    "noteSub": "Jot something down · saved automatically",
     "notePlaceholder": "Type here…",
-    "clipNotFound": "Not found.",
-    "imageLabel": "Image",
     "ocrBtn": "Copy text (OCR)",
     "ocrCopied": "Text extracted & copied ✓",
     "ocrEmpty": "No readable text found.",
-    "recentTab": "Recent",
-    "vaultTab": "Vault",
-    "vaultEmpty": "Vault is empty",
-    "vaultEmptySub": "Star items in Recent clips to pin them permanently here.",
-    "noteTab": "Note",
-    "promptsTab": "Prompts",
     "todoPh": "Add a quick task…",
     "promptBodyPh": "Write reusable prompt template…",
     "qrGenPh": "Enter URL or text to generate QR...",
-    "qrAlwaysTitle": "Instant Offline QR Generator",
-    "qrAlwaysSub": "Generate QR codes anytime or scan copied images.",
-    "ocrSnipBtn": "Snip Screen & OCR",
-    "ocrPickFileBtn": "Pick Image File",
-    "ocrEmptyPlaceholder": "Extracted OCR text will appear here...",
-    "stickyBtn": "Pin Note",
-    "stickyOpened": "Desktop sticky note opened"
+    "ocrSnipBtn": "Select on screen",
+    "ocrPickFileBtn": "Open a picture",
+    "stickyBtn": "Pin Note"
   },
   "command": {
     "title": "Quick Command",
@@ -735,7 +713,7 @@
     "calendarUnreachable": "Calendar unreachable ({status}).",
     "cityNotFound": "City not found.",
     "fileOutsideDownloads": "File is outside Downloads.",
-    "fileNotInTray": "This file is not in your tray."
+    "fileNotInTray": "This file is not on your shelf."
   },
   "buddy": {
     "overlay": {
@@ -1116,7 +1094,7 @@
       },
       "tray_5": {
         "name": "File Keeper",
-        "how": "Drop or add 5+ files to the Tray"
+        "how": "Put 5 or more files on the shelf"
       },
       "snip_ocr": {
         "name": "Text Scanner",
@@ -1545,7 +1523,7 @@
         "A focus timer. Robo keeps distractions away for a while."
       ],
       "tray": [
-        "Tray",
+        "Shelf",
         "Drop files into the island and grab them again later."
       ],
       "clips": [
@@ -1791,7 +1769,7 @@
     "noteDesc": "Auto-saved notepad, multi-task To-Do list & AI prompt templates",
     "focusName": "Focus & Ambient Audio",
     "focusDesc": "Pomodoro timer, Flow Guard & Rain/Cafe/Brown noise mixer",
-    "trayName": "Tray, ZIP & Converter",
+    "trayName": "Shelf, ZIP & Converter",
     "trayDesc": "File drop basket, Wi-Fi QR share, WebP/JPG shrink & EXIF strip",
     "devName": "Dev Hub",
     "devDesc": "Git branch status, localhost port killer & instant EN↔TR translate",
@@ -1900,7 +1878,11 @@
     "edit": "Choose apps"
   },
   "nowPage": {
-    "cards": {"focus": "Focus", "weather": "Weather", "system": "System"},
+    "cards": {
+      "focus": "Focus",
+      "weather": "Weather",
+      "system": "System"
+    },
     "say": {
       "asks": "{name} needs your OK",
       "error": "{name} hit an error",
@@ -1942,5 +1924,73 @@
     "syncHelp": "Lyrics too early or too late? Shift them; a click on the number resets.",
     "inIsland": "Show the running line in the small island",
     "remove": "Remove from the list"
+  },
+  "shelfPage": {
+    "files": "Files",
+    "clips": "Clipboard",
+    "notes": "Notes",
+    "sub": {
+      "recent": "Recent",
+      "pinned": "Pinned",
+      "qr": "QR",
+      "ocr": "Text from pictures",
+      "note": "Note",
+      "todo": "To-do",
+      "prompts": "Templates"
+    },
+    "emptyTitle": "Your shelf is empty",
+    "emptyText": "Drop files on the island, even while it is small. They wait here until you drag them to where you need them. The originals stay where they are.",
+    "hint": "Drag files out, or click to choose what to do with them",
+    "selectAll": "Select all",
+    "selectNone": "Deselect",
+    "selected": "{count} selected",
+    "keep": {
+      "24": "Kept for a day",
+      "168": "Kept for a week",
+      "0": "Kept until you remove them"
+    },
+    "leaves": "Leaves the shelf {when}",
+    "stays": "Pinned, stays on the shelf",
+    "missing": "Not there any more",
+    "folder": "Folder",
+    "open": "Open",
+    "reveal": "Show in folder",
+    "copyPath": "Copy path",
+    "copyTo": "Copy to folder",
+    "phone": "Phone",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "remove": "Remove",
+    "undo": "Undo",
+    "add": "Add",
+    "removed": "Off the shelf: {count}. The files themselves are untouched.",
+    "pathCopied": "Path copied",
+    "copiedTo": "Copied to {folder}: {count}",
+    "zipDone": "{name} is ready on the shelf",
+    "imageTools": "Picture tools",
+    "imageHint": "Makes a new file, the original stays",
+    "smaller": "Smaller JPG",
+    "strip": "Without location data",
+    "converted": "New pictures on the shelf: {count}",
+    "working": "Working on it…",
+    "notAFile": "That is not a file on this computer, so it can't go on the shelf.",
+    "shareTime": "Your phone needs to be on the same Wi-Fi. Sharing ends by itself after 20 minutes.",
+    "toShelf": "Put on the shelf",
+    "toZip": "Make a ZIP",
+    "toPhone": "Send to phone",
+    "toAi": "Give to your AI",
+    "pathsForAi": "Paths copied, paste them into your chat.",
+    "copyAgain": "Copy again",
+    "noPins": "Nothing pinned",
+    "noPinsText": "Pin a text under Recent and it stays here, also after a restart.",
+    "qrText": "Type a link or text and scan the code with your phone. QR codes in pictures you copy show up here too.",
+    "qrReady": "Scan it with your phone's camera.",
+    "useQr": "Open or copy",
+    "addLogin": "Add to the vault",
+    "ocrTitle": "Read text from a picture",
+    "ocrText": "Select a part of your screen or choose a picture. It is read on this computer.",
+    "noTodos": "All done",
+    "noTodosText": "Add something above and tick it off later.",
+    "promptName": "Name"
   }
 }

@@ -57,7 +57,7 @@
 
   // Smooth page changes: canvas pages fade in, DOM pages fade + slide in.
   let lastView = null, changedAt = 0;
-  const ROOTS = ['lumadock-ai-monitor', 'lumadock-settings-v2', 'lumadock-extras', 'lumadock-focus', 'lumadock-tools', 'lumadock-hub', 'lumadock-studio', 'lumadock-github', 'lumadock-power', 'lumadock-project-v2'];
+  const ROOTS = ['lumadock-ai-monitor', 'lumadock-settings-v2', 'lumadock-extras', 'lumadock-focus', 'lumadock-hub', 'lumadock-studio', 'lumadock-github', 'lumadock-power', 'lumadock-project-v2'];
   (function watch() {
     const view = typeof currentView !== 'undefined' ? currentView : '';
     const m = typeof mode !== 'undefined' ? mode : 'rest';
@@ -110,7 +110,7 @@
 .tc-page-head{display:flex;align-items:flex-start;gap:10px;height:${PAGE.bodyY - 6}px;flex:none}
 .tc-page-head > div{flex:1;min-width:0}
 /* Same Windows 11 font in every panel */
-#lumadock-ai-monitor,#lumadock-ai-monitor *,#lumadock-settings-v2,#lumadock-settings-v2 *,#lumadock-extras,#lumadock-extras *,#lumadock-focus,#lumadock-focus *,#lumadock-tools,#lumadock-tools *:not(.tl-clip),#lumadock-studio,#lumadock-studio *{font-family:"Inter Variable","Segoe UI Variable Text","Segoe UI",sans-serif !important}
+#lumadock-ai-monitor,#lumadock-ai-monitor *,#lumadock-settings-v2,#lumadock-settings-v2 *,#lumadock-extras,#lumadock-extras *,#lumadock-focus,#lumadock-focus *,#lumadock-studio,#lumadock-studio *{font-family:"Inter Variable","Segoe UI Variable Text","Segoe UI",sans-serif !important}
 .tc-page-title{font-family:"Inter Variable","Segoe UI Variable Display","Segoe UI",sans-serif !important;letter-spacing:-.2px}
 .tc-enter{animation:tc-enter .24s cubic-bezier(.2,.8,.2,1)}
 @keyframes tc-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}

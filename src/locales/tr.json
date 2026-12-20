@@ -505,7 +505,7 @@
     "copiedColor": "{hex} kopyalandı",
     "limitWord": "Limit",
     "appsLabels": {
-      "tray": "Çekmece",
+      "tray": "Raf",
       "clips": "Pano",
       "note": "Notlar",
       "system": "Sistem",
@@ -625,57 +625,35 @@
     "stopwatch": "Kronometre"
   },
   "trayApp": {
-    "title": "Çekmece",
-    "subHasFiles": "Dosyayı dışarı sürükleyin veya açmak için tıklayın",
-    "subEmpty": "Dosyaları geçici olarak saklamak için adaya bırakın",
-    "dropRelease": "Bırakın, yakalayayım!",
-    "emptyTitle": "Çekmeceniz boş",
-    "emptySub": "Geçici olarak saklamak için LumaDock'a bir dosya sürükleyin",
-    "removeLabel": "{name} dosyasını çekmeceden çıkar",
-    "caughtInTray": "Çekmecenizde",
+    "removeLabel": "{name} dosyasını raftan kaldır",
+    "caughtInTray": "Rafınızda",
     "processingFiles": "{count} dosya…",
     "processingFile": "İşleniyor…",
-    "willSaveToTray": "Dosya çekmecenize eklenecek",
     "mirrorTitle": "Ayna",
     "mirrorSub": "Görüntülü görüşme öncesi hızlı kontrol · çıkınca kamera kapanır",
     "noCameraError": "Kamera bulunamadı veya Windows erişime izin vermiyor (Ayarlar → Gizlilik → Kamera).",
-    "notInTray": "Bu dosya çekmecede değil.",
-    "qrShareBtn": "QR Drop",
-    "qrStop": "Paylaşımı Durdur",
-    "qrTitle": "Wi-Fi ile Telefona Gönder",
-    "qrSub": "İndirmek için telefon kamerasıyla okutun ({count} dosya)",
-    "qrCopyUrl": "Linki Kopyala",
-    "pickFilesBtn": "Dosya Ekle"
+    "notInTray": "Bu dosya rafta değil.",
+    "qrStop": "Paylaşımı durdur",
+    "qrTitle": "Telefona gönder",
+    "qrSub": "İndirmek için kamerayla okutun ({count} dosya)",
+    "qrCopyUrl": "Bağlantıyı kopyala",
+    "pickFilesBtn": "Dosya ekle"
   },
   "toolsPage": {
     "clipboardTitle": "Pano",
-    "clipboardSub": "Son kopyalanan metin ve görseller · kopyalamak için tıklayın",
     "clipboardEmptyTitle": "Henüz bir şey kopyalanmadı",
     "clipboardEmptySub": "Bir şey kopyalayın (Ctrl + C), burada görünecektir.",
     "noteTitle": "Not",
-    "noteSub": "Hızlı not alın · otomatik olarak kaydedilir",
     "notePlaceholder": "Buraya yazın…",
-    "clipNotFound": "Bulunamadı.",
-    "imageLabel": "Görsel",
     "ocrBtn": "Yazıyı Al (OCR)",
     "ocrCopied": "Metin okundu ve kopyalandı ✓",
     "ocrEmpty": "Görselde okunabilir metin bulunamadı.",
-    "recentTab": "Sonlar",
-    "vaultTab": "Kasa",
-    "vaultEmpty": "Kasa boş",
-    "vaultEmptySub": "Kalıcı sabitlemek için son kopyalardaki simgesine tıklayın.",
-    "noteTab": "Not",
-    "promptsTab": "Şablonlar",
     "todoPh": "Hızlı görev ekle…",
     "promptBodyPh": "Yeniden kullanılabilir prompt şablonu yazın…",
     "qrGenPh": "QR oluşturmak için metin veya URL yazın...",
-    "qrAlwaysTitle": "Anında Çevrimdışı QR Üretici",
-    "qrAlwaysSub": "Pano boşken bile anında QR oluşturun veya görsellerden okuyun.",
-    "ocrSnipBtn": "Ekrandan Alan Seç & OCR",
-    "ocrPickFileBtn": "Görsel Dosya Seç",
-    "ocrEmptyPlaceholder": "Görselden veya ekrandan okunan metin burada görünecek...",
-    "stickyBtn": "Yapışkan Not",
-    "stickyOpened": "Masaüstü yapışkan notu açıldı"
+    "ocrSnipBtn": "Ekrandan seç",
+    "ocrPickFileBtn": "Resim aç",
+    "stickyBtn": "Yapışkan Not"
   },
   "command": {
     "title": "Hızlı Komut",
@@ -735,7 +713,7 @@
     "calendarUnreachable": "Takvime ulaşılamadı ({status}).",
     "cityNotFound": "Şehir bulunamadı.",
     "fileOutsideDownloads": "Dosya İndirilenler klasörü dışında.",
-    "fileNotInTray": "Bu dosya çekmecede değil."
+    "fileNotInTray": "Bu dosya rafta değil."
   },
   "buddy": {
     "overlay": {
@@ -1545,7 +1523,7 @@
         "Odaklanma sayacı. Robo dikkatinizin dağılmasını önler."
       ],
       "tray": [
-        "Çekmece",
+        "Raf",
         "Dosyaları adaya bırakın ve daha sonra kolayca alın."
       ],
       "clips": [
@@ -1791,7 +1769,7 @@
     "noteDesc": "Otomatik not, çoklu görev listesi & hazır AI şablonları",
     "focusName": "Odak & Ortam Sesleri",
     "focusDesc": "Pomodoro sayacı, Flow Odak Kalkanı & yağmur/kafe/brown sesi",
-    "trayName": "Çekmece, ZIP & Dönüştür",
+    "trayName": "Raf, ZIP & Dönüştür",
     "trayDesc": "Dosya tutucu, Wi-Fi QR paylaşım, WebP/JPG küçültme & EXIF sil",
     "devName": "Geliştirici Merkezi",
     "devDesc": "Git dalı durumu, localhost port kapatma & anlık EN↔TR çeviri",
@@ -1900,7 +1878,11 @@
     "edit": "Uygulamaları seç"
   },
   "nowPage": {
-    "cards": {"focus": "Odak", "weather": "Hava", "system": "Sistem"},
+    "cards": {
+      "focus": "Odak",
+      "weather": "Hava",
+      "system": "Sistem"
+    },
     "say": {
       "asks": "{name} onayını bekliyor",
       "error": "{name} bir hatayla karşılaştı",
@@ -1942,5 +1924,73 @@
     "syncHelp": "Sözler erken veya geç mi geliyor? Buradan kaydır; sayıya tıklayınca sıfırlanır.",
     "inIsland": "Söylenen satırı küçük adada göster",
     "remove": "Listeden kaldır"
+  },
+  "shelfPage": {
+    "files": "Dosyalar",
+    "clips": "Pano",
+    "notes": "Notlar",
+    "sub": {
+      "recent": "Son",
+      "pinned": "Sabit",
+      "qr": "QR",
+      "ocr": "Resimden yazı",
+      "note": "Not",
+      "todo": "Yapılacaklar",
+      "prompts": "Şablonlar"
+    },
+    "emptyTitle": "Rafınız boş",
+    "emptyText": "Dosyaları adaya bırakın, ada küçükken de olur. Siz gereken yere sürükleyene kadar burada bekler. Asıl dosyalar yerinde kalır.",
+    "hint": "Dosyaları dışarı sürükleyin veya ne yapacağınızı seçmek için tıklayın",
+    "selectAll": "Tümünü seç",
+    "selectNone": "Seçimi bırak",
+    "selected": "{count} seçili",
+    "keep": {
+      "24": "Bir gün durur",
+      "168": "Bir hafta durur",
+      "0": "Siz kaldırana kadar durur"
+    },
+    "leaves": "Raftan çıkış: {when}",
+    "stays": "Sabit, rafta kalır",
+    "missing": "Artık yerinde yok",
+    "folder": "Klasör",
+    "open": "Aç",
+    "reveal": "Klasörde göster",
+    "copyPath": "Yolu kopyala",
+    "copyTo": "Klasöre kopyala",
+    "phone": "Telefon",
+    "pin": "Sabitle",
+    "unpin": "Sabitlemeyi kaldır",
+    "remove": "Kaldır",
+    "undo": "Geri al",
+    "add": "Ekle",
+    "removed": "Raftan kaldırıldı: {count}. Dosyaların kendisi duruyor.",
+    "pathCopied": "Yol kopyalandı",
+    "copiedTo": "{folder} klasörüne kopyalandı: {count}",
+    "zipDone": "{name} rafta hazır",
+    "imageTools": "Resim araçları",
+    "imageHint": "Yeni dosya oluşturur, asıl dosya kalır",
+    "smaller": "Küçük JPG",
+    "strip": "Konum bilgisi olmadan",
+    "converted": "Rafa eklenen yeni resim: {count}",
+    "working": "Hazırlanıyor…",
+    "notAFile": "Bu, bilgisayarınızdaki bir dosya olmadığı için rafa konamıyor.",
+    "shareTime": "Telefonunuz aynı Wi-Fi ağında olmalı. Paylaşım 20 dakika sonra kendiliğinden biter.",
+    "toShelf": "Rafa koy",
+    "toZip": "ZIP yap",
+    "toPhone": "Telefona gönder",
+    "toAi": "AI'ya ver",
+    "pathsForAi": "Yollar kopyalandı, sohbetinize yapıştırın.",
+    "copyAgain": "Yeniden kopyala",
+    "noPins": "Sabitlenen yok",
+    "noPinsText": "Son sekmesinde bir metni sabitleyin, yeniden başlatınca da burada kalır.",
+    "qrText": "Bir bağlantı veya metin yazın, kodu telefonunuzla okutun. Kopyaladığınız resimlerdeki QR kodlar da burada görünür.",
+    "qrReady": "Telefonunuzun kamerasıyla okutun.",
+    "useQr": "Aç veya kopyala",
+    "addLogin": "Kasaya ekle",
+    "ocrTitle": "Resimdeki yazıyı alın",
+    "ocrText": "Ekrandan bir alan seçin veya bir resim açın. Okuma bu bilgisayarda yapılır.",
+    "noTodos": "Hepsi tamam",
+    "noTodosText": "Yukarıdan bir şey ekleyin, bitince işaretleyin.",
+    "promptName": "Ad"
   }
 }

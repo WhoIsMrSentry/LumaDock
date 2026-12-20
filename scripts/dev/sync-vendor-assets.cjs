@@ -23,7 +23,8 @@ const ICONS = {
   refresh: 'refresh-cw', play: 'play', pause: 'pause', next: 'skip-forward', prev: 'skip-back', mic: 'mic', camera: 'camera',
   battery: 'battery-charging', wifi: 'wifi', cpu: 'cpu', lock: 'lock', eye: 'eye', user: 'user', palette: 'palette',
   shirt: 'shirt', calendar: 'calendar', bell: 'bell', moon: 'moon', sun: 'sun', focus: 'focus', monitor: 'monitor',
-  studio: 'app-window', relay: 'shield-check', mirror: 'scan-face', more: 'ellipsis', back: 'arrow-left', link: 'link'
+  studio: 'app-window', relay: 'shield-check', mirror: 'scan-face', more: 'ellipsis', back: 'arrow-left', link: 'link',
+  undo: 'undo-2', phone: 'smartphone', qr: 'qr-code', scanText: 'scan-text'
 };
 
 function svgInner(file) {

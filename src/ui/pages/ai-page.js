@@ -251,7 +251,9 @@
       if (measured !== now && el.rail.offsetHeight) { measured = now; const end = el.rail.lastElementChild; bottom = end ? end.offsetTop + end.offsetHeight : 0; }
       return bottom;
     }
-    return { update, railBottom };
+    /** The draft was changed from outside (files from the shelf). */
+    function showDraft() { const box = el.foot.querySelector('[data-reply]'); if (box) { box.value = ctl.draft(); box.focus(); } }
+    return { update, railBottom, showDraft };
   }
 
   const style = document.createElement('style');
