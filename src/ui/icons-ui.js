@@ -187,7 +187,7 @@
     if (onNow) icon('plus', editX, hy + 18, 19);
     icon('speaker', soundX, hy + 18, 19, LINE, volume); icon('gear', settingsX, hy + 18, 18); icon('collapse', collapseX, hy + 18, 19); drawPower(powerX, hy + 18, inside(pointer.x, pointer.y, hit.power) || quitAsk > 0);
     // editing the home widgets: a Done button (like iPhone) and a hint cleanly inside wings without crossing the notch
-    if (currentView === 'home' && window.__lumadockHomeEditing?.() && !window.__lumadockGalleryOpen?.() && !barOpen) {
+    if (currentView === 'home' && window.__lumadockHomeEditing?.() && !barOpen) {
       const t = key => (window.__lumadockT ? window.__lumadockT(key) : key);
       const doneX = editX + 20, maxDoneW = nz.active ? Math.min(62, Math.max(44, (nz.notchLeft - 8) - doneX)) : 62;
       const b = { x: doneX, y: hy + 5, width: maxDoneW, height: 26 }, over = inside(pointer.x, pointer.y, b);
@@ -229,7 +229,7 @@
     }
     if (alpha > 0.35 && mode === 'expanded') {
       for (const b of sectionBoxes) hit['sec_' + b.id] = { x: b.x, y: b.y, width: b.width, height: b.height };
-      hit.home = hit.sec_now; hit.appsMenu = null; hit.chat = null; // older code checks these
+      hit.home = hit.sec_now; hit.chat = null; // older code checks these
       hit.editWidgets = onNow ? { x: editX - 15, y: hy + 2, width: 30, height: 30 } : null;
       hit.sound = { x: soundX - 16, y: hy + 1, width: 32, height: 31 };
       hit.settings = { x: settingsX - 15, y: hy + 2, width: 30, height: 30 };
@@ -289,13 +289,6 @@
       if (window.__lumadockHomeEditing?.()) window.__lumadockHomeEdit?.(false);
       window.__lumadockHaptic?.('level');
       setView('home'); setMode('expanded'); return;
-    }
-    if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.appsMenu)) {
-      stop();
-      if (currentView === 'monitor') window.__lumadockMonitor?.small?.();
-      if (window.__lumadockHomeEditing?.()) window.__lumadockHomeEdit?.(false);
-      window.__lumadockHaptic?.('level');
-      setView('apps'); setMode('expanded'); return;
     }
     if (mode === 'expanded' && inside(e.clientX, e.clientY, hit.chat)) {
       stop();

@@ -143,10 +143,5 @@
     if (view === 'claude') { window.__lumadockMonitor?.open('claudecode'); return; }
     setMode('expanded'); setView(view);
   });
-  // the tiles on the canvas home screen
-  canvas.addEventListener('click', e => {
-    if (mode !== 'expanded' || !['home', 'apps', 'shortcuts'].includes(currentView)) return;
-    for (const [key, view] of [['trayApp', 'tray'], ['clipsApp', 'clips'], ['noteApp', 'note']]) if (inside(e.clientX, e.clientY, hit[key])) { e.preventDefault(); e.stopImmediatePropagation(); setView(view); return; }
-  }, true);
   S.load(); S.loadVault();
 })();

@@ -1,70 +1,13 @@
 'use strict';
-// Island extras (renderer): quick mirror, volume bar, battery warnings, weather + calendar
-// on the home screen, and the album colour used by the Spotify screen and sound wave.
+// Island extras (renderer): volume bar, battery warnings, updates, weather and calendar data,
+// and the album colour used by the Spotify screen and sound wave.
 (function islandExtras() {
   const api = window.lumadock;
   if (!api) return;
   const prefs = () => window.__lumadockPrefs?.() || {};
   const say = (title, body) => window.__lumadockSay?.(title, body);
-  const badge = id => window.dispatchEvent(new CustomEvent('lumadock:badge', { detail: id }));
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
   const t = (key, params) => (window.__lumadockT ? window.__lumadockT(key, params) : key);
   const loc = () => (window.__lumadockLocale ? window.__lumadockLocale() : 'en-US');
-  // (page height and layout come from pages-ui.js)
-
-  // ---------- quick mirror: a look at yourself before a call ----------
-  const root = document.createElement('section'); root.id = 'lumadock-extras'; document.body.appendChild(root);
-  const style = document.createElement('style'); style.textContent = `
-#lumadock-extras{position:absolute;z-index:60;display:none;color:#f4f7ef;font:12px/1.4 Arial,sans-serif;pointer-events:auto}
-#lumadock-extras *{box-sizing:border-box}
-#lumadock-extras button{border:1px solid #394333;border-radius:12px;padding:7px 11px;color:#eef3e8;background:#252c22;font:600 11px Arial,sans-serif;cursor:pointer}
-#lumadock-extras button:hover{background:#343e2d}
-#lumadock-extras .ex-hint{color:#aab4a5;font-size:11px}
-#lumadock-extras video{width:100%;height:176px;object-fit:cover;border-radius:16px;transform:scaleX(-1);background:#0d100c}`;
-  document.head.appendChild(style);
-
-  function render() {
-    if (currentView === 'mirror') {
-      const existingVideo = root.querySelector('video');
-      if (!existingVideo) {
-        root.innerHTML = `<div class="tc-page-head"><div><p class="tc-page-title">${esc(t('trayApp.mirrorTitle'))}</p><p class="tc-page-sub">${esc(t('trayApp.mirrorSub'))}</p></div></div><video autoplay muted playsinline></video><p class="ex-hint" id="ex-cam"></p>`;
-        startCamera();
-      } else {
-        const titleEl = root.querySelector('.tc-page-title');
-        const subEl = root.querySelector('.tc-page-sub');
-        if (titleEl) titleEl.textContent = t('trayApp.mirrorTitle');
-        if (subEl) subEl.textContent = t('trayApp.mirrorSub');
-      }
-    } else root.innerHTML = '';
-  }
-  window.__lumadockI18n?.onChange?.(() => { if (currentView === 'mirror') render(); });
-
-  let stream = null;
-  async function startCamera() {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 }, audio: false });
-      if (currentView !== 'mirror') return stopCamera();
-      const video = root.querySelector('video'); if (video) video.srcObject = stream;
-      badge('mirror');
-    } catch { const p = root.querySelector('#ex-cam'); if (p) p.textContent = t('trayApp.noCameraError'); }
-  }
-  function stopCamera() { stream?.getTracks().forEach(t => t.stop()); stream = null; }
-
-  const baseExpanded = drawExpanded;
-  drawExpanded = function (alpha) { if (currentView === 'mirror') drawHeader(alpha); else baseExpanded(alpha); };
-  window.__lumadockPage.mount({
-    root,
-    views: ['mirror'],
-    minHeight: 245,
-    onEnter: render,
-    onLeave: () => { stopCamera(); render(); }
-  });
-  canvas.addEventListener('click', event => {
-    if (mode !== 'expanded' || !['home', 'apps', 'shortcuts'].includes(currentView)) return;
-    for (const [key, view] of [['mirrorApp', 'mirror'], ['settingsApp', 'settings']]) {
-      if (inside(event.clientX, event.clientY, hit[key])) { event.preventDefault(); event.stopImmediatePropagation(); setView(view); return; }
-    }
-  }, true);
 
   // ---------- messages in the medium island (volume, battery) ----------
   let hud = null;
@@ -165,7 +108,7 @@
   }
   pollStats();
   setInterval(() => {
-    if ((mode === 'expanded' && ['home', 'apps', 'net'].includes(currentView)) || prefs().miniHud) pollStats();
+    if ((mode === 'expanded' && ['home', 'net'].includes(currentView)) || prefs().miniHud) pollStats();
   }, 1500);
   setInterval(() => {
     if (mode !== 'expanded' && !prefs().miniHud) pollStats();
@@ -226,6 +169,7 @@
   async function refreshInfo() {
     try { const w = await api.weatherNow(); weather = w.ok ? w.weather : null; } catch {}
     try { const c = await api.calendarNext(); nextEvent = c.ok ? c.next : null; } catch {}
+    window.ld?.bus?.emit('tools:data', { what: 'weather' });
   }
   refreshInfo(); setInterval(refreshInfo, 2 * 60000);
   window.__lumadockRefreshInfo = refreshInfo;

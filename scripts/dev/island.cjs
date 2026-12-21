@@ -48,7 +48,8 @@ async function launch({ boot = 4500, keep = false, prefs = null } = {}) {
     for (const ws of [...sockets, mainWs]) try { ws?.close(); } catch {}
     child.kill();
     await Promise.race([exited, sleep(5000)]); await sleep(300);
-    if (!keep) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 });
+    // Windows (or a virus scanner) can hold a file a little longer: a folder in the temp directory is no reason to fail.
+    if (!keep) try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 }); } catch (e) { console.warn(`left behind: ${profile} (${e.code})`); }
   };
   try {
     /** Attach to one window of the app and return the ways to drive it. */
@@ -82,12 +83,14 @@ async function launch({ boot = 4500, keep = false, prefs = null } = {}) {
       const at = selector => evaluate(`const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null`);
       const click = async selector => { const p = await until(() => at(selector), 5000, `element ${selector}`); await mouse('click', p.x, p.y); };
       return { send, eval: evaluate, mouse, at, click,
-        key: async (key, code = key) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: { Escape: 27, Enter: 13, ' ': 32 }[key] || 0 }); },
+        key: async (key, code = key) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: { Escape: 27, Enter: 13, ' ': 32 }[key] || 0, ...(key === 'Enter' && type === 'keyDown' ? { text: '\r' } : {}) }); }, // without the text, Enter sends no form
         type: text => send('Input.insertText', { text }),
         shot: async file => { const { data } = await send('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(data, 'base64')); return file; } };
     };
     const island = await attach(/mascot\.html/, 'the island window'), evaluate = island.eval;
     await sleep(boot);
+    // On a busy computer the start takes longer. Its hello makes the island small when it begins, so wait for that first.
+    await until(() => evaluate('return introFinished'), 20000, 'the start'); await sleep(250);
     await evaluate('window.__lumadockStayOpen = true'); // the island does not fold away because no mouse is over it
     if (prefs) await evaluate(`Object.assign(window.__lumadockPrefs(), ${JSON.stringify(prefs)})`);
     let mainSeq = 0; const mainWaiting = new Map();

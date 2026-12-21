@@ -180,9 +180,6 @@ const UI = {
   HOME_H:
     150,
 
-  APPS_H:
-    238,
-
   PROJECT_H:
     270,
 
@@ -1030,14 +1027,6 @@ function targetHeight() {
     'spotify'
   ) {
     return UI.SPOTIFY_H + notchExtra;
-  }
-
-
-  if (
-    currentView ===
-    'apps'
-  ) {
-    return UI.APPS_H + notchExtra;
   }
 
 
@@ -2183,22 +2172,6 @@ function drawHeader(
     };
 
 
-    hit.apps = {
-      x:
-        appsX -
-        16,
-
-      y:
-        2,
-
-      width:
-        32,
-
-      height:
-        30
-    };
-
-
     hit.sound = {
       x:
         soundX -
@@ -2409,214 +2382,8 @@ function pill(
 // HOME
 // ============================================================
 
-function drawHome(
-  content
-) {
-  const ghostX =
-    content.x +
-    48;
-
-
-  const ghostY =
-    content.y +
-    content.height /
-    2;
-
-
-  drawGhost(
-    ghostX,
-    ghostY,
-    UI.HOME_BODY
-  );
-
-
-  hit.ghost = {
-    x:
-      ghostX -
-      42,
-
-    y:
-      ghostY -
-      38,
-
-    width:
-      84,
-
-    height:
-      76
-  };
-
-
-  const textX =
-    content.x +
-    100;
-
-
-  text(
-    'LumaDock',
-    textX,
-    content.y +
-    25,
-    10,
-    '#849080',
-    600
-  );
-
-
-  text(
-    __t('home.whereCanIHelp'),
-    textX,
-    content.y +
-    48,
-    16,
-    '#fff',
-    600
-  );
-
-
-  const appsX =
-    content.x +
-    content.width -
-    280;
-
-
-  pill(
-    appsX,
-    content.y +
-    3,
-    132,
-    '♫',
-    'Spotify',
-    'spotifyApp'
-  );
-
-
-  pill(
-    appsX +
-    140,
-    content.y +
-    3,
-    132,
-    '◷',
-    __t('home.today'),
-    'todayApp'
-  );
-
-
-  pill(
-    appsX,
-    content.y +
-    45,
-    132,
-    '✦',
-    __t('home.assistant'),
-    'assistantApp'
-  );
-
-
-  pill(
-    appsX +
-    140,
-    content.y +
-    45,
-    132,
-    '⌘',
-    'Project',
-    'projectApp'
-  );
-}
-
-
-// ============================================================
-// APPS
-// ============================================================
-
-function drawApps(
-  content
-) {
-  const ghostX =
-    content.x +
-    48;
-
-
-  const ghostY =
-    content.y +
-    content.height /
-    2;
-
-
-  drawGhost(
-    ghostX,
-    ghostY,
-    64
-  );
-
-
-  const startX =
-    content.x +
-    101;
-
-
-  text(
-    'Apps',
-    startX,
-    content.y +
-    19,
-    16,
-    '#fff',
-    600
-  );
-
-
-  const width =
-    180;
-
-
-  pill(
-    startX,
-    content.y +
-    52,
-    width,
-    '♫',
-    'Spotify',
-    'spotifyApp'
-  );
-
-
-  pill(
-    startX +
-    190,
-    content.y +
-    52,
-    width,
-    '◷',
-    __t('home.today'),
-    'todayApp'
-  );
-
-
-  pill(
-    startX,
-    content.y +
-    94,
-    width,
-    '✦',
-    __t('home.assistant'),
-    'assistantApp'
-  );
-
-
-  pill(
-    startX +
-    190,
-    content.y +
-    94,
-    width,
-    '⌘',
-    'Project',
-    'projectApp'
-  );
-}
+// The character on its stage: src/ui/pages/now-page.js
+function drawHome() {}
 
 
 // ============================================================
@@ -4496,7 +4263,7 @@ function drawExpanded(
   ctx.beginPath();
 
 
-  ctx.rect( content.x - 16, content.y - 10, content.width + 32, content.height + 20 ); // a little room: wiggling widgets and their badges never get cut off
+  ctx.rect( content.x - 16, content.y - 10, content.width + 32, content.height + 20 ); // a little room for hats and shadows
 
 
   ctx.clip();
@@ -4507,16 +4274,6 @@ function drawExpanded(
     'home'
   ) {
     drawHome(
-      content
-    );
-  }
-
-
-  if (
-    currentView ===
-    'apps'
-  ) {
-    drawApps(
       content
     );
   }
@@ -4972,7 +4729,7 @@ canvas.addEventListener('pointerdown', e => {
   notchDrag.triggered = false;
   if (e.button !== 0 || !introFinished) return;
   const x = e.clientX, y = e.clientY;
-  const nearActionBtn = [hit.cAllow, hit.cDeny, hit.cOpen, hit.cJoin, hit.cDl, hit.cPrev, hit.cPlay, hit.cNext, hit.home, hit.appsMenu, hit.chat, hit.editWidgets, hit.sound, hit.settings, hit.collapse, hit.power, hit.hmDone]
+  const nearActionBtn = [hit.cAllow, hit.cDeny, hit.cOpen, hit.cJoin, hit.cDl, hit.cPrev, hit.cPlay, hit.cNext, hit.home, hit.chat, hit.editWidgets, hit.sound, hit.settings, hit.collapse, hit.power, hit.hmDone]
     .some(b => b && inside(x, y, b));
   if (nearActionBtn || window.__lumadockDragging?.()) return;
   const nz = window.__lumadockNotchZones?.();
@@ -5161,27 +4918,6 @@ canvas.addEventListener(
       inside(
         x,
         y,
-        hit.appsMenu
-      ) ||
-      inside(
-        x,
-        y,
-        hit.apps
-      )
-    ) {
-      setView(
-        'apps'
-      );
-
-
-      return;
-    }
-
-
-    if (
-      inside(
-        x,
-        y,
         hit.settings
       )
     ) {
@@ -5212,77 +4948,6 @@ canvas.addEventListener(
             'on'
           :
             'off'
-      );
-
-
-      return;
-    }
-
-
-    // ======================================================
-    // APPS
-    // ======================================================
-
-    if (
-      inside(
-        x,
-        y,
-        hit.projectApp
-      )
-    ) {
-      setView(
-        'project'
-      );
-
-
-      return;
-    }
-
-
-    if (
-      inside(
-        x,
-        y,
-        hit.spotifyApp
-      )
-    ) {
-      try {
-        setView(
-          'spotify'
-        );
-        refreshSpotify();
-      } catch {}
-
-      return;
-    }
-
-
-    if (
-      inside(
-        x,
-        y,
-        hit.todayApp
-      )
-    ) {
-      window.lumadock
-        .openUrl(
-          'https://lumadock.app/opvolgen/'
-        );
-
-
-      return;
-    }
-
-
-    if (
-      inside(
-        x,
-        y,
-        hit.assistantApp
-      )
-    ) {
-      setView(
-        'assistant'
       );
 
 
@@ -5387,15 +5052,29 @@ try {
 <script src="./src/ui/shelf-drop-ui.js"></script>
 <script src="./src/ui/focus-ui.js"></script>
 <script src="./src/ui/blob-ui.js"></script>
-<script src="./src/ui/command-ui.js"></script>
+<script src="./src/ui/pages/tool-logic.js"></script>
+<script src="./src/ui/pages/tool-kit.js"></script>
+<script src="./src/ui/tools-ui.js"></script>
 <script src="./src/ui/dock-studio-ui.js"></script>
-<script src="./src/ui/github-ui.js"></script>
-<script src="./src/ui/power-tools-ui.js"></script>
 <script src="./src/ui/island-window-ui.js"></script>
 <script src="./src/ui/pages/tools-page.js"></script>
 <script src="./src/ui/pages/now-page.js"></script>
 <script src="./src/ui/pages/media-page.js"></script>
 <script src="./src/ui/pages/shelf-page.js"></script>
+<script src="./src/ui/pages/focus-page.js"></script>
+<script src="./src/ui/pages/github-page.js"></script>
+<script src="./src/ui/pages/ports-page.js"></script>
+<script src="./src/ui/pages/devtools-page.js"></script>
+<script src="./src/ui/pages/vault-page.js"></script>
+<script src="./src/ui/pages/command-page.js"></script>
+<script src="./src/ui/pages/studio-page.js"></script>
+<script src="./src/ui/pages/mirror-page.js"></script>
+<script src="./src/ui/pages/net-page.js"></script>
+<script src="./src/ui/pages/weather-page.js"></script>
+<script src="./src/ui/pages/market-page.js"></script>
+<script src="./src/ui/pages/translate-page.js"></script>
+<script src="./src/ui/pages/mixer-page.js"></script>
+<script src="./src/ui/pages/relay-page.js"></script>
 
 </body>
 

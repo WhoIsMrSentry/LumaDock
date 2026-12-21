@@ -1,9 +1,8 @@
 'use strict';
-// One layout for every big page (Apps, Settings, Claude Code, Tray, Focus, Spotify), so everything lines up:
-// the title and a grey subtitle always at the same height, the content always starting on the same line.
-// LumaDock only appears where he does something (Spotify: dancing, Tray: catching files). The other UI files use window.__lumadockPage.
+// One place for every big page: how tall the island gets and where the page sits in it. New pages register
+// through ld.pages (shell.js), which uses window.__lumadockPage below.
 (function pageLayout() {
-  const PAGES = ['apps', 'settings', 'spotify', 'monitor', 'assistant', 'tray', 'mirror', 'focus', 'clips', 'note', 'chat', 'command', 'github', 'ports', 'translate', 'devtools', 'vault', 'weather', 'net', 'market', 'mixer', 'studio', 'relay'];
+  const PAGES = ['settings', 'spotify', 'monitor', 'assistant', 'chat'];
   const HEIGHTS = {};
   const PAGE = {
     height: 300,
@@ -57,7 +56,7 @@
 
   // Smooth page changes: canvas pages fade in, DOM pages fade + slide in.
   let lastView = null, changedAt = 0;
-  const ROOTS = ['lumadock-ai-monitor', 'lumadock-extras', 'lumadock-focus', 'lumadock-hub', 'lumadock-studio', 'lumadock-github', 'lumadock-power', 'lumadock-project-v2'];
+  const ROOTS = ['lumadock-ai-monitor', 'lumadock-project-v2'];
   (function watch() {
     const view = typeof currentView !== 'undefined' ? currentView : '';
     const m = typeof mode !== 'undefined' ? mode : 'rest';
@@ -105,19 +104,13 @@
   // Shared look for the DOM pages' title and subtitle.
   const style = document.createElement('style');
   style.textContent = `
-.tc-page-title{font:700 18px/24px Arial,sans-serif;color:#fff;margin:6px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tc-page-sub{font:400 11px/16px Arial,sans-serif;color:#9aa596;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tc-page-head{display:flex;align-items:flex-start;gap:10px;height:${PAGE.bodyY - 6}px;flex:none}
-.tc-page-head > div{flex:1;min-width:0}
 /* Same Windows 11 font in every panel */
-#lumadock-ai-monitor,#lumadock-ai-monitor *,#lumadock-extras,#lumadock-extras *,#lumadock-focus,#lumadock-focus *,#lumadock-studio,#lumadock-studio *{font-family:"Inter Variable","Segoe UI Variable Text","Segoe UI",sans-serif !important}
-.tc-page-title{font-family:"Inter Variable","Segoe UI Variable Display","Segoe UI",sans-serif !important;letter-spacing:-.2px}
+#lumadock-ai-monitor,#lumadock-ai-monitor *{font-family:"Inter Variable","Segoe UI Variable Text","Segoe UI",sans-serif !important}
 .tc-enter{animation:tc-enter .24s cubic-bezier(.2,.8,.2,1)}
 @keyframes tc-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-/* Calmer, more refined settings rows and buttons */
 /* Buttons in panels */
-#lumadock-ai-monitor button,#lumadock-extras button,#lumadock-focus button,#lumadock-studio button{transition:background .15s,border-color .15s,transform .1s}
-#lumadock-ai-monitor button:active,#lumadock-extras button:active,#lumadock-focus button:active,#lumadock-studio button:active{transform:scale(.96)}
+#lumadock-ai-monitor button{transition:background .15s,border-color .15s,transform .1s}
+#lumadock-ai-monitor button:active{transform:scale(.96)}
 /* Sleek subtle dark scrollbars everywhere (never bright Windows white track) */
 *::-webkit-scrollbar{width:5px;height:5px}
 *::-webkit-scrollbar-track{background:transparent}

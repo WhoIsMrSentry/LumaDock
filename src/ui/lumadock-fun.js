@@ -222,9 +222,6 @@
     toggle() { focus.active() ? focus.stop() : focus.start(); }
   };
   window.__lumadockFocus = focus;
-  canvas.addEventListener('click', event => {
-    if (mode === 'expanded' && ['home', 'apps', 'shortcuts'].includes(currentView) && inside(event.clientX, event.clientY, hit.focusApp)) { event.preventDefault(); event.stopImmediatePropagation(); setView('focus'); }
-  }, true);
 
   // ---------- confetti ----------
   const layer = document.createElement('canvas');

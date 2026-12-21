@@ -597,23 +597,11 @@ test('dev-tools parsers and LAN QR Drop server enforce token auth and parse nets
   }
 });
 
-test('all modified UI scripts parse with zero syntax errors', () => {
+test('all UI scripts parse with zero syntax errors', () => {
   const vm = require('node:vm');
   for (const rel of [
-    'src/ui/command-ui.js',
-    'src/ui/focus-ui.js',
-    'src/ui/shelf-ui.js',
-    'src/ui/shelf-drop-ui.js',
-    'src/ui/pages/shelf-page.js',
-    'src/ui/dock-studio-ui.js',
-    'src/ui/extras-ui.js',
-    'src/ui/lumadock-fun.js',
-    'src/ui/spotify-ui.js',
-    'src/ui/ai-monitor-ui.js',
-    'src/ui/pages-ui.js',
-    'src/ui/blob-ui.js',
-    'src/ui/icons-ui.js',
-    'src/ui/chat-ui.js'
+    ...fs.readdirSync(path.join(ROOT, 'src/ui')).filter(f => f.endsWith('.js')).map(f => 'src/ui/' + f),
+    ...fs.readdirSync(path.join(ROOT, 'src/ui/pages')).filter(f => f.endsWith('.js')).map(f => 'src/ui/pages/' + f)
   ]) {
     const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     new vm.Script(src, { filename: rel });
@@ -630,7 +618,7 @@ test('non-blocking architecture: no screen-capture loop, PDH GPU stall, or ungua
   const extrasUi = fs.readFileSync(path.join(ROOT, 'src/ui/extras-ui.js'), 'utf8');
   const extrasMain = fs.readFileSync(path.join(ROOT, 'src/main/extras-main.cjs'), 'utf8');
   const devToolsMain = fs.readFileSync(path.join(ROOT, 'src/main/dev-tools-main.cjs'), 'utf8');
-  const commandUi = fs.readFileSync(path.join(ROOT, 'src/ui/command-ui.js'), 'utf8');
+  const toolsUi = fs.readFileSync(path.join(ROOT, 'src/ui/tools-ui.js'), 'utf8');
   const volWatch = fs.readFileSync(path.join(ROOT, 'src/native/volume-watch.ps1'), 'utf8');
 
   assert.ok(!/getDisplayMedia/.test(extrasUi), 'extras-ui must not invoke getDisplayMedia screen capture');
@@ -639,7 +627,7 @@ test('non-blocking architecture: no screen-capture loop, PDH GPU stall, or ungua
   assert.ok(/hasClipSeqWatcher/.test(extrasMain), 'extras-main must rely on Windows clipboard sequence watcher');
   assert.ok(!/Get-Counter/.test(devToolsMain), 'dev-tools-main must not spawn PowerShell Get-Counter telemetry');
   assert.ok(/--no-optional-locks/.test(devToolsMain), 'dev-tools-main git status must pass --no-optional-locks');
-  assert.ok(!/refreshTelemetry\(\);\s*refreshMarket\(\);/.test(commandUi), 'command-ui must not eagerly run telemetry on startup');
+  assert.ok(/if \(open\('net'\)\) \{ D\.refresh\('telemetry'\)/.test(toolsUi) && (toolsUi.match(/refresh\('telemetry'\)/g) || []).length === 1, 'tools-ui must only measure while the System page is open');
   assert.ok(/GetClipboardSequenceNumber/.test(volWatch), 'volume-watch.ps1 must expose GetClipboardSequenceNumber');
   assert.ok(/ReleaseComObject/.test(volWatch), 'volume-watch.ps1 must release COM wrappers');
 });
@@ -720,34 +708,30 @@ test('context engine tracks foreground autopilot, undo, and local standup summar
   assert.match(md, /dock-studio-ui\.js/);
 });
 
-test('navigation fix: separate header apps button and blur-free view switch', () => {
+test('navigation fix: one header button per section and blur-free view switch', () => {
   const iconsUi = fs.readFileSync(path.join(ROOT, 'src/ui/icons-ui.js'), 'utf8');
   const blobUi = fs.readFileSync(path.join(ROOT, 'src/ui/blob-ui.js'), 'utf8');
-  assert.ok(/hit\.appsMenu/.test(iconsUi), 'icons-ui must expose dedicated hit.appsMenu header button');
+  assert.ok(/hit\['sec_' \+ b\.id\]/.test(iconsUi), 'every section (Tools too) has its own button in the header');
   assert.ok(!/setView\(was === 'home' \? 'apps' : 'home'\)/.test(iconsUi), 'hit.home must not toggle to apps silently');
   assert.ok(!/ctx\.filter/.test(blobUi), 'blob-ui must not run software Canvas filter blur');
 });
 
-test('apps directory shows full un-truncated names on Canvas, completes Studio/Tools CRUD, avoids emojis, and supports 5s buddy grow', () => {
+test('Studio, Relay and the shelf can add and delete, avoid emojis, and support 5s buddy grow', () => {
   const mascot = fs.readFileSync(path.join(ROOT, 'mascot.html'), 'utf8');
-  const aiUi = fs.readFileSync(path.join(ROOT, 'src/ui/ai-monitor-ui.js'), 'utf8');
-  const studioUi = fs.readFileSync(path.join(ROOT, 'src/ui/dock-studio-ui.js'), 'utf8');
+  const studioUi = ['dock-studio-ui.js', 'pages/studio-page.js', 'pages/relay-page.js'].map(f => fs.readFileSync(path.join(ROOT, 'src/ui', f), 'utf8')).join('\n');
   const shelfUi = ['shelf-ui.js', 'shelf-drop-ui.js', 'pages/shelf-page.js'].map(f => fs.readFileSync(path.join(ROOT, 'src/ui', f), 'utf8')).join('\n');
-  const commandUi = fs.readFileSync(path.join(ROOT, 'src/ui/command-ui.js'), 'utf8');
-  const extrasUi = fs.readFileSync(path.join(ROOT, 'src/ui/extras-ui.js'), 'utf8');
+  const pages = fs.readdirSync(path.join(ROOT, 'src/ui/pages')).map(f => fs.readFileSync(path.join(ROOT, 'src/ui/pages', f), 'utf8')).join('\n');
 
   assert.ok(/__lumadockBuddyBurst/.test(mascot), 'mascot.html must expose __lumadockBuddyBurst');
   assert.ok(/REST_W:\s*\n?\s*136/.test(mascot) && /BAR_H:\s*\n?\s*40/.test(mascot), 'resting bar must be upgraded larger Buddy size 136x40');
 
-  assert.ok(/const cols = 3/.test(aiUi) && /appsScroll/.test(aiUi) && /appsMaxScroll/.test(aiUi), 'ai-monitor-ui must draw wide 3-column Canvas Apps with scroll');
-  assert.ok(/VIEWS\s*=\s*\['mixer',\s*'studio',\s*'relay'\]/.test(studioUi), 'dock-studio-ui must leave apps view on native Canvas');
-  assert.ok(/st-ws-name/.test(studioUi) && /data-ws-del/.test(studioUi) && /data-wdel/.test(studioUi), 'dock-studio-ui must support Workspaces add/delete and Watchdog delete');
+  for (const call of ['profilesSave', 'profilesDel', 'workspaceDelete', 'watchdogSave', 'watchdogDelete']) assert.ok(studioUi.includes(`'${call}'`), `Studio and Relay must offer ${call}`);
   assert.ok(/vaultPromptSave/.test(shelfUi) && /vaultPromptDel/.test(shelfUi), 'the shelf must support Prompt template add/delete');
   assert.ok(/__lumadockTools = \{ open: \(view, tab, qrText\)/.test(shelfUi), 'the shelf must open directly on one of its tabs');
   assert.ok(/__lumadockConvertWebp/.test(studioUi) && /__lumadockConvertWebp/.test(shelfUi), 'shelf quick image/EXIF converters must be wired');
 
   const emojiRe = /[\u{1F300}-\u{1FAFF}]/u;
-  for (const [name, src] of [['dock-studio-ui', studioUi], ['shelf-ui', shelfUi], ['command-ui', commandUi]]) {
+  for (const [name, src] of [['dock-studio-ui', studioUi], ['shelf-ui', shelfUi], ['pages', pages]]) {
     assert.ok(!emojiRe.test(src), `${name} must not contain emojis`);
   }
 });
@@ -819,7 +803,7 @@ test('platform polish: PrintScreen exclusion, dark scrollbars, zero emojis, unlo
   const buddy = fs.readFileSync(path.join(ROOT, 'buddy.html'), 'utf8');
   const settingsHtml = fs.readFileSync(path.join(ROOT, 'settings-app.html'), 'utf8');
   const aiUi = fs.readFileSync(path.join(ROOT, 'src/ui/ai-monitor-ui.js'), 'utf8');
-  const cmdUi = fs.readFileSync(path.join(ROOT, 'src/ui/command-ui.js'), 'utf8');
+  const toolsUi = fs.readFileSync(path.join(ROOT, 'src/ui/tools-ui.js'), 'utf8');
   const shelfUi = ['shelf-ui.js', 'shelf-drop-ui.js', 'pages/shelf-page.js'].map(f => fs.readFileSync(path.join(ROOT, 'src/ui', f), 'utf8')).join('\n');
   const extrasUi = fs.readFileSync(path.join(ROOT, 'src/ui/extras-ui.js'), 'utf8');
   const funJs = fs.readFileSync(path.join(ROOT, 'src/ui/lumadock-fun.js'), 'utf8');
@@ -847,11 +831,8 @@ test('platform polish: PrintScreen exclusion, dark scrollbars, zero emojis, unlo
   }
   assert.ok(!/[\u{1F300}-\u{1FAFF}]/u.test(enJson) && !/[\u{1F300}-\u{1FAFF}]/u.test(trJson), 'Locales must not contain emojis');
 
-  assert.ok(!/'cpuApp'/.test(aiUi), 'ai-monitor-ui must deduplicate cpuApp into netApp');
-  assert.ok(/'githubApp'/.test(aiUi) && /'portsApp'/.test(aiUi) && /'translateApp'/.test(aiUi) && /'devtoolsApp'/.test(aiUi) && /'vaultApp'/.test(aiUi));
   assert.ok(/eyedropperStart/.test(aiUi) && /11/.test(eyedropper));
-  assert.ok(/1500/.test(cmdUi) && /1500/.test(extrasUi), 'net/stats polling must refresh every 1.5s');
-  assert.ok(/hb-fx-amt/.test(cmdUi) && /hb-fx-from/.test(cmdUi) && /hb-fx-to/.test(cmdUi), 'Market converter must be interactive');
+  assert.ok(/1500/.test(toolsUi) && /1500/.test(extrasUi), 'net/stats polling must refresh every 1.5s');
   assert.ok(/clips: \['recent', 'pinned', 'qr', 'ocr'\]/.test(shelfUi), 'QR and OCR tabs must always be visible');
   assert.ok(/sh-empty[^\n]*data-act="pick"/.test(shelfUi) && /trayPickFiles/.test(shelfUi), 'the shelf must expose the file picker even when empty');
   const studio = fs.readFileSync(path.join(ROOT, 'src/ui/settings/studio.js'), 'utf8');
@@ -1064,9 +1045,11 @@ test('IPC contracts, updater fail-closed checksum, public GitHub calendar parser
   assert.match(snipMain, /isEyeSender/);
   assert.match(snipMain, /isPinSender/);
   assert.match(snipMain, /\.slice\(0,\s*16000\)/);
-  for (const uiFile of ['command-ui.js', 'github-ui.js', 'power-tools-ui.js', 'dock-studio-ui.js', 'focus-ui.js', 'extras-ui.js']) {
-    const src = fs.readFileSync(path.join(ROOT, 'src/ui', uiFile), 'utf8');
-    assert.match(src, /window\.__lumadockPage\.mount/, `${uiFile} should use centralized __lumadockPage.mount`);
+  const kit = fs.readFileSync(path.join(ROOT, 'src/ui/pages/tool-kit.js'), 'utf8');
+  assert.match(kit, /ld\.pages\.define\(spec\.view/, 'tool pages share one frame, placed by ld.pages');
+  for (const tool of ['github', 'ports', 'devtools', 'vault', 'command', 'studio', 'mirror', 'focus', 'net', 'weather', 'market', 'translate', 'mixer', 'relay']) {
+    const src = fs.readFileSync(path.join(ROOT, `src/ui/pages/${tool}-page.js`), 'utf8');
+    assert.match(src, new RegExp(`ld\\.toolPage\\(\\{\\s*view: '${tool}'`), `${tool}-page.js should use the shared tool page`);
   }
 });
 
