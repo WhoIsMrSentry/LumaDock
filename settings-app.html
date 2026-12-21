@@ -1,12 +1,15 @@
 <!doctype html>
 <html lang="en"><head>
-<link rel="stylesheet" href="./src/ui/ds/tokens.css"><meta charset="utf-8">
+<meta charset="utf-8">
+<link rel="stylesheet" href="./src/ui/ds/tokens.css">
+<link rel="stylesheet" href="./src/ui/ds/components.css">
+<link rel="stylesheet" href="./src/ui/settings/studio.css">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <title>LumaDock Settings</title>
 <!--
   LumaDock Settings (settings-app-main.cjs): companion settings app alongside LumaDock.
-  General and Character: the island's own preference lists (settings-bridge-ui.js), so every option works identically.
-  Wardrobe: outfits and chassis/eye colours from those lists, presented in a dressing room with Robo front and center.
+  General and Behaviour: the island's own preference lists (settings-bridge-ui.js), so every option works identically.
+  Character Studio: who lives on the island, colours, clothes, size, voice and expressions (src/ui/settings/studio.js).
   AI & Chat: which AI Robo's chat uses (configured in Connections).
   Apps: which mini-apps appear in LumaDock. News: updates from GitHub releases.
 -->
@@ -246,35 +249,6 @@
   .tip b{display:flex;align-items:center;gap:8px;font-size:13.5px}
   .tip p{margin:6px 0 0;color:var(--dim);font-size:12.5px;line-height:1.5}
 
-  /* ---------- Wardrobe ---------- */
-  .wardrobe{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:start}
-  .dress-stage{position:sticky;top:0;border-radius:14px;overflow:hidden;background:var(--stage);box-shadow:var(--shadow);text-align:center;padding:10px 0 22px}
-  .dress-stage::before{content:"";position:absolute;left:50%;top:-30px;width:190px;height:310px;transform:translateX(-50%);background:linear-gradient(var(--beam),rgba(255,255,255,0));clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);pointer-events:none}
-  .dress-stage img{position:relative;width:270px;height:270px;display:block;margin:0 auto -10px}
-  .dress-stage .floor{position:absolute;left:50%;top:244px;width:160px;height:18px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(rgba(198,233,148,.38),transparent 70%);filter:blur(5px)}
-  .dress-stage b{position:relative;display:block;font:600 19px/1.2 var(--display);margin-top:6px}
-  .dress-stage small{position:relative;display:block;color:var(--dim);font-size:12.5px;margin-top:4px}
-  .shelf{margin-bottom:24px}
-  .shelf h3{margin:0 0 10px;font-size:13px;font-weight:600;display:flex;align-items:baseline;gap:8px}
-  .shelf h3 small{font-weight:400;color:var(--dim);font-size:12px}
-  .outfits{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
-  .outfit{position:relative;border:0;border-radius:12px;background:var(--card);box-shadow:var(--shadow);padding:16px 10px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;transition:transform .15s,background .15s,box-shadow .15s}
-  .outfit:hover{background:var(--card2);transform:translateY(-2px)}
-  .outfit span{font-size:30px;line-height:1}
-  .outfit b{font-size:12.5px}
-  .outfit small{font-size:11px;color:var(--dim)}
-  .outfit.on{box-shadow:inset 0 0 0 2px var(--accent)}
-  .outfit.on::after{content:"";position:absolute;right:8px;top:8px;width:16px;height:16px;border-radius:50%;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315200c' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/10px no-repeat}
-  .outfit:disabled{cursor:default;opacity:.45;transform:none}
-  .outfit:disabled span{filter:grayscale(1)}
-  .paints{display:flex;flex-wrap:wrap;gap:10px}
-  .paint{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:transparent;cursor:pointer;padding:0;width:60px}
-  .paint i{width:42px;height:42px;border-radius:50%;box-shadow:inset 0 -5px 10px rgba(0,0,0,.22),0 0 0 1px var(--line2);transition:transform .15s;display:block}
-  .paint:hover i{transform:scale(1.08)}
-  .paint.on i{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent)}
-  .paint small{font-size:11px;color:var(--dim);text-transform:capitalize}
-  .paint.on small{color:var(--text);font-weight:600}
-
   /* ---------- Apps ---------- */
   .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
   .appcard{background:var(--card);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
@@ -327,11 +301,16 @@
   .savebar.on{transform:none;opacity:1}
   .savebar i{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
   .savebar span{flex:1;font-size:13.5px;font-weight:600}
+  .savebar b{font-weight:600}
   .savebar small{display:block;font-weight:400;color:var(--dim);font-size:12px;margin-top:1px}
 
   :root[data-theme="light"] .face{filter:drop-shadow(0 8px 14px rgba(40,40,60,.18)) drop-shadow(0 1px 2px rgba(0,0,0,.12))}
-  :root[data-theme="light"] .dress-stage .floor{background:radial-gradient(rgba(60,90,40,.22),transparent 70%)}
-  @media (max-width:980px){.home{grid-template-columns:1fr}.side-cards{margin-top:0}.wardrobe{grid-template-columns:1fr}.dress-stage{position:relative}}
+  /* the Character Studio uses the whole width */
+  main.wide header,main.wide #list,main.wide .savebar{max-width:1240px}
+  main.wide header{padding-left:32px;padding-right:32px}main.wide .search{display:none}
+  main.wide .scroll{padding-left:32px;padding-right:32px;scroll-padding:60px 0 100px}
+  main.wide .savebar{left:32px;right:32px}
+  @media (max-width:980px){.home{grid-template-columns:1fr}.side-cards{margin-top:0}}
 </style></head>
 <body>
 <div class="drag"></div>
@@ -344,9 +323,9 @@
       <button data-tab="connect"><svg class="i" viewBox="0 0 24 24"><use href="#i-plug"/></svg><em data-t="connect">Connections</em><i class="dot" id="connectDot"></i></button>
       <button data-tab="ai"><svg class="i" viewBox="0 0 24 24"><use href="#i-chat"/></svg><em data-t="ai">AI &amp; Chat</em><i class="dot" id="aiDot"></i></button>
       <button data-tab="apps"><svg class="i" viewBox="0 0 24 24"><use href="#i-grid"/></svg><em data-t="apps">Apps</em></button>
-      <p class="sec" data-t="secRobo">Robo</p>
-      <button data-tab="character"><svg class="i" viewBox="0 0 24 24"><use href="#i-bot"/></svg><em data-t="character">Robo</em></button>
-      <button data-tab="wardrobe"><svg class="i" viewBox="0 0 24 24"><use href="#i-shirt"/></svg><em data-t="wardrobe">Wardrobe</em></button>
+      <p class="sec" data-t="secRobo">Character</p>
+      <button data-tab="studio"><svg class="i" viewBox="0 0 24 24"><use href="#i-shirt"/></svg><em data-t="studio">Character Studio</em></button>
+      <button data-tab="character"><svg class="i" viewBox="0 0 24 24"><use href="#i-bot"/></svg><em data-t="character">Behaviour</em></button>
       <p class="sec" data-t="secSettings">Settings</p>
       <button data-tab="general"><svg class="i" viewBox="0 0 24 24"><use href="#i-sliders"/></svg><em data-t="general">General</em></button>
       <button data-tab="news"><svg class="i" viewBox="0 0 24 24"><use href="#i-news"/></svg><em data-t="news">News</em><i class="dot" id="newsDot"></i></button>
@@ -360,7 +339,7 @@
       <label class="search" id="searchBox"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="search" type="search" autocomplete="off" spellcheck="false"></label>
     </header>
     <div class="scroll" id="scroll"><div id="list"></div></div>
-    <div class="savebar" id="savebar"><i></i><span><b data-t="unsaved">Not saved yet</b><small data-t="unsavedHelp">Robo here shows it already. LumaDock gets it when you save.</small></span>
+    <div class="savebar" id="savebar"><i></i><span><b data-t="unsaved">Not saved yet</b><small data-t="unsavedHelp">You see it here already. The island gets it when you save.</small></span>
       <button class="btn ghost" id="sbCancel" data-t="cancelAll">Cancel</button><button class="btn main" id="sbSave" data-t="saveAll">Save</button></div>
   </main>
 </div>
@@ -410,15 +389,25 @@
   <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/></symbol>
 </svg>
 <script src="./src/ui/i18n-ui.js"></script>
+<script src="./src/ui/ds/icons.js"></script>
+<script src="./src/ui/ds/components.js"></script>
+<script src="./src/ui/character/core.js"></script>
+<script src="./src/ui/character/engine.js"></script>
+<script src="./src/ui/character/draw.js"></script>
+<script src="./src/ui/character/accessories.js"></script>
+<script src="./src/ui/character/species.js"></script>
+<script src="./src/ui/character/look.js"></script>
+<script src="./src/ui/settings/studio.js"></script>
 <script>
 // @ts-nocheck
 if (/Mac/i.test(navigator.platform || '')) document.documentElement.classList.add('mac');
 const $ = s => document.querySelector(s), list = $('#list'), scroll = $('#scroll'), S = window.settingsApp;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = (name, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24"><use href="#i-${name}"/></svg>`;
-const TABS = ['home', 'connect', 'ai', 'apps', 'character', 'wardrobe', 'general', 'news'];
+const TABS = ['home', 'connect', 'ai', 'apps', 'studio', 'character', 'general', 'news'];
+const OLD_TABS = { karakter: 'character', wardrobe: 'studio' };
 const askedRaw = new URLSearchParams(location.search).get('tab');
-const asked = askedRaw === 'karakter' ? 'character' : askedRaw;
+const asked = OLD_TABS[askedRaw] || askedRaw;
 let tab = TABS.includes(asked) ? asked : 'home', lang = window.__lumadockLang?.() || 'en', info = {}, lastHtml = '', busy = false;
 const gt = (key, params) => (window.__lumadockT ? window.__lumadockT(key, params) : key);
 const st = (key, params) => gt('settings.' + key, params);
@@ -428,7 +417,7 @@ window.__lumadockI18n?.onChange?.(next => {
     lang = next;
     labels();
     lastHtml = '';
-    render(false);
+    if (tab === 'studio') LumaStudio.relabel(); else render(false);
   }
 });
 // the slide-in plays once when you open a tab; a refresh of the same page must not replay it (that looked like flicker)
@@ -444,6 +433,7 @@ function labels() {
   $('#title').textContent = st(tab); $('#sub').textContent = st('sub.' + tab);
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   $('#searchBox').classList.toggle('off', !['general', 'character'].includes(tab));
+  document.querySelector('main').classList.toggle('wide', tab === 'studio');
   document.querySelector('header').classList.toggle('hidden', tab === 'home'); scroll.classList.toggle('top', tab === 'home'); // the home page has its own greeting
   $('#themeBtn').title = theme === 'dark' ? st('light') : st('dark');
   document.title = st('title');
@@ -491,7 +481,7 @@ function showInfo(i) {
   if (was !== lang) window.__lumadockI18n?.setLang?.(lang, { persist: false });
   document.querySelectorAll('.petname').forEach(el => { el.textContent = i.name || 'Robo'; });
   document.querySelectorAll('.stats').forEach(el => { el.textContent = st('stats', { done: i.done ?? 0 }); });
-  if (was !== lang) labels();
+  if (was !== lang) { labels(); if (tab === 'studio') LumaStudio.relabel(); }
 }
 function paint(html, fresh) {
   if (html === lastHtml && !fresh) return;
@@ -505,10 +495,9 @@ function paint(html, fresh) {
 const typing = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
 
 // ---------- General and Character: the island's own lists ----------
-const WARDROBE_PREFS = ['outfit', 'body', 'eye', 'seasonal'];
 async function islandList(which) {
   const r = await S.get({ kind: 'list', which });
-  if (tab !== which && !(tab === 'wardrobe' && which === 'character')) return null;
+  if (tab !== which) return null;
   if (!r?.ok) { list.innerHTML = `<p class="empty">${st('wait')}</p>`; lastHtml = ''; setTimeout(() => render(true), 1500); return null; }
   showInfo(r.info);
   return r.html;
@@ -520,7 +509,6 @@ function roboHero() {
 }
 function paintIsland(html, fresh) {
   paint(((tab === 'character' || tab === 'general') ? roboHero() : '') + html, fresh);
-  if (tab === 'character') list.querySelectorAll('.tc-setting-row').forEach(row => { if (WARDROBE_PREFS.some(p => row.querySelector(`[data-pref="${p}"]`))) row.classList.add('hidden', 'moved'); });
   corners();
 }
 // rounded corners on the first and last visible row of every group
@@ -537,43 +525,21 @@ function corners() {
 async function press(req, button) {
   if (busy) return; busy = true;
   if (button?.classList.contains('tc-toggle') && (button.dataset.toggle || button.dataset.login || button.dataset.action === 'sleep')) button.classList.toggle('on');
-  else if (button?.dataset.value != null) button.closest('.tc-chips, .paints, .outfits')?.querySelectorAll('[data-value]').forEach(b => b.classList.toggle('on', b === button));
+  else if (button?.dataset.value != null) button.closest('.tc-chips')?.querySelectorAll('[data-value]').forEach(b => b.classList.toggle('on', b === button));
   const which = tab === 'general' ? 'general' : 'character';
   const values = {}; list.querySelectorAll('input[id^="tc-in-"]').forEach(i => { values[i.id] = i.value; });
   try {
     const r = await S.get({ kind: 'click', which, values, ...req });
-    if (r?.ok) { showInfo(r.info); if (tab === 'wardrobe') drawWardrobe(r.html); else paintIsland(r.html); }
-    if (button?.dataset.save || button?.dataset.setname) toast(st('saved'));
+    if (r?.ok) { showInfo(r.info); paintIsland(r.html); }
+    if (button?.dataset.save) toast(st('saved'));
     setTimeout(() => render(false), 700); // some options answer a little later
   } finally { busy = false; }
 }
 
-// ---------- Wardrobe ----------
-const OUTFIT_ICON = { auto: 'sparkles', none: 'ban', hat: 'shirt', shades: 'glasses', headphones: 'headphones', horns: 'bolt', crown: 'crown' };
-function drawWardrobe(html) {
-  const src = document.createElement('div'); src.innerHTML = html;
-  const all = [...src.querySelectorAll('button')], idx = b => all.indexOf(b);
-  const outfits = all.filter(b => b.dataset.pref === 'outfit'), bodies = all.filter(b => b.dataset.pref === 'body'), eyes = all.filter(b => b.dataset.pref === 'eye');
-  const season = all.find(b => b.dataset.pref === 'seasonal');
-  const wearing = outfits.find(b => b.classList.contains('on'));
-  const name = b => b.textContent.trim();
-  const bodyHex = src.querySelector('.tc-color-in[data-pref="body"]')?.value || '#f2f7ff';
-  const eyeHex = src.querySelector('.tc-color-in[data-pref="eye"]')?.value || '#00e5ff';
-  const outfitCards = outfits.map(b => {
-    const ic = OUTFIT_ICON[b.dataset.value] || 'shirt';
-    return `<button class="outfit ${b.classList.contains('on') ? 'on' : ''}" data-i="${idx(b)}" data-value="${esc(b.dataset.value)}"><span>${icon(ic)}</span><b>${esc(name(b))}</b></button>`;
-  }).join('');
-  const paints = (items, prefKey, curHex) => items.map(b => `<button class="paint ${b.classList.contains('on') ? 'on' : ''}" data-i="${idx(b)}" data-value="${esc(b.dataset.value)}" title="${esc(b.title)}"><i style="background:${esc(b.style.background)}"></i><small>${esc(b.title || b.dataset.value)}</small></button>`).join('')
-    + `<label class="tc-color-wrap" title="${esc(gt('fun.customColorPick'))}"><input type="color" data-color-pref="${prefKey}" value="${esc(curHex)}"><code class="tc-hex">${esc(curHex.toUpperCase())}</code></label>`;
-  const html2 = `<div class="wardrobe">
-    <div class="dress-stage"><div class="floor"></div><img class="face" alt=""><b class="petname">${esc(info.name || 'Robo')}</b><small>${esc(st('wearing', { gear: wearing ? name(wearing) : '—' }))}</small></div>
-    <div>
-      <div class="shelf"><h3>${st('outfit')} <small>${esc(gt('fun.fields.wardrobeAllOpen'))}</small></h3><div class="outfits">${outfitCards}</div></div>
-      <div class="shelf"><h3>${st('body')}</h3><div class="paints">${paints(bodies, 'body', bodyHex)}</div></div>
-      <div class="shelf"><h3>${st('eyes')}</h3><div class="paints">${paints(eyes, 'eye', eyeHex)}</div></div>
-      ${season ? `<div class="group"><div class="row"><span class="tile" style="--c:#ff8a65">${icon('sparkles')}</span><div class="text"><b>${st('seasonal')}</b><small>${st('seasonalHelp')}</small></div><button class="tc-toggle ${season.classList.contains('on') ? 'on' : ''}" data-toggle="1" data-i="${idx(season)}"></button></div></div>` : ''}
-    </div></div>`;
-  paint(html2, false);
+// ---------- Character Studio (src/ui/settings/studio.js) ----------
+function studio() {
+  if (LumaStudio.active) return LumaStudio.refresh();
+  LumaStudio.mount(list, { get: S.get, t: gt, info: showInfo, toast });
 }
 
 // ---------- AI & Chat ----------
@@ -817,7 +783,7 @@ function drawHome() {
       <div class="hist-head"><b>${st('history')}</b><input class="field" id="histSearch" type="search" placeholder="${esc(st('searchHistory'))}" autocomplete="off"></div>
       ${jobs ? `<div class="group">${jobs}</div>` : `<div class="card muted" style="font-size:13.5px">${st('noHistory')}</div>`}
     </div><div class="side-cards">
-      <div class="group quick">${quick('shirt', '#ff86c2', st('qWardrobe'), 'wardrobe')}${quick('plug', '#c6e994', st('qConnect'), 'connect')}${quick('sliders', '#8fb8ff', st('qGeneral'), 'general')}</div>
+      <div class="group quick">${quick('shirt', '#ff86c2', st('qStudio'), 'studio')}${quick('plug', '#c6e994', st('qConnect'), 'connect')}${quick('sliders', '#8fb8ff', st('qGeneral'), 'general')}</div>
       <div class="tip"><b>${icon('hand')}${st('buddyTitle')}</b><p>${st('buddyText')}</p></div>
     </div></div>`, false);
   const box = $('#histSearch'); if (box) { box.value = keepSearch; if (focused) { box.focus(); box.setSelectionRange(keepSearch.length, keepSearch.length); } }
@@ -915,11 +881,13 @@ async function toggleConnect(id, on) {
 
 // ---------- clicks ----------
 function go(where) {
-  const target = where === 'karakter' ? 'character' : where;
+  const target = OLD_TABS[where] || where;
   if (!TABS.includes(target) || target === tab) return;
+  LumaStudio.unmount();
   tab = target; localStorage.setItem('tab', tab); $('#search').value = ''; lastHtml = ''; labels(); render(true);
 }
 list.addEventListener('click', e => {
+  if (tab === 'studio') return; // it listens for itself
   const b = e.target.closest('button');
   if (tab === 'general' || tab === 'character') {
     if (b) { if (b.disabled) return; const index = islandIndex(b); if (index >= 0) press({ index }, b); return; }
@@ -982,10 +950,6 @@ list.addEventListener('click', e => {
       toast(st('saved'));
     })().catch(err => toast(String(err?.message || err), true)).finally(() => { ghBusy = false; loadConnect(); });
     return;
-  }
-  if (tab === 'wardrobe' && b.dataset.i != null) {
-    if (b.classList.contains('tc-toggle')) b.classList.toggle('on');
-    press({ index: Number(b.dataset.i) }, b);
   }
   if (tab === 'ai') {
     const act = b.dataset.ai;
@@ -1052,7 +1016,7 @@ async function render(fresh) {
   if (tab === 'home') { if (fresh) lastHtml = ''; showInfo((await S.get({ kind: 'apps' }))?.info); await loadHome(); }
   if (tab === 'connect') { if (fresh) lastHtml = ''; await loadConnect(); }
   if (tab === 'general' || tab === 'character') { const html = await islandList(tab); if (html != null) paintIsland(html, fresh); }
-  if (tab === 'wardrobe') { const html = await islandList('character'); if (html != null && tab === 'wardrobe') drawWardrobe(html); }
+  if (tab === 'studio') await studio();
   if (tab === 'ai') { if (fresh) lastHtml = ''; await loadAi(); }
   if (tab === 'apps') { if (fresh) lastHtml = ''; await loadApps(); }
   if (tab === 'news') { if (fresh) lastHtml = ''; drawNews(); if (fresh || !news) loadNews(); }
@@ -1064,7 +1028,7 @@ function filter() {
   const q = $('#search').value.trim().toLowerCase(), items = [...list.children];
   let shown = 0;
   for (const el of items) {
-    if (el.classList.contains('tc-group') || el.classList.contains('moved') || el.classList.contains('empty')) continue;
+    if (el.classList.contains('tc-group') || el.classList.contains('empty')) continue;
     const hit = !q || el.textContent.toLowerCase().includes(q);
     el.classList.toggle('hidden', !hit); if (hit && el.classList.contains('tc-setting-row')) shown++;
   }
@@ -1088,7 +1052,7 @@ S.onFace(url => { lastFace = url; document.querySelectorAll('.face').forEach(img
 
 // keep up with changes made elsewhere, but never while you type
 addEventListener('focus', () => { if (!typing() && !busy) render(false); });
-setInterval(() => { if (!document.hidden && !busy && !typing() && ['general', 'character', 'wardrobe', 'apps', 'home', 'connect'].includes(tab)) render(false); }, 3000);
+setInterval(() => { if (!document.hidden && !busy && !typing() && ['general', 'character', 'studio', 'apps', 'home', 'connect'].includes(tab)) render(false); }, 3000);
 window.settingsApp.onGoto?.(where => go(where));
 
 labels();

@@ -24,7 +24,8 @@ const ICONS = {
   battery: 'battery-charging', wifi: 'wifi', cpu: 'cpu', lock: 'lock', eye: 'eye', user: 'user', palette: 'palette',
   shirt: 'shirt', calendar: 'calendar', bell: 'bell', moon: 'moon', sun: 'sun', focus: 'focus', monitor: 'monitor',
   studio: 'app-window', relay: 'shield-check', mirror: 'scan-face', more: 'ellipsis', back: 'arrow-left', link: 'link',
-  undo: 'undo-2', phone: 'smartphone', qr: 'qr-code', scanText: 'scan-text'
+  undo: 'undo-2', phone: 'smartphone', qr: 'qr-code', scanText: 'scan-text',
+  dice: 'dices', smile: 'smile', stop: 'square', reset: 'rotate-ccw'
 };
 
 function svgInner(file) {

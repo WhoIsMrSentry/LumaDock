@@ -20,9 +20,10 @@ const fromIsland = e => /mascot\.html/.test(e.senderFrame?.url || '');
 const faceWanted = on => island()?.webContents.executeJavaScript(`window.__lumadockFaceForSettings = ${on ? 'true' : 'false'}`).catch(() => {});
 
 let theme = 'dark';
-const TABS = ['home', 'connect', 'apps', 'news', 'character', 'wardrobe', 'general', 'ai'];
+const TABS = ['home', 'connect', 'apps', 'news', 'studio', 'character', 'general', 'ai'];
 function open(tab) {
   if (tab === 'karakter') tab = 'character';
+  if (tab === 'wardrobe') tab = 'studio';
   tab = TABS.includes(tab) ? tab : '';
   if (win && !win.isDestroyed()) {
     if (win.isMinimized()) win.restore();
@@ -88,8 +89,10 @@ async function relay(req) {
   try { return { ok: true, ...(await isl.webContents.executeJavaScript(`window.__lumadockRemoteSettings(${JSON.stringify(req)})`)) }; }
   catch (error) { const msg = error instanceof Error ? error.message : String(error); return { ok: false, error: msg.slice(0, 200) }; }
 }
+// Only plain data of a sensible size; the island decides what is a real colour or accessory (character/look.js).
+const cleanLook = look => { try { const s = JSON.stringify(look); return look && typeof look === 'object' && !Array.isArray(look) && s.length < 4000 ? JSON.parse(s) : undefined; } catch { return undefined; } };
 const clean = req => ({
-  kind: ['click', 'apps', 'app', 'save', 'discard', 'set-pref'].includes(req?.kind) ? req.kind : 'list',
+  kind: ['click', 'apps', 'app', 'save', 'discard', 'set-pref', 'look', 'play', 'sound'].includes(req?.kind) ? req.kind : 'list',
   id: typeof req?.id === 'string' ? req.id.slice(0, 20) : undefined,
   on: req?.on === true,
   which: (req?.which === 'character' || req?.which === 'karakter') ? 'character' : 'general',
@@ -97,6 +100,10 @@ const clean = req => ({
   row: Number.isInteger(req?.row) ? req.row : undefined,
   key: typeof req?.key === 'string' ? req.key.slice(0, 32) : undefined,
   value: typeof req?.value === 'string' ? req.value.slice(0, 40) : undefined,
+  look: cleanLook(req?.look),
+  name: typeof req?.name === 'string' ? req.name.slice(0, 24) : undefined,
+  gesture: typeof req?.gesture === 'string' ? req.gesture.slice(0, 24) : undefined,
+  ms: Number.isFinite(req?.ms) ? req.ms : undefined,
   values: Object.fromEntries(Object.entries(req?.values || {}).filter(([k, v]) => /^tc-in-[\w-]+$/.test(k) && typeof v === 'string').map(([k, v]) => [k, v.slice(0, 2000)]))
 });
 
@@ -435,10 +442,9 @@ if (process.env.VIDEO_REC) app.whenReady().then(() => setTimeout(async () => {
   mark('home'); await wait(4200);
   mark('connect'); await click('nav button[data-tab="connect"]'); await wait(1600);
   await click('[data-cx="chatgpt"]'); await wait(1300); await click('[data-cx="claude"]'); await wait(2200);
-  mark('wardrobe'); await click('nav button[data-tab="wardrobe"]'); await wait(1400);
-  await click('.paint[data-value="rose"]'); await wait(1100); await click('.outfit[data-value="hat"]'); await wait(1100);
-  await click('.outfit[data-value="shades"]'); await wait(1100); await click('.outfit[data-value="crown"]'); await wait(1100);
-  await click('.paint[data-value="ice"]'); await wait(1300);
+  mark('studio'); await click('nav button[data-tab="studio"]'); await wait(1800);
+  await click('[data-species="fox"]'); await wait(1200); await click('[data-species="penguin"]'); await wait(1200);
+  await click('[data-panel="clothes"]'); await wait(700); await click('[data-item="head:crown"]'); await wait(1100); await click('[data-item="neck:scarf"]'); await wait(1300);
   mark('theme'); await click('nav button[data-tab="home"]'); await wait(1200); await js(`setTheme('light'); 1`); await wait(2000); await js(`setTheme('dark'); 1`); await wait(1500);
   mark('end'); rec = false; await wait(400);
   fs.writeFileSync(path.join(out, 'app.json'), JSON.stringify({ marks, frames }));
