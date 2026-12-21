@@ -149,9 +149,9 @@ test('AI model catalog uses real models and custom base URL config', () => {
   assert.match(src, /ai-settings:set-base-url/);
 });
 
-test('inline scripts in mascot.html, settings-app.html and buddy.html parse with zero syntax errors', () => {
+test('inline scripts in mascot.html and buddy.html parse with zero syntax errors', () => {
   const vm = require('node:vm');
-  for (const name of ['mascot.html', 'settings-app.html', 'buddy.html']) {
+  for (const name of ['mascot.html', 'buddy.html']) {
     const html = fs.readFileSync(path.join(ROOT, name), 'utf8');
     const scripts = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
     assert.ok(scripts.length >= 1, `Expected inline script in ${name}`);
@@ -834,10 +834,11 @@ test('platform polish: PrintScreen exclusion, dark scrollbars, zero emojis, unlo
 
   assert.match(pagesUi, /::-webkit-scrollbar-button/);
   assert.match(mascot, /color-scheme:\s*dark/);
-  assert.match(settingsHtml, /color-scheme:\s*dark/);
+  assert.match(settingsHtml, /src\/ui\/ds\/tokens\.css/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'src/ui/ds/tokens.css'), 'utf8'), /color-scheme:\s*dark/);
 
   for (const f of fs.readdirSync(path.join(ROOT, 'src/ui')).filter(x => x.endsWith('.js')).map(x => path.join(ROOT, 'src/ui', x)).concat([
-    path.join(ROOT, 'src/ui/settings/studio.js'),
+    ...fs.readdirSync(path.join(ROOT, 'src/ui/settings'), { recursive: true }).filter(x => /\.(js|css)$/.test(x)).map(x => path.join(ROOT, 'src/ui/settings', x)),
     path.join(ROOT, 'mascot.html'), path.join(ROOT, 'buddy.html'), path.join(ROOT, 'settings-app.html')
   ])) {
     const content = fs.readFileSync(f, 'utf8');

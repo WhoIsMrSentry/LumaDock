@@ -7,7 +7,7 @@ const { launch } = require('../../scripts/dev/island.cjs');
 test('the Character Studio: choose, colour, dress, name, play, save and cancel', { timeout: 120000 }, async t => {
   const app = await launch({ boot: 3000 });
   t.after(() => app.close());
-  const real = () => app.eval('return __lumadockRealPrefs()');
+  const real = () => app.eval('return __lumadockOptions.prefs()');
   await app.eval("setMode('expanded'); setView('home')");
   await app.click('[data-studio]'); // the palette button next to the character on the Now page
   const win = await app.settings('studio');
@@ -17,7 +17,8 @@ test('the Character Studio: choose, colour, dress, name, play, save and cancel',
   const panel = async name => { await win.click(`[data-panel=${name}]`); await app.sleep(150); };
   const fill = async (sel, text) => { await win.click(sel); await win.eval(`document.querySelector(${JSON.stringify(sel)}).select()`); await win.type(text); };
   const saveBar = () => win.eval("return document.querySelector('#savebar').classList.contains('on')");
-  const save = async () => { await win.click('#sbSave'); await app.until(async () => !(await saveBar()), 4000, 'saved'); };
+  const barReady = () => see("document.querySelector('#savebar.on') && !document.querySelector('#savebar').getAnimations().length", 'the Save bar has slid in');
+  const save = async () => { await barReady(); await win.click('#sbSave'); await app.until(async () => !(await saveBar()), 4000, 'saved'); };
   await see("document.querySelectorAll('[data-species]').length === 6", 'the six characters', 8000);
 
   await t.test('a change is a draft: the island only gets it after Save', async () => {
@@ -62,7 +63,7 @@ test('the Character Studio: choose, colour, dress, name, play, save and cancel',
     let p = await real();
     assert.deepEqual([p.accessories, p.seasonal], [{ head: 'crown', neck: 'scarf' }, false]);
     assert.deepEqual(await app.eval('return __lumadockCharacter.clothes()'), { head: 'crown', neck: 'scarf' });
-    await win.click('[data-random]'); await app.until(saveBar, 3000, 'something new');
+    await win.click('[data-random]'); await barReady();
     await win.click('#sbCancel'); await app.until(async () => !(await saveBar()), 4000, 'cancelled');
     await app.until(() => on('[data-item="head:crown"]'), 3000, 'the crown again');
     p = await real();
@@ -88,16 +89,16 @@ test('the Character Studio: choose, colour, dress, name, play, save and cancel',
   });
 
   await t.test('another tab and back, and the other language', async () => {
-    await win.click('#nav [data-tab=general]'); await see("document.querySelector('.tc-setting-row') && !document.querySelector('.studio')", 'General');
+    await win.click('#nav [data-tab=general]'); await see("document.querySelector('[data-opt=lang]') && !document.querySelector('.studio')", 'General');
     await win.click('#nav [data-tab=studio]'); await see("document.querySelector('[data-face]')", 'the Studio again, on the panel you left', 6000);
-    await win.click('#nav [data-tab=general]'); await win.click('[data-pref=lang][data-value=tr]'); await app.sleep(300); await win.click('#nav [data-tab=studio]');
+    await win.click('#nav [data-tab=general]'); await win.click('[data-opt=lang] button[value=tr]'); await app.sleep(300); await win.click('#nav [data-tab=studio]');
     await see("document.querySelector('[data-panel=faces]').textContent === 'İfadeler' && document.querySelector('[data-face=nod] b').textContent === 'Evet'", 'Turkish');
   });
 
   await t.test('settings of an older version become the new look', async () => {
     await app.eval("localStorage.setItem('lumadock:prefs', JSON.stringify({ name: 'Eski', body: 'night', eye: 'pink', outfit: 'crown', newLook: true })); setTimeout(() => location.reload(), 50)");
     await app.sleep(1500);
-    await app.until(() => app.eval("return typeof __lumadockRealPrefs === 'function' && __lumadockRealPrefs().name === 'Eski'"), 8000, 'the island again');
+    await app.until(() => app.eval("return typeof __lumadockOptions === 'object' && __lumadockOptions.prefs().name === 'Eski'"), 8000, 'the island again');
     const p = await real();
     assert.deepEqual([p.colors, p.accessories], [{ robo: { body: '#1d2432', eye: '#ff5ca8', accent: '#ff5ca8' } }, { head: 'crown' }]);
     assert.equal(await app.eval("return 'outfit' in JSON.parse(localStorage.getItem('lumadock:prefs'))"), false);

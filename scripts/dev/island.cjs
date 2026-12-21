@@ -107,7 +107,7 @@ async function launch({ boot = 4500, keep = false, prefs = null } = {}) {
     const calls = channel => main(`return (globalThis.__calls || []).filter(c => ${JSON.stringify(channel || '')} === '' || c[0] === ${JSON.stringify(channel || '')}).map(c => c.slice(${channel ? 1 : 0}))`);
     const token = () => fs.readFileSync(path.join(userData, 'claude-code-hook-token'), 'utf8').trim();
     const post = (route, body) => fetch(`http://127.0.0.1:${hookPort}${route}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-lumadock-token': token() }, body: JSON.stringify(body) });
-    const settings = async (tab = '') => { await evaluate(`window.lumadock.settingsOpen(${JSON.stringify(tab)})`); return attach(/settings-app\.html/, 'the Settings window'); };
+    const settings = async (tab = '') => { await evaluate(`window.lumadock.settingsOpen(${JSON.stringify(tab)})`); const win = await attach(/settings-app\.html/, 'the Settings window'); await win.send('Emulation.setFocusEmulationEnabled', { enabled: true }); return win; }; // it can be typed in while you work in another window
     return { ...island, errors, main, stub, calls, until, sleep, close, profile, settings,
       hook: event => post('/lumadock-hook', event), wait: event => post('/lumadock-wait', event), status: usage => post('/lumadock-status', usage) };
   } catch (error) {
