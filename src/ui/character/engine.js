@@ -181,6 +181,13 @@
       return `face: ${n}${(gesture || 'none') === 'none' ? '' : `+${gesture}`}`;
     }
 
+    /** Look somewhere for a moment, e.g. at the mouse: x and y from -1 to 1. */
+    lookAt(x, y) {
+      this.look_x = clamp(+x || 0, -1, 1) * 16;
+      this.look_y = clamp(+y || 0, -1, 1) * 7;
+      this._next_idle = Math.max(this._next_idle, this._now + 0.7);
+    }
+
     /** Stop the looping activity (back to the held mood). */
     clear() { this.setActivity('idle'); }
 
@@ -412,7 +419,7 @@
         ctx.fillStyle = palette.background;
         ctx.fillRect(x, y, width, height);
       }
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha *= alpha;                            // on top of the caller's own fade
       const glow = opts.glow === false ? 0 : opts.glow == null ? 1 : +opts.glow;
       if (glow > 0 && palette.glow && palette.glow !== 'transparent') {
         ctx.shadowColor = palette.glow;

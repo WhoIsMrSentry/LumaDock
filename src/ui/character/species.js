@@ -6,117 +6,41 @@
 (function (root, factory) {
   const isNode = typeof module === 'object' && module.exports;
   const LC = isNode ? require('./core.js') : (root.LumaCharacter = root.LumaCharacter || {});
-  const acc = isNode ? require('./accessories.js') : (LC.accessories || null);
-  const api = factory(LC, acc);
+  const api = factory(isNode ? require('./draw.js') : LC.drawing, isNode ? require('./accessories.js') : LC.accessories);
   LC.species = api;
   if (isNode) module.exports = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (LC, acc) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (D, acc) {
   'use strict';
+  const { path, box, oval, paint, faded, mix, darker, lighter, light } = D;
 
   const SPECIES_LIST = Object.freeze(['robo', 'owl', 'cat', 'fox', 'penguin', 'slime']);
 
+  // faceBox: where the 128x64 face goes. anchors: where the clothes go (accessories.js).
+  const meta = (id, body, body2, eye, accent, faceBox, anchors) => Object.freeze({ id, body, body2, eye, accent, faceBox: Object.freeze(faceBox), anchors: Object.freeze(anchors) });
   const SPECIES_META = Object.freeze({
-    robo: Object.freeze({
-      id: 'robo',
-      body: '#f2f7ff',
-      body2: '#b8cce4',
-      eye: '#00e5ff',
-      accent: '#ff9a1f',
-      visorBg: '#060a0e',
-      faceBox: Object.freeze([-26, -13, 52, 26]),
-      anchors: Object.freeze({ headY: -32, faceY: -1, faceW: 52, earX: 38, neckY: 24, handX: 36, handY: 16, backY: 4, radius: 38 }),
-    }),
-    owl: Object.freeze({
-      id: 'owl',
-      body: '#7c5c46',
-      body2: '#463226',
-      eye: '#ffd23f',
-      accent: '#ff9d42',
-      visorBg: 'transparent',
-      faceBox: Object.freeze([-27, -14, 54, 27]),
-      anchors: Object.freeze({ headY: -31, faceY: -2, faceW: 54, earX: 37, neckY: 23, handX: 35, handY: 16, backY: 4, radius: 37 }),
-    }),
-    cat: Object.freeze({
-      id: 'cat',
-      body: '#fff0f6',
-      body2: '#f2b6d2',
-      eye: '#ff5ca8',
-      accent: '#ff85b3',
-      visorBg: 'transparent',
-      faceBox: Object.freeze([-27, -14, 54, 27]),
-      anchors: Object.freeze({ headY: -29, faceY: -1, faceW: 54, earX: 37, neckY: 24, handX: 35, handY: 16, backY: 5, radius: 37 }),
-    }),
-    fox: Object.freeze({
-      id: 'fox',
-      body: '#f07438',
-      body2: '#9a3614',
-      eye: '#fff3c4',
-      accent: '#ffd23f',
-      visorBg: 'transparent',
-      faceBox: Object.freeze([-26, -14, 52, 26]),
-      anchors: Object.freeze({ headY: -29, faceY: -1, faceW: 52, earX: 36, neckY: 24, handX: 35, handY: 16, backY: 5, radius: 37 }),
-    }),
-    penguin: Object.freeze({
-      id: 'penguin',
-      body: '#233146',
-      body2: '#111824',
-      eye: '#7fd8ff',
-      accent: '#ff8b2c',
-      visorBg: 'transparent',
-      faceBox: Object.freeze([-26, -15, 52, 26]),
-      anchors: Object.freeze({ headY: -31, faceY: -3, faceW: 52, earX: 36, neckY: 22, handX: 36, handY: 15, backY: 4, radius: 37 }),
-    }),
-    slime: Object.freeze({
-      id: 'slime',
-      body: '#38f8b2',
-      body2: '#148862',
-      eye: '#ffffff',
-      accent: '#8ef0a8',
-      visorBg: 'transparent',
-      faceBox: Object.freeze([-27, -12, 54, 27]),
-      anchors: Object.freeze({ headY: -28, faceY: 1, faceW: 54, earX: 38, neckY: 25, handX: 37, handY: 17, backY: 6, radius: 38 }),
-    }),
+    robo: meta('robo', '#f2f7ff', '#b8cce4', '#00e5ff', '#00e5ff', [-27, -11, 54, 27], { headY: -28, faceY: 2.5, faceW: 54, earX: 39, neckY: 27, handX: 40, handY: 18, backY: 2, radius: 39 }),
+    owl: meta('owl', '#a47a55', '#5f4230', '#ffd23f', '#ff9d42', [-27, -16, 54, 27], { headY: -30, faceY: -2.5, faceW: 54, earX: 35, neckY: 22, handX: 37, handY: 17, backY: 2, radius: 38 }),
+    cat: meta('cat', '#fff0f6', '#eeb0cf', '#f0468f', '#ff7fb0', [-27, -14.5, 54, 27], { headY: -28, faceY: -1, faceW: 54, earX: 37, neckY: 23, handX: 38, handY: 18, backY: 2, radius: 39 }),
+    fox: meta('fox', '#f47f3f', '#b04a1c', '#fff3c4', '#ffd23f', [-26, -15.5, 52, 26], { headY: -27, faceY: -2.5, faceW: 52, earX: 37, neckY: 23, handX: 39, handY: 18, backY: 2, radius: 39 }),
+    penguin: meta('penguin', '#46679a', '#243a5e', '#17304d', '#ff9a35', [-26, -16, 52, 26], { headY: -31, faceY: -3, faceW: 52, earX: 34, neckY: 22, handX: 37, handY: 17, backY: 2, radius: 38 }),
+    slime: meta('slime', '#3ff0b0', '#148a63', '#ffffff', '#a8ffd8', [-27, -13, 54, 27], { headY: -30, faceY: 0.5, faceW: 54, earX: 36, neckY: 24, handX: 39, handY: 19, backY: 3, radius: 39 }),
   });
 
-  function roundBox(ctx, x, y, w, h, r) {
-    if (typeof ctx.roundRect === 'function') {
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, r);
-      return;
-    }
-    const rr = Math.max(0, Math.min(r, w / 2, h / 2));
-    ctx.beginPath();
-    ctx.moveTo(x + rr, y);
-    ctx.lineTo(x + w - rr, y);
-    ctx.arcTo(x + w, y, x + w, y + rr, rr);
-    ctx.lineTo(x + w, y + h - rr);
-    ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
-    ctx.lineTo(x + rr, y + h);
-    ctx.arcTo(x, y + h, x, y + h - rr, rr);
-    ctx.lineTo(x, y + rr);
-    ctx.arcTo(x, y, x + rr, y, rr);
-    ctx.closePath();
+  // How far a character and its clothes reach from the middle, in units of the 84-unit drawing (measured over a few seconds of moving).
+  const REACH = { robo: [49, 40, 41, 41], owl: [40, 40, 41, 41], cat: [43, 40, 37, 54], fox: [52, 40, 42, 63], penguin: [45, 40, 51, 51], slime: [36, 40, 43, 43] };
+  const HAT = { cap: 17, hat: 20, beanie: 25, crown: 25, headphones: 8, bow: 13, flower: 11, sprout: 32, halo: 17, horns: 24, party: 41, santa: 32, witch: 39 };
+  const BACK = { cape: 55, wings: 65, butterfly: 59, jetpack: 51 }, HAND = { mug: 54, laptop: 58, wand: 59, balloon: 64, pencil: 53 };
+  function extent(id, accessories) {
+    const own = SPECIES_META[id] ? id : 'robo', on = accessories || {}, [top, bottom, left, right] = REACH[own], back = BACK[on.back] || 0;
+    const hat = HAT[on.head] ? HAT[on.head] - SPECIES_META[own].anchors.headY : 0;
+    const antenna = own === 'robo' && TALL_HATS.has(on.head) ? 67 : 0;
+    return { top: Math.max(top, hat, antenna), bottom: on.neck && own === 'robo' ? 50 : bottom, left: Math.max(left, back), right: Math.max(right, back, HAND[on.hand] || 0) };
   }
 
-  function hexToRgb(hex) {
-    const s = String(hex || '').trim().replace('#', '');
-    const full = s.length === 3 ? s.split('').map((c) => c + c).join('') : s;
-    const n = parseInt(full.slice(0, 6), 16);
-    if (Number.isNaN(n)) return [200, 220, 240];
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  }
-
-  function shadeHex(hex, amt) {
-    const [r, g, b] = hexToRgb(hex);
-    const ch = (v) => Math.max(0, Math.min(255, Math.round(v * (1 + amt))));
-    return '#' + [ch(r), ch(g), ch(b)].map((v) => v.toString(16).padStart(2, '0')).join('');
-  }
-
-  function bodyGradient(ctx, c1, c2, topY = -34, botY = 34) {
-    const g = ctx.createRadialGradient(-10, topY * 0.45, 4, 0, 2, Math.max(24, botY - topY));
-    g.addColorStop(0, c1);
-    g.addColorStop(0.75, c2 || shadeHex(c1, -0.34));
-    g.addColorStop(1, shadeHex(c2 || c1, -0.45));
+  /** Lit from the top left. */
+  function fur(ctx, p, top = -32, bottom = 32) {
+    const g = ctx.createRadialGradient(-10, top * 0.5, 4, 0, 0, Math.max(26, bottom - top));
+    g.addColorStop(0, lighter(p.body, 0.14)); g.addColorStop(0.45, p.body); g.addColorStop(1, p.body2);
     return g;
   }
 
@@ -126,6 +50,9 @@
     if (u > dur) return 0;
     return Math.sin((u / dur) * Math.PI);
   }
+
+  // Robo's antenna grows through these
+  const TALL_HATS = new Set(['hat', 'crown', 'beanie', 'cap', 'party', 'santa', 'witch', 'sprout']);
 
   function computeQuirk(species, t, fx) {
     const q = { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1, headTurn: 0, faceSx: 1, faceDx: 0, tailAngle: 0, earTwitch: 0, wingFlap: 0, dropY: -1 };
@@ -142,14 +69,14 @@
       q.wingFlap = Math.sin(t * 3.0) * 0.04;
     } else if (species === 'cat') {
       // Tail swish + occasional paw tap / purr hum
-      q.tailAngle = Math.sin(t * 2.4) * 0.28 + Math.sin(t * 4.8) * 0.08;
+      q.tailAngle = Math.sin(t * 2.4) * 0.2 + Math.sin(t * 4.8) * 0.06;
       const purr = pulseWindow(t, 9, 1.4, 2.0);
       q.earTwitch = pulseWindow(t, 6.5, 0.35, 1.1);
       q.dx = purr * Math.sin(t * 46) * 0.5;
       q.dy = -purr * 0.5;
     } else if (species === 'fox') {
       // Playful wag + hop every 8s
-      q.tailAngle = Math.sin(t * 4.1) * 0.34;
+      q.tailAngle = Math.sin(t * 4.1) * 0.16;
       const hop = pulseWindow(t, 8.5, 0.55, 1.8);
       q.dy = -hop * 4.2;
       q.sy = 1 + hop * 0.08;
@@ -163,8 +90,8 @@
     } else if (species === 'slime') {
       // Jelly wobble + periodic side droplet
       const w = Math.sin(t * 3.2);
-      q.sx = 1 + w * 0.055;
-      q.sy = 1 - w * 0.055;
+      q.sx = 1 + w * 0.045;
+      q.sy = 1 - w * 0.045;
       q.dy = w * 1.1;
       const u = (((t + 2.5) % 6.0) + 6.0) % 6.0;
       if (u < 1.1) q.dropY = u / 1.1;
@@ -179,492 +106,233 @@
     return q;
   }
 
-  // ---- Individual species back/body/front drawers ----
-  function drawRobo(ctx, p, q, detail) {
-    // Antenna stem + glowing orb
-    const bob = Math.sin(p.t * 3.4) * 1.2;
-    ctx.strokeStyle = p.body2;
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, -29);
-    ctx.lineTo(0, -37 + bob);
-    ctx.stroke();
+  /** Both sides of the body: fn draws the right one, the left one is its mirror image. */
+  function sides(ctx, fn) { for (const s of [1, -1]) { ctx.save(); ctx.scale(s, 1); fn(s); ctx.restore(); } }
+  const blush = (ctx, colour, x, y) => sides(ctx, () => { oval(ctx, x, y, 5.4, 3.1); faded(ctx, 0.42, () => paint(ctx, colour)); });
 
-    ctx.fillStyle = p.accent;
-    ctx.shadowColor = p.accent;
-    ctx.shadowBlur = p.glow ? 7 : 0;
-    ctx.beginPath();
-    ctx.arc(0, -39 + bob, 3.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
+  // ---- each species: body(ctx, p, q, detail) behind the face, front(ctx, p, detail) before it ----
+  const RIGS = {
+    robo: {
+      body(ctx, p, q, detail) {
+        // Antenna with a glowing core: the agent's traffic light when there is one, otherwise the accent colour.
+        // Under a hat it grows, so the light stays visible.
+        const bulb = p.status || p.accent, top = p.hat ? -58 : -40;
+        ctx.lineCap = 'round';
+        path(ctx, `M0,-26L0,${top}`); paint(ctx, '', p.body2, 3.2);
+        box(ctx, -5, -29, 10, 4, 2); paint(ctx, p.body2);
+        faded(ctx, p.status ? 0.45 + 0.55 * p.faceAlpha : 1, () => {
+          ctx.shadowColor = bulb; ctx.shadowBlur = p.glow ? 15 : 0;
+          oval(ctx, 0, top - 3.5, 5.2, 5.2); paint(ctx, bulb);
+          ctx.shadowBlur = 0; oval(ctx, -1.5, top - 5, 1.7, 1.7); paint(ctx, '#ffffff');
+        });
+        // Side ear-pods with light strips
+        sides(ctx, () => {
+          box(ctx, 32.5, -7, 9, 18, 4.5); paint(ctx, p.body2);
+          ctx.shadowColor = bulb; ctx.shadowBlur = p.glow ? 6 : 0;
+          box(ctx, 37.7, -3, 2.6, 10, 1.3); paint(ctx, bulb);
+          ctx.shadowBlur = 0;
+        });
+        // Rounded-squircle head
+        const g = ctx.createLinearGradient(0, -28, 0, 30); g.addColorStop(0, p.body); g.addColorStop(1, p.body2);
+        ctx.save();
+        ctx.shadowColor = p.status || p.glowColor; ctx.shadowBlur = p.glow ? (p.status ? 15 : 8) : 0;
+        box(ctx, -36, -26, 72, 56, 23); paint(ctx, g);
+        ctx.restore();
+        paint(ctx, '', p.dark ? 'rgba(255,255,255,.2)' : 'rgba(10,18,32,.45)', 1.4);
+        path(ctx, 'M-18,-22L18,-22'); faded(ctx, p.dark ? 0.28 : 0.55, () => { ctx.lineCap = 'round'; paint(ctx, '', '#ffffff', 2); });
+        // Deep curved visor
+        const v = ctx.createLinearGradient(0, -16, 0, 20); v.addColorStop(0, '#060b16'); v.addColorStop(1, '#101c30');
+        box(ctx, -29, -15, 58, 35, 14); paint(ctx, v, 'rgba(110,210,255,.22)');
+        if (detail) { box(ctx, -22, -12, 24, 3.2, 1.6); faded(ctx, 0.16, () => paint(ctx, '#a8ecff')); }
+      },
+    },
 
-    // Side ear pods
-    if (detail) {
-      for (const side of [-1, 1]) {
-        ctx.fillStyle = p.body2;
-        roundBox(ctx, side * 35 - 3.5, -10, 7, 20, 3.5);
-        ctx.fill();
-      }
-    }
+    owl: {
+      body(ctx, p, q, detail) {
+        const edge = darker(p.body2, 0.25);
+        sides(ctx, () => { path(ctx, 'M5,30Q4,35 8,34.5Q11,37 13,34.5Q18,35 17,30Z'); paint(ctx, p.accent, darker(p.accent, 0.35), 0.9); });
+        sides(ctx, () => { ctx.translate(30, 0); ctx.rotate(-0.14 - q.wingFlap); path(ctx, 'M-3,-13C8,-12 11,2 8,16Q6,25 0,26Q-6,14 -3,-13Z'); paint(ctx, p.body2, edge); });
+        path(ctx, 'M-27,-39Q-18,-30 -8,-31Q0,-32 8,-31Q18,-30 27,-39Q33,-27 34,-9C38,18 22,33 0,33C-22,33 -38,18 -34,-9Q-33,-27 -27,-39Z');
+        paint(ctx, fur(ctx, p), 'rgba(255,255,255,.14)');
+        // Lighter belly with feather scallops
+        oval(ctx, 0, 21, 19.5, 11.5); faded(ctx, 0.85, () => paint(ctx, lighter(p.body, 0.42)));
+        if (detail) {
+          path(ctx, 'M-12,20Q-9,24 -6,20Q-3,24 0,20Q3,24 6,20Q9,24 12,20M-9,26Q-6,30 -3,26Q0,30 3,26Q6,30 9,26');
+          ctx.lineCap = 'round'; paint(ctx, '', mix(p.body, p.body2, 0.35), 1.6);
+        }
+        if (q.faceSx <= 0.05) return;                        // the back of the head
+        ctx.save(); ctx.translate(q.faceDx, 0); ctx.scale(q.faceSx, 1);
+        sides(ctx, () => { oval(ctx, 11, -2.5, 15.4, 15.4); paint(ctx, lighter(p.body, 0.42)); });
+        const disc = darker(p.body2, 0.62);                  // dark eye discs: every expression glows on them
+        path(ctx, 'M0,-10C4,-20 24,-17 24,-2.5C24,12 5,13 0,5C-5,13 -24,12 -24,-2.5C-24,-17 -4,-20 0,-10Z'); paint(ctx, disc);
+        ctx.restore();
+      },
+      front(ctx, p) { path(ctx, 'M-5,8Q0,5.4 5,8Q3.6,14 0,17.6Q-3.6,14 -5,8Z'); paint(ctx, p.accent, darker(p.accent, 0.35), 1); },
+    },
 
-    // Chassis head
-    ctx.fillStyle = bodyGradient(ctx, p.body, p.body2, -31, 31);
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.lineWidth = 1.3;
-    roundBox(ctx, -35, -29, 70, 58, 22);
-    ctx.fill();
-    ctx.stroke();
+    cat: {
+      body(ctx, p, q, detail) {
+        const edge = darker(p.body2, 0.16);
+        ctx.save(); ctx.translate(24, 22); ctx.rotate(q.tailAngle); ctx.lineCap = 'round';
+        path(ctx, 'M0,2C20,4 27,-14 17,-27'); paint(ctx, '', edge, 11); paint(ctx, '', p.body2, 8.8);
+        path(ctx, 'M20.6,-17.5Q20,-23 17,-27'); paint(ctx, '', lighter(p.body, 0.3), 8.8);
+        ctx.restore();
+        sides(ctx, (s) => {
+          if (s === 1 && q.earTwitch > 0) ctx.rotate(q.earTwitch * 0.12);
+          path(ctx, 'M8,-24L25,-40Q29,-43 31,-38L35,-8Z'); paint(ctx, p.body, edge);
+          path(ctx, 'M14,-24L26.5,-35.5L30.5,-15Z'); paint(ctx, lighter(p.accent, 0.25));
+        });
+        sides(ctx, () => { oval(ctx, 11.5, 31, 8.4, 4.4); paint(ctx, p.body, edge); });
+        path(ctx, 'M0,-29C23,-29 37,-15 37,3C37,22 22,32 0,32C-22,32 -37,22 -37,3C-37,-15 -23,-29 0,-29Z'); paint(ctx, fur(ctx, p, -29, 32), edge);
+        if (!detail) return;
+        path(ctx, 'M0,-28L0,-20M-8,-27L-6.4,-21M8,-27L6.4,-21'); ctx.lineCap = 'round'; paint(ctx, '', p.body2, 2.8);
+        oval(ctx, 0, 16, 15, 9); faded(ctx, 0.75, () => paint(ctx, lighter(p.body, 0.6)));
+        blush(ctx, p.accent, 24.5, 11);
+      },
+      front(ctx, p, detail) {
+        const ink = mix(p.body2, '#3a1f2e', light(p.body) > 0.35 ? 0.62 : -0.5);
+        path(ctx, 'M-3.4,9.6Q0,8.2 3.4,9.6Q2,13 0,13.6Q-2,13 -3.4,9.6Z'); paint(ctx, p.accent);
+        if (!detail) return;
+        ctx.lineCap = 'round';
+        path(ctx, 'M0,13.4Q-0.6,17 -4.8,16.6M0,13.4Q0.6,17 4.8,16.6'); paint(ctx, '', ink, 1.4);
+        path(ctx, 'M20,14Q28,11.6 36,12M20,17.6Q28,18 35,20.4M-20,14Q-28,11.6 -36,12M-20,17.6Q-28,18 -35,20.4'); faded(ctx, 0.6, () => paint(ctx, '', ink, 1));
+      },
+    },
 
-    // Top specular highlight
-    if (detail) {
-      ctx.fillStyle = 'rgba(255,255,255,0.28)';
-      ctx.beginPath();
-      ctx.ellipse(-8, -22, 16, 4.2, -0.1, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    fox: {
+      body(ctx, p, q, detail) {
+        const dark = mix(p.body2, '#1c0f0a', 0.72), pale = '#fff6e9';
+        ctx.save(); ctx.translate(20, 26); ctx.rotate(q.tailAngle);
+        const tail = 'M-6,4C14,8 40,2 40,-22C40,-34 33,-42 25,-45C24,-37 21,-32 16,-26C8,-17 2,-10 -6,-4Z';
+        path(ctx, tail); paint(ctx, p.body2);
+        ctx.save(); path(ctx, tail); ctx.clip(); path(ctx, 'M8,-24L15,-30L20,-25L26,-31L31,-25L37,-29L48,-24L48,-60L0,-60Z'); paint(ctx, pale); ctx.restore();
+        ctx.restore();
+        sides(ctx, () => {
+          const ear = 'M7,-23L25,-42Q29,-46 31,-41L36,-7Z';
+          path(ctx, ear); paint(ctx, p.body);
+          ctx.save(); path(ctx, ear); ctx.clip(); ctx.fillStyle = dark; ctx.fillRect(10, -48, 30, 16.5); ctx.restore();
+          path(ctx, 'M14,-22L25.6,-33L30,-14Z'); paint(ctx, lighter(p.accent, 0.62));
+        });
+        sides(ctx, () => { oval(ctx, 11.5, 31, 8.2, 4.4); paint(ctx, dark); });
+        path(ctx, 'M0,-28C20,-28 33,-17 36,-1L42,7L36.5,9.5L38,17L30,18.5C23,28 12,32 0,32C-12,32 -23,28 -30,18.5L-38,17L-36.5,9.5L-42,7L-36,-1C-33,-17 -20,-28 0,-28Z');
+        paint(ctx, fur(ctx, p, -28, 32));
+        // White muzzle and cheeks
+        path(ctx, 'M0,7C5,7 6,11 12,11C21,11 28,5 36.6,6.6L36.5,9.5L38,17L30,18.5C23,28 12,32 0,32C-12,32 -23,28 -30,18.5L-38,17L-36.5,9.5L-36.6,6.6C-28,5 -21,11 -12,11C-6,11 -5,7 0,7Z'); paint(ctx, pale);
+        if (detail) { path(ctx, 'M-10,-24Q0,-27 10,-24'); ctx.lineCap = 'round'; faded(ctx, 0.35, () => paint(ctx, '', '#ffffff', 2.4)); }
+      },
+      front(ctx, p, detail) {
+        path(ctx, 'M-4.6,10.4Q0,8.4 4.6,10.4Q3.4,14.8 0,15.8Q-3.4,14.8 -4.6,10.4Z'); paint(ctx, '#2a1812');
+        oval(ctx, -1.2, 11.2, 1.3, 0.8); paint(ctx, 'rgba(255,255,255,.65)');
+        if (detail) { path(ctx, 'M0,15.6L0,18Q-1.4,21 -5,20.2M0,18Q1.4,21 5,20.2'); ctx.lineCap = 'round'; paint(ctx, '', '#7a4a34', 1.3); }
+      },
+    },
 
-    // Dark recessed OLED visor
-    ctx.fillStyle = '#05090d';
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-    ctx.lineWidth = 1.4;
-    roundBox(ctx, -28, -16, 56, 32, 12);
-    ctx.fill();
-    ctx.stroke();
-  }
+    penguin: {
+      body(ctx, p, q, detail) {
+        const edge = darker(p.body2, 0.2);
+        path(ctx, 'M-2,-31Q-3,-39 -8,-40M0,-31Q1,-41 6,-42M2,-31Q5,-37 11,-36'); ctx.lineCap = 'round'; paint(ctx, '', p.body, 3);
+        sides(ctx, () => { ctx.translate(30, -4); ctx.rotate(-0.34 - q.wingFlap); path(ctx, 'M-4,-3C6,-6 12,6 11,19Q9,27 4,24C-1,17 -5,8 -4,-3Z'); paint(ctx, mix(p.body, p.body2, 0.5), edge); });
+        sides(ctx, () => { path(ctx, 'M3,31Q3,37 9,35.4Q13,38 16,35.4Q22,36 21,31Q13,26 3,31Z'); paint(ctx, p.accent, darker(p.accent, 0.35), 0.9); });
+        path(ctx, 'M0,-33C21,-33 34,-17 34,4C34,23 20,33 0,33C-20,33 -34,23 -34,4C-34,-17 -21,-33 0,-33Z'); paint(ctx, fur(ctx, p, -33, 33), edge);
+        const g = ctx.createLinearGradient(0, -20, 0, 32); g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#f3f7fc'); g.addColorStop(1, '#d6e1ee');
+        path(ctx, 'M0,-12C5,-22 27,-20 28,-3C28.6,6 27,14 25,18C20,28 10,31 0,31C-10,31 -20,28 -25,18C-27,14 -28.6,6 -28,-3C-27,-20 -5,-22 0,-12Z'); paint(ctx, g);
+        if (!detail) return;
+        blush(ctx, '#ff8fa3', 21, 10);
+        path(ctx, 'M-14,-27Q-6,-30 2,-29.6'); ctx.lineCap = 'round'; faded(ctx, 0.35, () => paint(ctx, '', '#ffffff', 2.6));
+      },
+      front(ctx, p) {
+        path(ctx, 'M-6,8.6Q0,5.4 6,8.6Q3.6,14.4 0,15.8Q-3.6,14.4 -6,8.6Z'); paint(ctx, p.accent, darker(p.accent, 0.35), 1);
+        path(ctx, 'M-4.6,10.4Q0,12 4.6,10.4'); paint(ctx, '', darker(p.accent, 0.35), 0.9);
+      },
+    },
 
-  function drawOwl(ctx, p, q, detail) {
-    // Tucked wings (behind body edge)
-    for (const side of [-1, 1]) {
-      ctx.save();
-      ctx.translate(side * 28, 3);
-      ctx.rotate(side * (0.14 + q.wingFlap));
-      ctx.fillStyle = p.body2;
-      ctx.beginPath();
-      ctx.ellipse(0, 4, 8.5, 19, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Ear tufts
-    for (const side of [-1, 1]) {
-      ctx.fillStyle = p.body2;
-      ctx.beginPath();
-      ctx.moveTo(side * 13, -24);
-      ctx.lineTo(side * 28, -37);
-      ctx.lineTo(side * 26, -18);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Plump oval body
-    ctx.fillStyle = bodyGradient(ctx, p.body, p.body2, -31, 32);
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.ellipse(0, 2, 33, 30, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Soft cream belly oval & feather scallops
-    ctx.fillStyle = 'rgba(255, 244, 224, 0.22)';
-    ctx.beginPath();
-    ctx.ellipse(0, 15, 20, 14, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (detail && q.faceSx > 0.05) {
-      // Facial disc outline (turns with the face)
-      ctx.save();
-      ctx.translate(q.faceDx, 0);
-      ctx.scale(q.faceSx, 1);
-      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.ellipse(-12, -2, 13.5, 13.5, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.ellipse(12, -2, 13.5, 13.5, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  function drawOwlFront(ctx, p) {
-    // Little golden beak below the eyes
-    ctx.fillStyle = '#ffb347';
-    ctx.strokeStyle = '#c86a17';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(-4.5, 13);
-    ctx.lineTo(4.5, 13);
-    ctx.lineTo(0, 20);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  function drawCat(ctx, p, q, detail) {
-    // Curled swishing tail behind right side
-    ctx.save();
-    ctx.translate(22, 18);
-    ctx.rotate(q.tailAngle);
-    ctx.strokeStyle = p.body2;
-    ctx.lineWidth = 6.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(16, -2, 20, -18, 12, -24);
-    ctx.stroke();
-    ctx.restore();
-
-    // Pointed cat ears
-    for (const side of [-1, 1]) {
-      ctx.save();
-      if (side === 1 && q.earTwitch > 0) ctx.rotate(q.earTwitch * 0.14);
-      ctx.fillStyle = p.body;
-      ctx.strokeStyle = p.body2;
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(side * 10, -23);
-      ctx.lineTo(side * 27, -38);
-      ctx.lineTo(side * 30, -14);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Inner pink ear
-      ctx.fillStyle = '#ff9ec4';
-      ctx.beginPath();
-      ctx.moveTo(side * 14, -22);
-      ctx.lineTo(side * 24, -33);
-      ctx.lineTo(side * 26, -17);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Soft feline head/body
-    ctx.fillStyle = bodyGradient(ctx, p.body, p.body2, -29, 31);
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.ellipse(0, 3, 34, 28, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    if (detail) {
-      // Forehead highlight
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      ctx.beginPath();
-      ctx.ellipse(-6, -19, 13, 4, -0.1, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  function drawCatFront(ctx, p, detail) {
-    // Tiny pink triangle nose + whiskers
-    ctx.fillStyle = '#ff6ea8';
-    ctx.beginPath();
-    ctx.moveTo(-3.2, 13);
-    ctx.lineTo(3.2, 13);
-    ctx.lineTo(0, 16.8);
-    ctx.closePath();
-    ctx.fill();
-    if (detail) {
-      ctx.strokeStyle = 'rgba(120, 80, 100, 0.45)';
-      ctx.lineWidth = 1.1;
-      for (const side of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(side * 18, 12);
-        ctx.lineTo(side * 33, 9.5);
-        ctx.moveTo(side * 18, 16);
-        ctx.lineTo(side * 34, 17);
-        ctx.stroke();
-      }
-    }
-  }
-
-  function drawFox(ctx, p, q, detail) {
-    // Fluffy white-tipped wagging tail
-    ctx.save();
-    ctx.translate(20, 19);
-    ctx.rotate(q.tailAngle);
-    ctx.fillStyle = p.body;
-    ctx.beginPath();
-    ctx.moveTo(0, 2);
-    ctx.quadraticCurveTo(25, -4, 24, -22);
-    ctx.quadraticCurveTo(10, -24, 2, -6);
-    ctx.closePath();
-    ctx.fill();
-    // White tip
-    ctx.fillStyle = '#fffaf0';
-    ctx.beginPath();
-    ctx.arc(21, -20, 5.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Tall pointed ears with dark tips
-    for (const side of [-1, 1]) {
-      ctx.fillStyle = p.body;
-      ctx.beginPath();
-      ctx.moveTo(side * 9, -22);
-      ctx.lineTo(side * 27, -40);
-      ctx.lineTo(side * 29, -13);
-      ctx.closePath();
-      ctx.fill();
-      // Dark tip
-      ctx.fillStyle = '#2d1a14';
-      ctx.beginPath();
-      ctx.moveTo(side * 20, -32);
-      ctx.lineTo(side * 27, -40);
-      ctx.lineTo(side * 28, -28);
-      ctx.closePath();
-      ctx.fill();
-      // Warm inner ear
-      ctx.fillStyle = '#ffe6cc';
-      ctx.beginPath();
-      ctx.moveTo(side * 14, -21);
-      ctx.lineTo(side * 22, -29);
-      ctx.lineTo(side * 25, -16);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Cheek-tufted fox head
-    ctx.fillStyle = bodyGradient(ctx, p.body, p.body2, -29, 30);
-    ctx.beginPath();
-    ctx.moveTo(0, -27);
-    ctx.bezierCurveTo(25, -27, 36, -11, 36, 4);
-    ctx.bezierCurveTo(36, 21, 21, 30, 0, 30);
-    ctx.bezierCurveTo(-21, 30, -36, 21, -36, 4);
-    ctx.bezierCurveTo(-36, -11, -25, -27, 0, -27);
-    ctx.closePath();
-    ctx.fill();
-
-    // Cream cheek patches
-    if (detail) {
-      ctx.fillStyle = 'rgba(255, 245, 232, 0.72)';
-      for (const side of [-1, 1]) {
-        ctx.beginPath();
-        ctx.ellipse(side * 21, 14, 12, 8.5, side * -0.25, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
-
-  function drawFoxFront(ctx) {
-    // Dark fox nose button
-    ctx.fillStyle = '#231511';
-    ctx.beginPath();
-    ctx.ellipse(0, 14.5, 3.8, 2.7, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  function drawPenguin(ctx, p, q, detail) {
-    // Side flippers
-    for (const side of [-1, 1]) {
-      ctx.save();
-      ctx.translate(side * 30, 4);
-      ctx.rotate(side * (0.28 + q.wingFlap));
-      ctx.fillStyle = p.body2;
-      ctx.beginPath();
-      ctx.ellipse(0, 6, 7.5, 17, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Orange webbed feet
-    ctx.fillStyle = '#ff9633';
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.ellipse(side * 14, 30, 9.5, 4.4, side * 0.12, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Tuxedo dark body
-    ctx.fillStyle = bodyGradient(ctx, p.body, p.body2, -31, 31);
-    ctx.beginPath();
-    ctx.ellipse(0, 1, 31, 30, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Snow-white front face/belly mask
-    ctx.fillStyle = '#f1f6fc';
-    ctx.beginPath();
-    ctx.ellipse(0, 10, 23, 19, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (detail) {
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      ctx.beginPath();
-      ctx.ellipse(-8, -21, 12, 4, -0.1, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  function drawPenguinFront(ctx) {
-    ctx.fillStyle = '#ff9633';
-    ctx.strokeStyle = '#c96210';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(-5.5, 12.5);
-    ctx.lineTo(5.5, 12.5);
-    ctx.lineTo(0, 19.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  function drawSlime(ctx, p, q, detail) {
-    // Occasional falling jelly droplet
-    if (q.dropY >= 0) {
-      const dy = -4 + q.dropY * 38;
-      const alpha = q.dropY < 0.7 ? 0.85 : 0.85 * (1 - (q.dropY - 0.7) / 0.3);
-      ctx.save();
-      ctx.globalAlpha *= alpha;
-      ctx.fillStyle = p.body;
-      ctx.beginPath();
-      ctx.arc(28, dy, 3.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Translucent glossy dome silhouette
-    ctx.save();
-    ctx.fillStyle = bodyGradient(ctx, p.body, p.body2, -30, 30);
-    ctx.strokeStyle = 'rgba(255,255,255,0.48)';
-    ctx.lineWidth = 1.4;
-    ctx.globalAlpha *= 0.92;
-    ctx.beginPath();
-    ctx.moveTo(-33, 18);
-    ctx.bezierCurveTo(-36, -6, -24, -30, 0, -30);
-    ctx.bezierCurveTo(24, -30, 36, -6, 33, 18);
-    ctx.bezierCurveTo(30, 29, 15, 31, 0, 31);
-    ctx.bezierCurveTo(-15, 31, -30, 29, -33, 18);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Inner subsurface core
-    if (detail) {
-      ctx.fillStyle = 'rgba(255,255,255,0.16)';
-      ctx.beginPath();
-      ctx.ellipse(0, 6, 23, 16, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Glossy top-left shine
-      ctx.fillStyle = 'rgba(255,255,255,0.52)';
-      ctx.beginPath();
-      ctx.ellipse(-13, -16, 9.5, 4.2, -0.42, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(-4, -22, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
+    slime: {
+      body(ctx, p, q, detail) {
+        if (q.dropY >= 0) faded(ctx, q.dropY < 0.7 ? 0.9 : 0.9 * (1 - (q.dropY - 0.7) / 0.3), () => { const y = -6 + q.dropY * 38; path(ctx, `M37,${y - 6}Q41,${y} 37,${y + 3.4}Q33,${y} 37,${y - 6}Z`); paint(ctx, p.body); });
+        const dome = 'M-35,17C-39,-8 -25,-32 0,-32C25,-32 39,-8 35,17C42,20 44,32 33,33.5C24,35 20,31 14,32.6C6,35 -6,35 -14,32.6C-20,31 -24,35 -33,33.5C-44,32 -42,20 -35,17Z';
+        path(ctx, dome); faded(ctx, 0.94, () => paint(ctx, fur(ctx, p, -32, 33), lighter(p.body, 0.45), 1.4));
+        ctx.save(); path(ctx, dome); ctx.clip();
+        oval(ctx, 0, 12, 27, 18); faded(ctx, 0.3, () => paint(ctx, p.accent));
+        if (detail) {
+          for (let i = 0; i < 4; i++) {                      // little bubbles rise inside
+            const k = (p.t * 0.16 + i / 4) % 1, x = ((i * 29) % 52) - 25 + Math.sin(p.t + i * 2) * 2;
+            faded(ctx, 0.7 * Math.sin(k * Math.PI), () => { oval(ctx, x, 30 - k * 50, 1.6 + (i % 3) * 0.9, 1.6 + (i % 3) * 0.9); paint(ctx, 'rgba(255,255,255,.35)', 'rgba(255,255,255,.8)', 0.8); });
+          }
+        }
+        ctx.restore();
+        oval(ctx, -15, -18, 9, 4.2, -0.62); paint(ctx, 'rgba(255,255,255,.62)');
+        oval(ctx, -24.5, -7, 2.3, 3.2, 0.3); paint(ctx, 'rgba(255,255,255,.5)');
+      },
+      front(ctx, p, detail) { if (detail) { path(ctx, 'M-4.4,12.6Q0,17 4.4,12.6'); ctx.lineCap = 'round'; faded(ctx, 0.9, () => paint(ctx, '', p.eye, 2)); } },
+    },
+  };
 
   /**
    * Draw any of the 6 species + accessories + unified 128x64 esplink face engine.
+   *   size         of the character in ctx units; view = its real size on screen in px when ctx is scaled (small ones get bigger eyes)
+   *   bodyColor, bodyColor2, eyeColor, accentColor, glowColor, accessories: see look.js
+   *   status       colour of the agent's traffic light (Robo's antenna and ears), faceAlpha: how bright the eyes are (blinking)
    */
   function drawCharacter(ctx, opts = {}) {
     const id = SPECIES_META[opts.species] ? opts.species : 'robo';
-    const meta = SPECIES_META[id];
+    const own = SPECIES_META[id], rig = RIGS[id];
     const size = Math.max(12, +opts.size || 64);
     const scale = size / 84;
     const t = +opts.nowSec || 0;
-    const small = size <= 28;
-    const detail = size >= 24;
-
-    const p = {
-      t,
-      body: opts.bodyColor || meta.body,
-      body2: opts.bodyColor2 || shadeHex(opts.bodyColor || meta.body, -0.34),
-      eye: opts.eyeColor || meta.eye,
-      accent: opts.accentColor || meta.accent,
-      glowColor: opts.glowColor || opts.eyeColor || meta.eye,
-      glow: opts.glow !== false,
-    };
-
-    const q = computeQuirk(id, t, opts.fx);
+    const view = +opts.view || size;
+    const detail = view >= 26;
     const accessories = opts.accessories || {};
-    const accOpts = {
-      anchors: meta.anchors,
-      accentColor: p.accent,
-      eyeColor: p.eye,
-      bodyColor: p.body,
-      nowSec: t,
-      glow: p.glow,
+    const body = opts.bodyColor || own.body;
+    const p = {
+      t, body,
+      body2: opts.bodyColor2 || (opts.bodyColor && opts.bodyColor !== own.body ? darker(body, 0.36) : own.body2),
+      eye: opts.eyeColor || own.eye,
+      accent: opts.accentColor || own.accent,
+      glowColor: opts.glowColor || opts.eyeColor || own.eye,
+      glow: opts.glow !== false,
+      dark: light(body) < 0.43,
+      status: opts.status || '',
+      faceAlpha: opts.faceAlpha == null ? 1 : opts.faceAlpha,
+      hat: TALL_HATS.has(accessories.head),
     };
+    const q = computeQuirk(id, t, opts.fx);
+    const wear = { anchors: own.anchors, accentColor: opts.accentColor || own.accent, eyeColor: p.eye, bodyColor: p.body, nowSec: t, glow: p.glow };
+    const layer = (slot) => acc && acc.drawLayer(ctx, slot, accessories[slot], wear);
 
     ctx.save();
     ctx.translate(opts.x || 0, opts.y || 0);
     ctx.scale(scale, scale);
+    if (detail && opts.shadow !== false) { oval(ctx, 0, 36, 30, 4.4); paint(ctx, 'rgba(0,0,0,.32)'); } // the floor stays put while the body moves
     ctx.translate(q.dx, q.dy);
     ctx.rotate(q.rot);
     ctx.scale(q.sx, q.sy);
 
-    // 1. Back accessory layers
-    if (acc) {
-      acc.drawLayer(ctx, 'aura', accessories.aura, accOpts);
-      acc.drawLayer(ctx, 'back', accessories.back, accOpts);
-    }
+    layer('aura');
+    layer('back');
+    ctx.save(); rig.body(ctx, p, q, detail); ctx.restore();
 
-    // 2. Species body
-    if (id === 'robo') drawRobo(ctx, p, q, detail);
-    else if (id === 'owl') drawOwl(ctx, p, q, detail);
-    else if (id === 'cat') drawCat(ctx, p, q, detail);
-    else if (id === 'fox') drawFox(ctx, p, q, detail);
-    else if (id === 'penguin') drawPenguin(ctx, p, q, detail);
-    else if (id === 'slime') drawSlime(ctx, p, q, detail);
-
-    // 3. Unified 128x64 esplink face slot (boosted gently at small Rest sizes for readability)
-    const faceVisible = q.faceSx > 0.05;
-    if (opts.face && typeof opts.face.draw === 'function' && faceVisible) {
-      const boost = small ? 1.12 : 1.0;
-      const [fx, fy, fw, fh] = meta.faceBox;
-      const bw = fw * boost;
-      const bh = fh * boost;
-      const bx = fx - (bw - fw) / 2;
-      const by = fy - (bh - fh) / 2;
-
-      ctx.save();
-      if (q.faceSx !== 1 || q.faceDx) { ctx.translate(q.faceDx, 0); ctx.scale(q.faceSx, 1); }
-      if (id === 'robo') {
-        roundBox(ctx, -27.5, -15.5, 55, 31, 11.5);
-        ctx.clip();
-      }
-      opts.face.draw(ctx, {
-        x: bx,
-        y: by,
-        width: bw,
-        height: bh,
-        glow: p.glow ? 1 : 0,
-        palette: {
-          eye: p.eye,
-          glow: p.glow ? p.glowColor : 'transparent',
-          accent: p.accent,
-          background: meta.visorBg,
-        },
+    // The face: 128x64 of esplink expressions. On a small island it is a little bigger, so you can read it.
+    const visible = q.faceSx > 0.05;
+    const turned = (fn) => { ctx.save(); if (q.faceSx !== 1 || q.faceDx) { ctx.translate(q.faceDx, 0); ctx.scale(q.faceSx, 1); } fn(); ctx.restore(); };
+    if (visible && opts.face && typeof opts.face.draw === 'function') {
+      turned(() => {
+        const k = view <= 40 ? 1.16 : 1, [fx, fy, fw, fh] = own.faceBox;
+        if (id === 'robo') { box(ctx, -29, -15, 58, 35, 14); ctx.clip(); }
+        ctx.globalAlpha = (ctx.globalAlpha == null ? 1 : ctx.globalAlpha) * p.faceAlpha;
+        opts.face.draw(ctx, {
+          x: fx - (fw * (k - 1)) / 2, y: fy - (fh * (k - 1)) / 2, width: fw * k, height: fh * k, glow: p.glow ? 1 : 0,
+          palette: { eye: p.eye, glow: p.glow ? p.glowColor : 'transparent', accent: p.accent, background: 'transparent' },
+        });
       });
-      ctx.restore();
     }
+    if (visible && rig.front) turned(() => rig.front(ctx, p, detail));
 
-    // 4. Species front details (beaks, noses, whiskers)
-    if (id === 'owl') { if (faceVisible) { ctx.save(); ctx.translate(q.faceDx, 0); ctx.scale(q.faceSx, 1); drawOwlFront(ctx, p); ctx.restore(); } }
-    else if (id === 'cat') drawCatFront(ctx, p, detail);
-    else if (id === 'fox') drawFoxFront(ctx);
-    else if (id === 'penguin') drawPenguinFront(ctx);
-
-    // 5. Foreground accessory layers
-    if (acc) {
-      acc.drawLayer(ctx, 'neck', accessories.neck, accOpts);
-      acc.drawLayer(ctx, 'face', accessories.face, accOpts);
-      acc.drawLayer(ctx, 'head', accessories.head, accOpts);
-      acc.drawLayer(ctx, 'hand', accessories.hand, accOpts);
-    }
-
+    layer('neck');
+    layer('face');
+    layer('head');
+    layer('hand');
     ctx.restore();
   }
 
-  return { SPECIES_LIST, SPECIES_META, drawCharacter };
+  return { SPECIES_LIST, SPECIES_META, extent, drawCharacter };
 });
