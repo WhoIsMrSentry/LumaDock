@@ -16,7 +16,7 @@ const ICONS = {
   music: 'music', terminal: 'terminal', timer: 'timer', tray: 'inbox', clips: 'clipboard-list', note: 'sticky-note',
   mixer: 'sliders-vertical', pin: 'pin', shield: 'shield', net: 'activity', github: 'git-branch', ports: 'plug',
   translate: 'languages', devtools: 'wrench', vault: 'key-round', weather: 'cloud-sun', market: 'trending-up',
-  command: 'command', picker: 'pipette', settings: 'settings', clock: 'clock', chat: 'message-circle', plus: 'plus',
+  command: 'command', picker: 'pipette', settings: 'settings', clock: 'clock', chat: 'message-circle', plus: 'plus', minus: 'minus', edit: 'pencil', headphones: 'headphones',
   snip: 'scissors', speaker: 'volume-2', mute: 'volume-x', bot: 'bot', sparkles: 'sparkles', chevronRight: 'chevron-right',
   chevronLeft: 'chevron-left', close: 'x', check: 'check', download: 'download', search: 'search', folder: 'folder-open',
   file: 'file', trash: 'trash-2', star: 'star', copy: 'copy', external: 'external-link', archive: 'archive', image: 'image',
@@ -28,7 +28,11 @@ const ICONS = {
   dice: 'dices', smile: 'smile', stop: 'square', reset: 'rotate-ccw',
   power: 'power', keyboard: 'keyboard', bolt: 'zap', party: 'party-popper', expand: 'maximize', gauge: 'gauge', award: 'award', crown: 'crown', layers: 'layers',
   flask: 'flask-conical', transition: 'blend', alignTop: 'panel-top', offset: 'move-vertical', wave: 'hand', flame: 'flame', news: 'newspaper', sliders: 'sliders-horizontal',
-  chevronDown: 'chevron-down', done: 'circle-check', upload: 'upload', info: 'info'
+  chevronDown: 'chevron-down', done: 'circle-check', upload: 'upload', info: 'info',
+  cloud: 'cloud', rain: 'cloud-rain', snow: 'cloud-snow', thunder: 'cloud-lightning', wind: 'wind', drop: 'droplet', coffee: 'coffee', ghost: 'ghost',
+  ruler: 'ruler', swap: 'arrow-left-right', record: 'circle-dot', video: 'video', globe: 'globe', send: 'send', disk: 'hard-drive', memory: 'memory-stick',
+  container: 'container', cable: 'cable', fileLock: 'file-lock', webhook: 'webhook', code: 'braces', hash: 'hash', pull: 'git-pull-request', alert: 'circle-alert',
+  arrowUp: 'arrow-up', arrowDown: 'arrow-down', hourglass: 'hourglass', users: 'users', windowLeft: 'panel-left', windowRight: 'panel-right', columns: 'columns-2', noise: 'audio-lines'
 };
 
 function svgInner(file) {
