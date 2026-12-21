@@ -1,6 +1,7 @@
 'use strict';
 // LumaDock fun: esplink-mcp-robot / Grokbot expressions, blinking, startup show, sounds, confetti,
-// sleeping, dancing, cyber outfits, limit warnings, focus timer, and Settings options (EN + TR).
+// sleeping, dancing, limit warnings, focus timer, and Settings options (EN + TR).
+// What the character looks like (species, colours, clothes, size): character/look.js and the Character Studio in Settings.
 (function lumadockFun() {
   const now = () => performance.now();
   const store = {
@@ -9,17 +10,21 @@
   };
 
   // ---------- preferences (Settings → General) ----------
-  const DEFAULTS = { lang: 'en', speed: 'fast', focusMin: 25, focusSec: 1500, eye: 'mint', body: 'cloud', palette: 'classic', faces: true, blink: true,
-    dance: true, confetti: true, chimes: true, notify: true, startup: true, outfit: 'auto', sleepMin: 10, warnAt: 80,
+  const DEFAULTS = { lang: 'en', speed: 'fast', focusMin: 25, focusSec: 1500, palette: 'classic', faces: true, blink: true,
+    dance: true, confetti: true, chimes: true, notify: true, startup: true, sleepMin: 10, warnAt: 80,
     pack: 'classic', seasonal: true, hunger: true, volumeHud: true, batteryWarn: true, appAnim: true, fullscreenHide: false, fullscreenQuiet: true, menuBarFit: true, haptics: true, displayIndex: -1,
     alignment: 'center', topOffset: 0, notchSim: false, focusDnd: true,
     islandStyle: 'aurora', weatherFx: true, miniHud: false,
-    species: 'robo', accessories: {}, charSize: 'M',
+    species: 'robo', colors: {}, accessories: {}, charSize: 'M', // the look: character/look.js
     testMode: false, name: 'LumaDock', lightBusy: '#ff9a1f', lightDone: '#22e05a', lightError: '#ff3b3b' };
-  const savedPrefs = store.get('lumadock:prefs', {});
-  if (!savedPrefs.newLook) { savedPrefs.body = 'cloud'; savedPrefs.newLook = true; store.set('lumadock:prefs', savedPrefs); }
+  const LOOK = window.LumaCharacter.look;
+  // Versions before the Character Studio had one outfit, a body and an eye colour: they become the new look once.
+  const storedPrefs = store.get('lumadock:prefs', {});
+  const savedPrefs = LOOK.migrate(storedPrefs);
+  if (Object.keys(storedPrefs).some(key => !(key in savedPrefs))) store.set('lumadock:prefs', savedPrefs);
   if (!['en', 'tr'].includes(savedPrefs.lang)) savedPrefs.lang = 'en';
   const prefs = { ...DEFAULTS, ...savedPrefs };
+  Object.assign(prefs, LOOK.normalize(prefs));
   if (!['en', 'tr'].includes(prefs.lang)) prefs.lang = 'en';
   const t = (key, params) => (window.__lumadockT ? window.__lumadockT(key, params, prefs.lang) : key);
   const loc = () => (window.__lumadockLocale ? window.__lumadockLocale(prefs.lang) : (prefs.lang === 'tr' ? 'tr-TR' : 'en-US'));
@@ -46,45 +51,10 @@
     }
   });
 
-  // Cyber-Bot OLED Visor eye colours & Mecha chassis palettes
   const isHexColor = v => /^#[0-9a-f]{6}$/i.test(String(v || '').trim());
-  const shadeHex = (hex, amt) => {
-    const n = parseInt(String(hex || '').slice(1), 16);
-    if (Number.isNaN(n)) return '#1b2634';
-    const ch = sh => Math.max(0, Math.min(255, Math.round(((n >> sh) & 255) * (1 + amt))));
-    return '#' + [ch(16), ch(8), ch(0)].map(v => v.toString(16).padStart(2, '0')).join('');
-  };
-  const EYES = {
-    mint: '#00e5ff',
-    white: '#f0f8ff',
-    teal: '#38f8b2',
-    pink: '#ff5ca8',
-    purple: '#b87aff',
-    gold: '#ffd23f'
-  };
-  if (!EYES[prefs.eye] && !isHexColor(prefs.eye)) prefs.eye = DEFAULTS.eye;
-  const BODIES = {
-    cloud: ['#f2f7ff', '#b8cce4'],
-    mint: ['#e8fff8', '#9ce6d0'],
-    ice: ['#e6f4ff', '#9ec5f8'],
-    rose: ['#fff0f6', '#f2b6d2'],
-    classic: ['#334458', '#1b2634'],
-    night: ['#1d2432', '#0d121b'],
-    cobalt: ['#234b85', '#11274a'],
-    purple: ['#4d3382', '#241642'],
-    magenta: ['#822970', '#3d1135'],
-    gold: ['#a87e2b', '#4d370d']
-  };
-  if (!BODIES[prefs.body] && !isHexColor(prefs.body)) prefs.body = DEFAULTS.body;
   const SPEEDS = { fast: { t: 0.5, peek: 140, musicPeek: 900, home: 300, view: 1500, mon: 600 }, normal: { t: 0.8, peek: 260, musicPeek: 1100, home: 400, view: 2200, mon: 800 } };
 
-  // All body colours use the sleek Cyber-Bot chassis ('blob' renderer in mascot.html)
-  window.__lumadockLook = () => ({
-    eye: isHexColor(prefs.eye) ? prefs.eye : (EYES[prefs.eye] || EYES.mint),
-    shell1: isHexColor(prefs.body) ? prefs.body : (BODIES[prefs.body]?.[0] || BODIES.cloud[0]),
-    shell2: isHexColor(prefs.body) ? shadeHex(prefs.body, -0.34) : (BODIES[prefs.body]?.[1] || BODIES.cloud[1]),
-    style: 'blob'
-  });
+  window.__lumadockLook = () => { const k = LOOK.colours(prefs); return { ...k, shell1: k.body, shell2: k.body2 }; };
   window.__lumadockPalette = () => ({ busy: prefs.lightBusy, question: prefs.lightBusy, done: prefs.lightDone, error: prefs.lightError });
   window.__lumadockName = petName;
 
@@ -159,32 +129,8 @@
     for (const note of MELODIES[kind] || []) synth(...note);
   }
 
-  // ---------- Cyber Wardrobe outfits: unlocked by finishing tasks ----------
-  const OUTFITS = [
-    { at: 5, id: 'hat' },
-    { at: 10, id: 'shades' },
-    { at: 15, id: 'headphones' },
-    { at: 20, id: 'horns' },
-    { at: 30, id: 'crown' }
-  ];
-  const outfitName = o => t('fun.outfits.' + o.id);
+  // ---------- finished tasks ----------
   let doneCount = store.get('lumadock:done-count', 0);
-  const unlocked = () => true;
-  function season() {
-    if (!prefs.seasonal) return null;
-    const d = new Date(), m = d.getMonth() + 1, day = d.getDate();
-    if (m === 12 && day <= 26) return 'santa';
-    if ((m === 12 && day === 31) || (m === 1 && day === 1)) return 'hat';
-    if (m === 10 && day >= 24) return 'witch';
-    return null;
-  }
-  const outfit = () => prefs.outfit === 'none' ? null
-    : prefs.outfit !== 'auto' ? prefs.outfit
-    : season() || 'crown';
-  if (!['auto', 'none', ...OUTFITS.map(o => o.id)].includes(prefs.outfit)) prefs.outfit = DEFAULTS.outfit;
-  window.__lumadockOutfitOn = () => { const o = outfit(); return Boolean(o && o !== 'shades' && o !== 'headphones'); };
-  window.__lumadockCurrentOutfit = () => outfit();
-  window.__lumadockOutfits = { count: () => doneCount, next: () => null };
   function countDone() {
     doneCount++; store.set('lumadock:done-count', doneCount);
     window.__lumadockMonitor?.refresh?.();
@@ -306,7 +252,7 @@
   let bits = [], running = false;
   function confetti(amount = 90) {
     if (!prefs.confetti) return;
-    const cx = islandBounds.x + islandBounds.width / 2, colours = ['#00e5ff', '#38f8b2', '#ffd166', '#4cc9f0', '#f72585', EYES[prefs.eye] || '#00e5ff'];
+    const cx = islandBounds.x + islandBounds.width / 2, colours = ['#00e5ff', '#38f8b2', '#ffd166', '#4cc9f0', '#f72585', window.__lumadockLook().eye];
     for (let i = 0; i < amount; i++) {
       bits.push({ x: cx + (Math.random() - 0.5) * Math.max(80, islandBounds.width * 0.6), y: islandBounds.height * 0.6, vx: (Math.random() - 0.5) * 5,
         vy: -Math.random() * 3 - 1, size: 3 + Math.random() * 4, spin: Math.random() * 6, colour: colours[i % colours.length], life: 1 });
@@ -591,165 +537,24 @@
   }
   window.__lumadockGhostFx = fx;
 
-  // ---------- Cyber Wardrobe & Decor rendering ----------
+  // ---------- what happens around the character (its clothes are part of it: character/accessories.js) ----------
   window.__lumadockGhostDecor = c => {
     const hk = showAt != null ? (now() - showAt - HELLO.hi - 120) / 900 : -1;
     if (hk > 0 && hk < 1) {
       c.save(); c.globalAlpha = hk < 0.7 ? 1 : 1 - (hk - 0.7) / 0.3; c.translate(20 + Math.sin(hk * 6) * 3, -34 - hk * 22); c.scale(1 + hk * 0.6, 1 + hk * 0.6);
       c.fillStyle = '#ff5ca8'; c.beginPath(); c.moveTo(0, 4); c.bezierCurveTo(-9, -3, -5, -11, 0, -6); c.bezierCurveTo(5, -11, 9, -3, 0, 4); c.fill(); c.restore();
     }
-    const wear = outfit();
     c.save();
-    if (wear === 'hat') {
-      // Neon Halo: floating glowing cyber ring above the visor
-      const hover = Math.sin(now() / 320) * 1.8;
-      c.save();
-      c.translate(0, -34 + hover);
-      c.strokeStyle = '#00e5ff';
-      c.shadowColor = '#00e5ff';
-      c.shadowBlur = 12;
-      c.lineWidth = 4;
-      c.beginPath();
-      c.ellipse(0, 0, 22, 5.5, 0, 0, Math.PI * 2);
-      c.stroke();
-      c.strokeStyle = '#ffffff';
-      c.lineWidth = 1.4;
-      c.beginPath();
-      c.ellipse(0, 0, 22, 5.5, 0, 0, Math.PI);
-      c.stroke();
-      c.restore();
-    }
-    if (wear === 'shades') {
-      // Cyber Visor shades: futuristic neon synthwave visor band on the forehead/visor rim
-      const grad = c.createLinearGradient(-24, -22, 24, -12);
-      grad.addColorStop(0, '#ff2a85');
-      grad.addColorStop(0.5, '#7b2cbf');
-      grad.addColorStop(1, '#00e5ff');
-      c.fillStyle = grad;
-      c.strokeStyle = '#ffffff';
-      c.lineWidth = 1.5;
-      c.shadowColor = '#00e5ff';
-      c.shadowBlur = 8;
-      c.beginPath();
-      c.moveTo(-25, -21);
-      c.lineTo(25, -21);
-      c.lineTo(21, -11);
-      c.lineTo(4, -11);
-      c.lineTo(0, -15);
-      c.lineTo(-4, -11);
-      c.lineTo(-21, -11);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.shadowBlur = 0;
-    }
-    if (wear === 'headphones') {
-      // Holo Headset: glowing cyber-DJ headband + ear-cups + mic boom
-      c.save();
-      c.strokeStyle = '#1e293b';
-      c.lineWidth = 5;
-      c.lineCap = 'round';
-      c.beginPath();
-      c.arc(0, -2, 39, Math.PI * 1.12, Math.PI * 1.88);
-      c.stroke();
-      c.strokeStyle = '#38f8b2';
-      c.lineWidth = 2;
-      c.shadowColor = '#38f8b2';
-      c.shadowBlur = 8;
-      c.beginPath();
-      c.arc(0, -2, 39, Math.PI * 1.2, Math.PI * 1.8);
-      c.stroke();
-      for (const side of [-1, 1]) {
-        c.fillStyle = '#0f172a';
-        c.strokeStyle = '#38f8b2';
-        c.lineWidth = 2;
-        c.beginPath();
-        c.roundRect(side * 39 - 6, -10, 12, 22, 6);
-        c.fill();
-        c.stroke();
-      }
-      c.restore();
-    }
-    if (wear === 'horns') {
-      // Mecha Horns: sleek glowing cyber-mecha crest fins
-      c.save();
-      for (const side of [-1, 1]) {
-        const g = c.createLinearGradient(0, -24, side * 28, -48);
-        g.addColorStop(0, '#1e293b');
-        g.addColorStop(1, '#ff3b6b');
-        c.fillStyle = g;
-        c.strokeStyle = '#ff7aa2';
-        c.lineWidth = 1.4;
-        c.shadowColor = '#ff3b6b';
-        c.shadowBlur = 8;
-        c.beginPath();
-        c.moveTo(side * 12, -25);
-        c.lineTo(side * 28, -46);
-        c.lineTo(side * 24, -22);
-        c.closePath();
-        c.fill();
-        c.stroke();
-      }
-      c.restore();
-    }
-    if (wear === 'crown') {
-      // Cyber Crown: holographic gold & cyan geometric crown
-      const gold = '#ffd23f';
-      c.beginPath();
-      c.moveTo(-20, -25);
-      c.lineTo(-22, -44);
-      c.lineTo(-10, -34);
-      c.lineTo(0, -49);
-      c.lineTo(10, -34);
-      c.lineTo(22, -44);
-      c.lineTo(20, -25);
-      c.closePath();
-      c.fillStyle = gold;
-      c.shadowColor = gold;
-      c.shadowBlur = 12;
-      c.fill();
-      c.shadowBlur = 0;
-      c.fillStyle = '#00e5ff';
-      c.beginPath();
-      c.arc(0, -33, 3.6, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = '#ff3b6b';
-      c.beginPath();
-      c.arc(-11, -30, 2.2, 0, Math.PI * 2);
-      c.arc(11, -30, 2.2, 0, Math.PI * 2);
-      c.fill();
-    }
-    if (wear === 'santa') {
-      c.beginPath(); c.moveTo(-24, -24); c.quadraticCurveTo(-6, -66, 26, -50); c.lineTo(20, -24); c.closePath();
-      c.fillStyle = '#e63946'; c.fill();
-      c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(-26, -30, 50, 9, 4.5); c.fill();
-      c.beginPath(); c.arc(27, -50, 6, 0, Math.PI * 2); c.fill();
-    }
-    if (wear === 'witch') {
-      c.fillStyle = '#2b1d3a'; c.beginPath(); c.ellipse(0, -26, 34, 6, 0, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.moveTo(-16, -27); c.lineTo(16, -27); c.lineTo(10, -54); c.lineTo(20, -66); c.lineTo(2, -56); c.closePath(); c.fill();
-      c.fillStyle = '#ff9a1f'; c.fillRect(-15, -33, 30, 5);
-    }
     if (fx().mood === 'sleep') {
       c.fillStyle = '#00e5ff'; c.font = '700 16px Arial';
       const t = now() / 1000;
       ['z', 'Z', 'Z'].forEach((letter, i) => { const k = (t * 0.5 + i / 3) % 1; c.globalAlpha = 1 - k; c.fillText(letter, 30 + k * 18, -20 - k * 34); });
     }
-    // Live contextual reactions: auto headset while listening + sweat drop on high CPU/RAM
-    if (!inLocker() && spotifyState?.is_playing && prefs.dance && !['headphones', 'crown', 'santa', 'witch'].includes(wear)) {
-      const pulseCol = window.__lumadockAlbumColour || '#38f8b2';
-      c.save();
-      c.strokeStyle = '#1e293b'; c.lineWidth = 4.5; c.lineCap = 'round';
-      c.beginPath(); c.arc(0, -2, 39, Math.PI * 1.12, Math.PI * 1.88); c.stroke();
-      c.strokeStyle = pulseCol; c.lineWidth = 1.8; c.shadowColor = pulseCol; c.shadowBlur = 7;
-      c.beginPath(); c.arc(0, -2, 39, Math.PI * 1.2, Math.PI * 1.8); c.stroke();
-      for (const side of [-1, 1]) {
-        c.fillStyle = '#0f172a'; c.beginPath(); c.roundRect(side * 39 - 5, -9, 10, 20, 5); c.fill(); c.stroke();
-      }
-      const noteP = (now() / 1200) % 1;
-      c.globalAlpha = 1 - noteP; c.fillStyle = pulseCol; c.font = '700 13px Arial';
-      c.fillText('♪', 42 + Math.sin(noteP * 6) * 3, -18 - noteP * 18);
-      c.restore();
+    // A note rises while music plays, a drop of sweat when the computer works hard
+    if (!inLocker() && spotifyState?.is_playing && prefs.dance) {
+      const k = (now() / 1200) % 1;
+      c.save(); c.globalAlpha *= 1 - k; c.fillStyle = window.__lumadockAlbumColour || window.__lumadockLook().accent; c.font = '700 13px Arial';
+      c.fillText('♪', 44 + Math.sin(k * 6) * 3, -18 - k * 18); c.restore();
     }
     const sys = window.__lumadockStats?.();
     if (!inLocker() && sys && (sys.cpuPct >= 85 || sys.memPct >= 90)) {
@@ -833,13 +638,6 @@
     `<button type="button" class="tc-chip ${prefs[key] === value ? 'on' : ''}" data-pref="${key}" data-value="${esc(value)}">${label}</button>`).join('')}</div>`;
   const toggle = key => `<button type="button" class="tc-toggle ${prefs[key] ? 'on' : ''}" data-pref="${key}" data-toggle="1" aria-pressed="${prefs[key]}">${prefs[key] ? t('common.on') : t('common.off')}</button>`;
   const currentHexOf = (key, colours) => isHexColor(prefs[key]) ? prefs[key] : (() => { const v = colours[prefs[key]]; return Array.isArray(v) ? v[0] : (v || '#00e5ff'); })();
-  const swatches = (key, colours, group) => {
-    const curHex = currentHexOf(key, colours);
-    return `<div class="tc-chips">${Object.entries(colours).map(([name, c]) => {
-      const label = t(`fun.${group}.${name}`);
-      return `<button type="button" class="tc-swatch ${prefs[key] === name ? 'on' : ''}" style="background:${Array.isArray(c) ? `linear-gradient(135deg,${c[0]},${c[1]})` : c}" data-pref="${key}" data-value="${name}" title="${esc(label)}" aria-label="${esc(label)}"></button>`;
-    }).join('')}<input type="color" class="tc-color-in" data-pref="${key}" value="${esc(curHex)}" title="${esc(t('fun.customColorPick'))}" style="width:28px;height:26px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:transparent;cursor:pointer"><code class="tc-hex" style="font-size:11px;opacity:.75;align-self:center">${esc(curHex.toUpperCase())}</code></div>`;
-  };
   const preview = p => `<span class="tc-preview">${[p.busy, p.done, p.error].map(c => `<i style="background:${c};box-shadow:0 0 6px ${c}"></i>`).join('')}</span>`;
 
   const LIGHT_OPTIONS = {
@@ -857,21 +655,11 @@
     ${[['lightBusy', t('fun.lightBusy')], ['lightDone', t('fun.lightDone')], ['lightError', t('fun.lightError')]].map(([key, label]) => `<div class="tc-light-line"><span><i style="background:${prefs[key]};box-shadow:0 0 8px ${prefs[key]}"></i>${esc(label)}</span><div class="tc-chips">${LIGHT_OPTIONS[key].map(c => `<button type="button" class="tc-swatch ${prefs[key] === c ? 'on' : ''}" style="background:${c}" data-pref="${key}" data-value="${c}" aria-label="${esc(label)}: ${c}"></button>`).join('')}<input type="color" class="tc-color-in" data-pref="${key}" value="${esc(isHexColor(prefs[key]) ? prefs[key] : '#ffffff')}" style="width:24px;height:24px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:transparent;cursor:pointer"></div></div>`).join('')}</div>`;
 
   const ALL_MOODS = ['happy', 'focus', 'curious', 'surprised', 'angry', 'cool', 'wink', 'heart', 'sad', 'dizzy', 'sleep'];
-  const MOOD_DEMO = () => ['all', ...ALL_MOODS].map(m => [m, t('fun.moods.' + m)]);
 
   window.__lumadockSettingsCharacter = (sleepRow = '') => [
-    `<div class="tc-group" style="--g:#5ad1c4">${t('fun.groups.name')}</div>`,
-    row(t('fun.fields.petName'), t('fun.fields.petNameSub'), `<div class="tc-step"><input class="tc-input tc-name" id="tc-in-petname" maxlength="18" placeholder="LumaDock" value="${esc(prefs.name || '')}"><button type="button" class="tc-chip on" data-setname="1">${t('common.save')}</button></div>`),
-    `<div class="tc-group" style="--g:#ff86c2">${t('fun.groups.appearance')}</div>`,
-    row(t('fun.fields.eyes'), t('fun.fields.eyesSub'), swatches('eye', EYES, 'eyes'), 'look'),
-    row(t('fun.fields.body'), t('fun.fields.bodySub'), swatches('body', BODIES, 'bodies'), 'look'),
     lightsBlock(),
-    row(t('fun.fields.wardrobe'), t('fun.fields.wardrobeAllOpen'),
-      chips('outfit', [['auto', t('common.best')], ['none', t('common.none')], ...OUTFITS.map(o => [o.id, outfitName(o)])]), 'look'),
-    row(t('fun.fields.seasonal'), t('fun.fields.seasonalSub'), toggle('seasonal'), 'look'),
     `<div class="tc-group" style="--g:#7fb2ff">${t('fun.groups.behaviour')}</div>`,
     row(t('fun.fields.faces'), t('fun.fields.facesSub'), toggle('faces'), 'faces'),
-    row(t('fun.fields.moodDemo'), t('fun.fields.moodDemoSub'), `<div class="tc-chips">${MOOD_DEMO().map(([m, label]) => `<button type="button" class="tc-chip" data-mood="${m}">${esc(label)}</button>`).join('')}</div>`),
     row(t('fun.fields.blink'), t('fun.fields.blinkSub'), toggle('blink'), 'blink'),
     row(t('fun.fields.dance'), t('fun.fields.danceSub'), toggle('dance'), 'dance'),
     sleepRow,
@@ -881,6 +669,10 @@
     `<div class="tc-group" style="--g:#ffc93c">${t('fun.groups.achievements')} · ${badges.size}/${BADGES.length}</div>`,
     `<div class="tc-badges">${BADGES.map(b => `<div class="tc-badge ${badges.has(b.id) ? 'on' : ''}" title="${esc(t(`fun.badges.${b.id}.how`))}"><span>${badgeSvg(b.icon)}</span><b>${esc(t(`fun.badges.${b.id}.name`))}</b><small>${esc(t(`fun.badges.${b.id}.how`))}</small></div>`).join('')}</div>`,
   ].join('');
+
+  /** Hear a sound pack in the Character Studio, also while the sounds are off. */
+  window.__lumadockHearPack = pack => { if (!PACKS[pack]) return; const own = prefs.pack; prefs.pack = pack; for (const note of [...MELODIES.done, [1320, 1760, 0.2, 0.016, 0.3]]) synth(...note); prefs.pack = own; };
+  window.__lumadockPacks = () => Object.keys(PACKS);
 
   window.__lumadockLocker = () => ({ name: petName(), done: doneCount, badges: badges.size, total: BADGES.length });
 
@@ -900,7 +692,6 @@
     row(t('fun.fields.chimes'), t('fun.fields.chimesSub'), toggle('chimes'), 'chimes'),
     row(t('fun.fields.winNotify'), t('fun.fields.winNotifySub'), toggle('notify')),
     row(t('fun.fields.warnAt'), t('fun.fields.warnAtSub'), chips('warnAt', [[70, '70%'], [80, '80%'], [90, '90%'], [0, t('common.never')]])),
-    row(t('fun.fields.soundPack'), t('fun.fields.soundPackSub'), chips('pack', Object.keys(PACKS).map(k => [k, t('fun.packs.' + k)]))),
     `<div class="tc-group" style="--g:#c6e994">${t('fun.groups.extras')}</div>`,
     row(t('fun.fields.weather'), extrasCfg.city ? t('fun.fields.weatherCurrent', { city: esc(extrasCfg.city) }) : t('fun.fields.weatherEmpty'),
       `<div class="tc-step"><input class="tc-input" id="tc-in-city" maxlength="80" placeholder="${esc(t('fun.fields.cityPlaceholder'))}" value="${esc(extrasCfg.city || '')}"><button type="button" class="tc-chip" data-pref="city" data-save="1">${t('common.save')}</button></div>`),
@@ -1038,16 +829,7 @@
     if (target.dataset.quit) { window.lumadock?.close?.(); return true; }
     if (target.dataset.restart) { window.lumadock?.restart?.(); return true; }
     if (target.dataset.login) { applyLogin(!loginOn); return true; }
-    if (target.dataset.mood) {
-      moodTimers.forEach(clearTimeout); moodTimers = [];
-      if (target.dataset.mood === 'all') { playAllMoods(); return true; }
-      feel(target.dataset.mood, 2800); jump(); chime('pop'); return true;
-    }
     if (target.dataset.test) { runTest(target.dataset.test); return true; }
-    if (target.dataset.setname) {
-      prefs.name = (document.getElementById('tc-in-petname')?.value || '').trim().slice(0, 18) || 'LumaDock'; save();
-      jump(); feel('heart', 1400); chime('pop'); return true;
-    }
     if (target.dataset.lightpreset) {
       const [b, d, e] = LIGHT_PRESETS[target.dataset.lightpreset]; Object.assign(prefs, { lightBusy: b, lightDone: d, lightError: e }); save();
       if (!drafting) lightsDemoAt = now(); return true;
@@ -1067,8 +849,6 @@
     else if (target.type === 'color') { if (!isHexColor(target.value)) return false; prefs[key] = target.value.toLowerCase(); }
     else { const raw = target.dataset.value; prefs[key] = typeof DEFAULTS[key] === 'number' ? Number(raw) : raw; }
     save();
-    if (key === 'eye' || key === 'body' || key === 'palette' || key === 'outfit' || key === 'seasonal') { jump(); feel('happy', 700); }
-    if (key === 'pack') chime('done');
     if (/^light(Busy|Done|Error)$/.test(key) && !drafting) lightPreview = { color: prefs[key], until: now() + 1400 };
     return true;
   };

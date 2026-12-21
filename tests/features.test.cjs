@@ -837,6 +837,7 @@ test('platform polish: PrintScreen exclusion, dark scrollbars, zero emojis, unlo
   assert.match(settingsHtml, /color-scheme:\s*dark/);
 
   for (const f of fs.readdirSync(path.join(ROOT, 'src/ui')).filter(x => x.endsWith('.js')).map(x => path.join(ROOT, 'src/ui', x)).concat([
+    path.join(ROOT, 'src/ui/settings/studio.js'),
     path.join(ROOT, 'mascot.html'), path.join(ROOT, 'buddy.html'), path.join(ROOT, 'settings-app.html')
   ])) {
     const content = fs.readFileSync(f, 'utf8');
@@ -852,8 +853,9 @@ test('platform polish: PrintScreen exclusion, dark scrollbars, zero emojis, unlo
   assert.ok(/hb-fx-amt/.test(cmdUi) && /hb-fx-from/.test(cmdUi) && /hb-fx-to/.test(cmdUi), 'Market converter must be interactive');
   assert.ok(/clips: \['recent', 'pinned', 'qr', 'ocr'\]/.test(shelfUi), 'QR and OCR tabs must always be visible');
   assert.ok(/sh-empty[^\n]*data-act="pick"/.test(shelfUi) && /trayPickFiles/.test(shelfUi), 'the shelf must expose the file picker even when empty');
-  assert.ok(/unlocked\s*=\s*\(\)\s*=>\s*true/.test(funJs), 'All Buddy outfits must be unlocked');
-  assert.ok(/isHexColor/.test(funJs) && /type="color"/.test(funJs), 'Buddy must support unlimited custom HEX colors');
+  const studio = fs.readFileSync(path.join(ROOT, 'src/ui/settings/studio.js'), 'utf8');
+  assert.ok(!/unlock|locked/i.test(studio + funJs), 'All clothes must be free and open');
+  assert.ok(/data-hex/.test(studio) && /type="color"/.test(studio), 'Every colour of the character takes any HEX colour');
   assert.ok(/statusSadUntil/.test(funJs) && !/hungry\(\)\s*&&\s*prefs\.faces/.test(funJs), 'Buddy must not stay permanently sad');
 });
 

@@ -119,8 +119,10 @@ canvas {
 <script src="./src/ui/apps.js"></script>
 <script src="./src/ui/character/core.js"></script>
 <script src="./src/ui/character/engine.js"></script>
+<script src="./src/ui/character/draw.js"></script>
 <script src="./src/ui/character/accessories.js"></script>
 <script src="./src/ui/character/species.js"></script>
+<script src="./src/ui/character/look.js"></script>
 <script src="./src/ui/character/hook-map.js"></script>
 <script src="./src/ui/character/island.js"></script>
 <script>
@@ -1737,55 +1739,10 @@ function drawGhost(
     );
 
 
-  /*
-    Chassis finish color: configured in
-    Settings (lumadock-fun.js).
-  */
-
-  const look =
-    window.__lumadockLook?.() ||
-    {};
-
-
-  const shell1 =
-    angry >
-      0.05
-      ?
-        '#795151'
-      :
-        look.shell1 ||
-        '#59695d';
-
-
-  const shell2 =
-    angry >
-      0.05
-      ?
-        '#462929'
-      :
-        look.shell2 ||
-        '#344239';
-
-
-  /*
-    Eyes act as the traffic light (ai-monitor-ui.js):
-    blinking amber = busy, amber = question,
-    green = ready, red = error.
-  */
-
+  // The eyes act as the traffic light (ai-monitor-ui.js):
+  // blinking amber = busy, amber = question, green = ready, red = error.
   const status =
     window.__lumadockEyes?.();
-
-
-  const eye =
-    angry >
-      0.05
-      ?
-        '#ff6b6b'
-      :
-        status?.color ||
-        look.eye ||
-        '#e3ffd4';
 
 
   const eyeAlpha =
@@ -1831,8 +1788,8 @@ function drawGhost(
 
 
   /*
-    lumadock-fun.js: springen, dansen,
-    gezichtjes en outfits.
+    lumadock-fun.js: jumping, dancing
+    and squashing.
   */
 
   const fx =
@@ -1858,544 +1815,15 @@ function drawGhost(
   );
 
 
-  // "Cloud" look: a bright white, soft rounded blob with dark eyes (the eyes take the traffic-light colour),
-  // and a small status dot. Pops on the black island.
-  // Owl, cat, fox, penguin, slime: their own body, accessories and the same face (character/island.js).
-  // Robo's outfits (lumadock-fun.js decor) are drawn for Robo only.
-  if (window.__lumadockCharacter?.drawSpecies?.(ctx, { size: 82, eye })) {
-    ctx.restore();
-    return;
-  }
-  if (look.style === 'blob') {
-    drawBlob(look, status, eye, eyeAlpha, fx);
-    window.__lumadockGhostDecor?.(ctx);
-    ctx.restore();
-    return;
-  }
-
-
-  ctx.beginPath();
-
-
-  ctx.moveTo(
-    -8,
-    -28
-  );
-
-
-  ctx.quadraticCurveTo(
-    0,
-    -42,
-    8,
-    -28
-  );
-
-
-  ctx.lineTo(
-    13,
-    -13
-  );
-
-
-  ctx.fillStyle =
-    shell2;
-
-
-  ctx.fill();
-
-
-  const gradient =
-    ctx.createRadialGradient(
-      -13,
-      -10,
-      3,
-      0,
-      0,
-      43
-    );
-
-
-  gradient.addColorStop(
-    0,
-    shell1
-  );
-
-
-  gradient.addColorStop(
-    1,
-    '#101511'
-  );
-
-
-  ctx.beginPath();
-
-
-  ctx.ellipse(
-    0,
-    0,
-    41,
-    32,
-    0,
-    0,
-    Math.PI *
-    2
-  );
-
-
-  ctx.fillStyle =
-    gradient;
-
-
-  ctx.fill();
-
-
-  ctx.beginPath();
-
-
-  ctx.ellipse(
-    0,
-    3,
-    28,
-    22,
-    0,
-    0,
-    Math.PI *
-    2
-  );
-
-
-  ctx.fillStyle =
-    '#030504';
-
-
-  ctx.fill();
-
-
-  for (
-    const side of [
-      -1,
-      1
-    ]
-  ) {
-    ctx.save();
-
-
-    ctx.translate(
-      side *
-      15 +
-      ghostLookX,
-
-      3 +
-      ghostLookY
-    );
-
-
-    ctx.globalAlpha *=
-      eyeAlpha;
-
-
-    ctx.shadowColor =
-      eye;
-
-
-    ctx.shadowBlur =
-      status
-        ? 14
-        : 9;
-
-
-    drawEye(
-      side,
-      eye,
-      angry > 0.05
-        ? 'angry'
-        : fx.mood
-    );
-
-
-    ctx.restore();
-  }
-
-
-  window.__lumadockGhostDecor?.(
-    ctx
-  );
-
-
+  // Body, clothes and face of the chosen character (character/island.js), then what is going on around it.
+  window.__lumadockCharacter?.draw(ctx, {
+    view: diameter,
+    status: status?.color,
+    faceAlpha: eyeAlpha,
+    angry: angry > 0.05
+  });
+  window.__lumadockGhostDecor?.(ctx);
   ctx.restore();
-}
-
-
-// LumaDock Cyber-Bot (Grokbot / esplink-mcp-robot inspired): futuristic rounded-squircle chassis,
-// side cyber ear-transceivers, glowing energy core antenna, and deep OLED visor with expressive eyes.
-function drawBlob(look, status, eye, eyeAlpha, fx) {
-  const isAngry = angry > 0.05 || fx.mood === 'angry';
-  const tint = isAngry ? '#ff9aa2' : look.shell2 || '#b8cce4';
-  const topShell = isAngry ? '#ffe5e8' : look.shell1 || '#f2f7ff';
-  const accent = status?.color || eye || '#00e5ff';
-
-  // Ground shadow
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.38)';
-  ctx.beginPath();
-  ctx.ellipse(0, 33, 30, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  // Cyber antenna with glowing status core
-  const bulb = status?.color || eye || '#00e5ff';
-  const bulbAlpha = status?.blink ? 0.55 + 0.45 * Math.cos(performance.now() / 190) : 1;
-  const wearing = !!window.__lumadockOutfitOn?.();
-  const top = wearing ? -56 : -40;
-  ctx.save();
-  ctx.strokeStyle = tint;
-  ctx.lineWidth = 3.2;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, -26);
-  ctx.lineTo(0, top);
-  ctx.stroke();
-  // Antenna base collar
-  ctx.fillStyle = tint;
-  ctx.beginPath();
-  ctx.roundRect(-5, -29, 10, 4, 2);
-  ctx.fill();
-  // Glowing orb
-  ctx.globalAlpha = bulbAlpha;
-  ctx.beginPath();
-  ctx.arc(0, top - 3.5, 5.2, 0, Math.PI * 2);
-  ctx.fillStyle = bulb;
-  ctx.shadowColor = bulb;
-  ctx.shadowBlur = 15;
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(-1.5, top - 5, 1.7, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  // Side cyber ear-pods with neon LED strips
-  ctx.save();
-  for (const side of [-1, 1]) {
-    ctx.fillStyle = tint;
-    ctx.beginPath();
-    ctx.roundRect(side * 37 - 4.5, -7, 9, 18, 4.5);
-    ctx.fill();
-    ctx.fillStyle = accent;
-    ctx.shadowColor = accent;
-    ctx.shadowBlur = 6;
-    ctx.beginPath();
-    ctx.roundRect(side * 39 - 1.3, -3, 2.6, 10, 1.3);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-  }
-  ctx.restore();
-
-  // Futuristic rounded-squircle head chassis
-  const body = ctx.createLinearGradient(0, -28, 0, 30);
-  body.addColorStop(0, topShell);
-  body.addColorStop(1, tint);
-  ctx.save();
-  ctx.shadowColor = status?.color || 'rgba(0, 229, 255, .22)';
-  ctx.shadowBlur = status?.color ? 15 : 10;
-  ctx.beginPath();
-  ctx.roundRect(-36, -26, 72, 56, 23);
-  ctx.fillStyle = body;
-  ctx.fill();
-  ctx.lineWidth = 1.4;
-  ctx.strokeStyle = 'rgba(10, 18, 32, .45)';
-  ctx.stroke();
-  ctx.restore();
-
-  // Top chassis specular highlight
-  ctx.save();
-  ctx.globalAlpha = 0.55;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-18, -22);
-  ctx.lineTo(18, -22);
-  ctx.stroke();
-  ctx.restore();
-
-  // Deep curved OLED visor screen
-  const visor = ctx.createLinearGradient(0, -16, 0, 20);
-  visor.addColorStop(0, '#060b16');
-  visor.addColorStop(1, '#101c30');
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(-29, -15, 58, 35, 14);
-  ctx.fillStyle = visor;
-  ctx.fill();
-  ctx.lineWidth = 1.2;
-  ctx.strokeStyle = 'rgba(110, 210, 255, .22)';
-  ctx.stroke();
-  // Subtle glass reflection on visor
-  ctx.globalAlpha = 0.16;
-  ctx.fillStyle = '#a8ecff';
-  ctx.beginPath();
-  ctx.roundRect(-22, -12, 24, 3.2, 1.6);
-  ctx.fill();
-  ctx.restore();
-
-  // The esplink face engine (character/island.js) fills the visor; the hand-drawn eyes below are the fallback
-  // until it has loaded.
-  if (window.__lumadockCharacter?.drawFace?.(ctx, { x: -27, y: -11, width: 54, height: 27, clip: [-29, -15, 58, 35, 14],
-    eye: isAngry ? '#ff3b5c' : eye, alpha: eyeAlpha })) return;
-
-  // Glowing OLED visor eyes (esplink-mcp-robot procedural animations)
-  const activeMood = isAngry ? 'angry' : fx.mood;
-  const animT = performance.now();
-  let scanX = 0, scanY = 0;
-  if (activeMood === 'focus') scanX = Math.sin(animT / 200) * 4.2;
-  else if (activeMood === 'curious') { scanX = Math.sin(animT / 280) * 2.8; scanY = Math.cos(animT / 560) * 1.1; }
-  else if (activeMood === 'sad') { scanY = 2.2 + Math.sin(animT / 420) * 0.8; scanX = Math.sin(animT / 60) * 0.45; }
-  else if (activeMood === 'angry') { scanX = Math.sin(animT / 28) * 1.1; scanY = Math.cos(animT / 35) * 0.7; }
-  else if (activeMood === 'happy') { scanY = Math.sin(animT / 115) * 1.7; }
-  else if (activeMood === 'dizzy') { scanX = Math.cos(animT / 150) * 1.8; scanY = Math.sin(animT / 150) * 1.8; }
-
-  // Visor-wide HUD effects for specific esplink-mcp-robot moods
-  if (activeMood === 'focus') {
-    ctx.save();
-    const laserY = -9 + ((Math.sin(animT / 240) + 1) * 0.5) * 22;
-    ctx.strokeStyle = 'rgba(0, 229, 255, 0.38)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(-24, laserY);
-    ctx.lineTo(24, laserY);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.translate(side * 12.5 + ghostLookX * 0.85 + scanX, 2.5 + ghostLookY * 0.85 + scanY);
-    ctx.scale(0.86, 0.86);
-    ctx.globalAlpha *= eyeAlpha;
-    ctx.shadowColor = isAngry || activeMood === 'angry' ? '#ff3b5c' : activeMood === 'heart' ? '#ff4d88' : eye;
-    ctx.shadowBlur = status ? 15 : 12;
-    drawEye(side, isAngry || activeMood === 'angry' ? '#ff3b5c' : eye, activeMood, animT);
-    ctx.restore();
-  }
-}
-
-function drawVisorGlint(x = -3.6, y = -5.4, size = 3.2) {
-  ctx.save();
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-  ctx.beginPath();
-  ctx.roundRect(x, y, size, size, 1);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawSparkleStar(cx, cy, r) {
-  ctx.save();
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - r);
-  ctx.quadraticCurveTo(cx, cy, cx + r, cy);
-  ctx.quadraticCurveTo(cx, cy, cx, cy + r);
-  ctx.quadraticCurveTo(cx, cy, cx - r, cy);
-  ctx.quadraticCurveTo(cx, cy, cx, cy - r);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawEye(side, eye, mood, t = performance.now()) {
-  ctx.fillStyle = eye;
-  ctx.strokeStyle = eye;
-  ctx.lineWidth = 3.4;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-
-  if (mood === 'happy') {
-    // Upward glowing OLED crescent arc (^ ^) with bounce + digital blush
-    const pulse = 1 + Math.sin(t / 115) * 0.08;
-    ctx.save();
-    ctx.scale(pulse, pulse);
-    ctx.lineWidth = 4.0;
-    ctx.arc(0, 4.2, 6.4, Math.PI * 1.1, Math.PI * 1.9);
-    ctx.stroke();
-    // Glowing digital cheek pixel
-    ctx.shadowColor = '#ff6b9d';
-    ctx.fillStyle = 'rgba(255, 107, 157, 0.72)';
-    ctx.beginPath();
-    ctx.roundRect(side * 3.8 - 2.6, 5.8, 5.2, 2.4, 1.2);
-    ctx.fill();
-    ctx.restore();
-    return;
-  }
-
-  if (mood === 'heart') {
-    // Double-beat pulsing heart eyes
-    const beat = 1 + 0.19 * Math.pow(Math.sin(t / 155), 4);
-    ctx.save();
-    ctx.scale(beat, beat);
-    ctx.moveTo(0, 6.8);
-    ctx.bezierCurveTo(-10, -1, -5.8, -10, 0, -4.4);
-    ctx.bezierCurveTo(5.8, -10, 10, -1, 0, 6.8);
-    ctx.fillStyle = '#ff4d88';
-    ctx.shadowColor = '#ff4d88';
-    ctx.fill();
-    drawSparkleStar(-2.2, -2.5, 2.3);
-    ctx.restore();
-    return;
-  }
-
-  if (mood === 'dizzy') {
-    // Fast counter-spinning cyber-spiral eyes
-    const turn = (t / 95) * side;
-    for (let a = 0; a < Math.PI * 4.4; a += 0.25) {
-      const r = a * 0.57;
-      ctx.lineTo(Math.cos(a + turn) * r, Math.sin(a + turn) * r);
-    }
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
-    return;
-  }
-
-  if (mood === 'wink') {
-    if (side === 1) {
-      // Animated cyber chevron wink (> -)
-      const sq = 1 + Math.sin(t / 120) * 0.12;
-      ctx.save();
-      ctx.scale(sq, 1 / sq);
-      ctx.lineWidth = 3.6;
-      ctx.moveTo(-5.8, -3.8);
-      ctx.lineTo(4.8, 0.4);
-      ctx.lineTo(-5.8, 4.6);
-      ctx.stroke();
-      ctx.restore();
-      return;
-    }
-    const bounce = Math.sin(t / 140) * 0.8;
-    ctx.roundRect(-6.5, -8 + bounce, 13, 16, 3.8);
-    ctx.fill();
-    drawSparkleStar(-2.4, -3.4 + bounce, 2.8 + Math.sin(t / 110) * 0.6);
-    return;
-  }
-
-  if (mood === 'cool') {
-    // Sleek cyber visor shades with animated holographic light sweep
-    ctx.roundRect(-8.4, -5.6, 16.8, 11.2, 2.8);
-    ctx.fill();
-    ctx.save();
-    ctx.shadowBlur = 0;
-    ctx.beginPath();
-    ctx.roundRect(-8.4, -5.6, 16.8, 11.2, 2.8);
-    ctx.clip();
-    const sweep = ((t / 13) % 30) - 15;
-    ctx.strokeStyle = 'rgba(255,255,255,0.88)';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(sweep - 5, 6);
-    ctx.lineTo(sweep + 5, -6);
-    ctx.stroke();
-    ctx.restore();
-    return;
-  }
-
-  if (mood === 'sleep' || mood === 'blink') {
-    // Breathing horizontal OLED standby slit (- -)
-    const w = mood === 'sleep' ? 6.5 * (0.85 + 0.15 * Math.sin(t / 450)) : 6.5;
-    ctx.roundRect(-w, -1.7, w * 2, 3.4, 1.7);
-    ctx.fill();
-    return;
-  }
-
-  if (mood === 'focus') {
-    // Esplink-mcp-robot scanning squint with moving target reticle glint
-    const squint = 4.0 + Math.sin(t / 180) * 0.6;
-    ctx.roundRect(-7.2, -squint, 14.4, squint * 2, 2.4);
-    ctx.fill();
-    drawVisorGlint(-2.5 + Math.sin(t / 200) * 2.2, -2.0, 2.6);
-    return;
-  }
-
-  if (mood === 'angry') {
-    // Esplink-mcp-robot sharp inner-down crimson glare with pulsing brow
-    const furrow = Math.sin(t / 90) * 0.9;
-    ctx.moveTo(-6.8, side === -1 ? -7.8 : -1.8 + furrow);
-    ctx.lineTo(6.8, side === -1 ? -1.8 + furrow : -7.8);
-    ctx.lineTo(6.8, 5.8);
-    ctx.quadraticCurveTo(6.8, 7.8, 4.2, 7.8);
-    ctx.lineTo(-4.2, 7.8);
-    ctx.quadraticCurveTo(-6.8, 7.8, -6.8, 5.8);
-    ctx.closePath();
-    ctx.fill();
-    drawVisorGlint(-2.8, -1.2, 2.4);
-    return;
-  }
-
-  if (mood === 'sad') {
-    // Esplink-mcp-robot outer-down drooping brow carve + animated falling OLED tear drop
-    const droop = Math.sin(t / 240) * 0.7;
-    ctx.moveTo(-6.5, side === -1 ? -1.8 + droop : -7.2);
-    ctx.lineTo(6.5, side === -1 ? -7.2 : -1.8 + droop);
-    ctx.lineTo(6.5, 5.8);
-    ctx.quadraticCurveTo(6.5, 8, 4, 8);
-    ctx.lineTo(-4, 8);
-    ctx.quadraticCurveTo(-6.5, 8, -6.5, 5.8);
-    ctx.closePath();
-    ctx.fill();
-    drawVisorGlint(-3.2, -0.8, 2.4);
-    // Falling cyan digital tear drop on the outer corner
-    const tearPhase = ((t / 680) + (side === 1 ? 0.5 : 0)) % 1;
-    ctx.save();
-    ctx.fillStyle = '#38f8ff';
-    ctx.shadowColor = '#38f8ff';
-    ctx.globalAlpha = 1 - tearPhase * 0.75;
-    ctx.beginPath();
-    ctx.arc(side * 5.2, 6.5 + tearPhase * 6.5, 1.8 * (1 - tearPhase * 0.3), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-    return;
-  }
-
-  if (mood === 'surprised') {
-    // Elastic wide-eye shock pulse with twinkling 4-point star sparkle
-    const shock = 1 + Math.sin(t / 85) * 0.09;
-    ctx.save();
-    ctx.scale(shock, shock);
-    ctx.roundRect(-7.4, -9.6, 14.8, 19.2, 5.0);
-    ctx.fill();
-    drawSparkleStar(-2.6, -3.8, 3.2 + Math.sin(t / 70) * 0.9);
-    drawVisorGlint(2.2, 2.8, 2.0);
-    ctx.restore();
-    return;
-  }
-
-  if (mood === 'curious') {
-    // Esplink-mcp-robot asymmetric inquisitive look with dynamic eyebrow tilt
-    const ask = Math.sin(t / 190) * 1.1;
-    if (side === -1) {
-      ctx.roundRect(-7.0, -9.4 - ask * 0.5, 14.0, 18.8 + ask, 4.4);
-      ctx.fill();
-      drawSparkleStar(-2.5, -4.0, 3.0 + ask * 0.3);
-    } else {
-      ctx.moveTo(-6.5, -2.6 + ask * 0.6);
-      ctx.lineTo(6.5, -6.8 - ask * 0.4);
-      ctx.lineTo(6.5, 5.8);
-      ctx.quadraticCurveTo(6.5, 7.4, 4.5, 7.4);
-      ctx.lineTo(-4.5, 7.4);
-      ctx.quadraticCurveTo(-6.5, 7.4, -6.5, 5.8);
-      ctx.closePath();
-      ctx.fill();
-      drawVisorGlint(-3.0, -1.5, 2.5);
-    }
-    return;
-  }
-
-  // Default / neutral OLED rounded-rectangle visor eye
-  ctx.roundRect(-6.5, -8, 13, 16, 3.8);
-  ctx.fill();
-  drawVisorGlint();
 }
 
 
@@ -4699,16 +4127,18 @@ function drawSmall() {
       : Math.sin(tSec * 2.1) * (N.active ? 0.65 : 0.9);
     const hasLabel = burstK > 0.12 && Boolean(buddyBurst.label);
     const showMiniHud = !burstActive && !hasLabel && Boolean(window.__lumadockPrefs?.()?.miniHud);
+    const sizeK = window.__lumadockCharacter?.size?.().small || 1; // S M L XL from the Character Studio
     const dia = N.active
-      ? Math.round(Math.min(visual.height - 8, 24) + (hasLabel ? 4 : 4) * burstK)
-      : Math.round(34 + (hasLabel ? 18 : 12) * burstK);
+      ? Math.round(Math.min(visual.height - 8, 24 * sizeK) + 4 * burstK)
+      : Math.round(34 * sizeK + (hasLabel ? 18 : 12) * burstK);
     const wingW = N.active ? Math.max(36, Math.round((islandBounds.width - N.width) / 2)) : 0;
     const gx = N.active
       ? islandBounds.x + Math.min(24, Math.round(wingW * 0.48))
       : (hasLabel || showMiniHud)
         ? islandBounds.x + 28
         : centerX;
-    const gy = (visual.height / 2) + (N.active ? 1 : 2) + bob;
+    const fit = window.__lumadockCharacter?.fit?.(visual.height - 2, dia) || { size: dia, dy: 2 };
+    const gy = visual.height / 2 + fit.dy + bob;
 
     if (burstK > 0.02) {
       const auraCol = buddyBurst.color || window.__lumadockEyes?.()?.color || '#c6e994';
@@ -4725,9 +4155,9 @@ function drawSmall() {
     if (burstK > 0.02) {
       ctx.translate(gx, gy);
       ctx.rotate(Math.sin(tSec * 5.8) * 0.07 * burstK);
-      drawGhost(0, 0, dia);
+      drawGhost(0, 0, fit.size);
     } else {
-      drawGhost(gx, gy, dia);
+      drawGhost(gx, gy, fit.size);
     }
     ctx.restore();
 
@@ -4775,12 +4205,9 @@ function drawSmall() {
 
   const miniScale = burstK > 0.02 ? 1 + 0.34 * burstK : 1;
   const miniBob = burstK > 0.02 ? -Math.abs(Math.sin(now / 140)) * 2.5 * burstK : 0;
-  drawGhost(
-    islandBounds.x +
-    27,
-    Math.round(visual.height / 2) + miniBob,
-    Math.round(UI.COMPACT_BODY * miniScale)
-  );
+  const compactDia = Math.round(UI.COMPACT_BODY * (window.__lumadockCharacter?.size?.().small || 1) * miniScale);
+  const compactFit = window.__lumadockCharacter?.fit?.(visual.height - 2, compactDia) || { size: compactDia, dy: 0 };
+  drawGhost(islandBounds.x + 27, visual.height / 2 + compactFit.dy + miniBob, compactFit.size);
 
 
   const indicatorState =

@@ -18,7 +18,6 @@
   let editing = false;
   let pageRoot = null;
   const STAGE_W = 214;                       // left column, the character lives here
-  const SIZES = { S: 118, M: 140, L: 160, XL: 178 };
 
   // ---- the character on the stage (drawn by the canvas under this page) ----
   /* global drawHome, drawGhost, hit, currentView, mode, spotifyState, setView */
@@ -26,8 +25,10 @@
   drawHome = function (area) {
     if (!pageRoot || pageRoot.style.display === 'none') return baseDrawHome(area);
     const stage = stageRect(area);
-    const size = Math.min(SIZES[window.__lumadockPrefs?.()?.charSize] || SIZES.M, stage.height - 46);
-    const x = stage.x + stage.width / 2, y = stage.y + 40 + (stage.height - 40) / 2;
+    // Under the speech bubble, with room for the tallest hat.
+    const who = window.__lumadockCharacter, top = 42, room = stage.height - top - 6;
+    const { size, dy } = who.fit(room, who.size().stage);
+    const x = stage.x + stage.width / 2, y = stage.y + top + room / 2 + dy;
     drawGhost(x, y, size);
     hit.ghost = { x: x - size / 2, y: y - size / 2, width: size, height: size };
   };
@@ -157,11 +158,13 @@
     pageRoot = root;
     // The grid lives in a wrapper: the shell sets display on the page root itself.
     root.innerHTML = html`<div class="ld-now">
-      <div class="now-stage"><div class="now-bubble" data-bubble></div></div>
+      <div class="now-stage"><div class="now-bubble" data-bubble></div>
+        <button class="now-studio ld-btn ld-btn--icon ld-btn--sm ld-btn--ghost" data-studio title="${t('nowPage.studio')}" aria-label="${t('nowPage.studio')}"><ld-icon name="palette"></ld-icon></button></div>
       <div class="now-grid" data-grid></div></div>`;
     root.addEventListener('click', e => {
       const media = e.target.closest('[data-media]');
       if (media) { e.stopPropagation(); window.__lumadockSpotifyControl?.(media.dataset.media); return; }
+      if (e.target.closest('[data-studio]')) { e.stopPropagation(); window.lumadock?.settingsOpen?.('studio'); return; }
       if (e.target.closest('[data-focus]')) { e.stopPropagation(); window.__lumadockFocus?.toggle(); return; }
       if (e.target.closest('[data-join]')) { e.stopPropagation(); const m = window.__lumadockNextMeeting?.(); if (m?.url) window.lumadock?.openExternalUrl?.(m.url); return; }
       const toggle = e.target.closest('[data-hide]');
@@ -207,6 +210,8 @@
   style.textContent = `
 .ld-now{display:grid;grid-template-columns:${STAGE_W}px 1fr;gap:var(--ld-space-3);height:100%}
 .ld-now .now-stage{position:relative;pointer-events:none}
+.ld-now .now-studio{position:absolute;left:0;bottom:0;pointer-events:auto;opacity:.55;transition:opacity var(--ld-dur)}
+.ld-now .now-studio:hover,.ld-now .now-studio:focus-visible{opacity:1}
 .ld-now .now-bubble{position:absolute;left:0;right:0;top:4px;margin:0 auto;width:max-content;max-width:${STAGE_W - 8}px;padding:7px 12px;border-radius:14px 14px 14px 4px;
   background:var(--ld-surface-2);box-shadow:var(--ld-shadow-2);font-size:var(--ld-fs-sm);font-weight:var(--ld-fw-medium);color:var(--ld-text);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:ld-toast-in var(--ld-dur-slow) var(--ld-ease-spring)}

@@ -122,14 +122,25 @@
     await new Promise(r => setTimeout(r, 120));
   }
 
-  // req: { kind: 'list' | 'click' | 'save' | 'discard' | 'apps' | 'app' | 'set-pref', ... }
+  // ---------- the Character Studio: look, name and sound pack in one go (character/look.js checks them) ----------
+  const LOOK = window.LumaCharacter.look;
+  const lookOf = p => ({ ...LOOK.normalize(p), name: p.name, pack: p.pack });
+  function setLook(next) {
+    const d = begin();
+    Object.assign(d.prefs, LOOK.normalize({ ...d.prefs, ...next }));
+    if (typeof next.name === 'string') d.prefs.name = next.name.trim().slice(0, 18) || 'LumaDock';
+    if (window.__lumadockPacks().includes(next.pack)) d.prefs.pack = next.pack;
+    window.__lumadockPreviewPrefs(d.prefs);
+  }
+
+  // req: { kind: 'list' | 'click' | 'save' | 'discard' | 'apps' | 'app' | 'set-pref' | 'look' | 'play' | 'sound', ... }
   window.__lumadockRemoteSettings = async req => {
     const which = (req?.which === 'character' || req?.which === 'karakter') ? 'character' : 'general';
     if (req?.kind === 'save') await saveDraft();
     if (req?.kind === 'discard') { draft = null; window.__lumadockPreviewPrefs(null); }
     if (req?.kind === 'set-pref') {
       const d = begin();
-      const allowed = new Set(['body', 'eye', 'lightBusy', 'lightDone', 'lightError']);
+      const allowed = new Set(['lightBusy', 'lightDone', 'lightError']);
       const val = String(req?.value || '').trim();
       if (allowed.has(req?.key) && /^#[0-9a-f]{6}$/i.test(val)) {
         d.prefs[req.key] = val.toLowerCase();
@@ -137,6 +148,17 @@
       }
       return { html: await list(which), info: info() };
     }
+    if (req?.kind === 'look') {
+      if (req.look) setLook(req.look);
+      return { look: lookOf(begin().prefs), packs: window.__lumadockPacks(), info: info() };
+    }
+    if (req?.kind === 'play' && /^[a-z_]{2,24}$/.test(req.name || '')) { // the real one on the island shows it too
+      const ms = Math.min(8000, Math.max(800, +req.ms || 3000));
+      window.__lumadockCharacter?.play(req.name, /^[a-z_]{2,24}$/.test(req.gesture || '') ? req.gesture : 'none', ms);
+      if (mode === 'rest') window.__lumadockBuddyBurst?.('happy', '', ms);
+      return {};
+    }
+    if (req?.kind === 'sound') { window.__lumadockHearPack?.(req.id); return {}; }
     if (req?.kind === 'apps' || req?.kind === 'app') {
       const d = begin();
       if (req.kind === 'app' && /^[a-z]+$/.test(req.id || '')) {
