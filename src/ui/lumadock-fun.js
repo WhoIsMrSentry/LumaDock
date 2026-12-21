@@ -16,7 +16,7 @@
     alignment: 'center', topOffset: 0, notchSim: false, focusDnd: true,
     islandStyle: 'aurora', weatherFx: true, miniHud: false,
     species: 'robo', colors: {}, accessories: {}, charSize: 'M', // the look: character/look.js
-    testMode: false, name: 'LumaDock', lightBusy: '#ff9a1f', lightDone: '#22e05a', lightError: '#ff3b3b' };
+    name: 'LumaDock', lightBusy: '#ff9a1f', lightDone: '#22e05a', lightError: '#ff3b3b' };
   const LOOK = window.LumaCharacter.look;
   // Versions before the Character Studio had one outfit, a body and an eye colour: they become the new look once.
   const storedPrefs = store.get('lumadock:prefs', {});
@@ -34,9 +34,7 @@
   }
   const petName = () => String(prefs.name || '').trim() || 'LumaDock';
   if (!['fast', 'normal'].includes(prefs.speed)) prefs.speed = 'normal';
-  let drafting = false;
   const save = () => {
-    if (drafting) return;
     store.set('lumadock:prefs', prefs);
     if (window.__lumadockI18n && window.__lumadockLang?.() !== prefs.lang) {
       window.__lumadockI18n.setLang(prefs.lang);
@@ -44,14 +42,13 @@
     apply();
   };
   window.__lumadockI18n?.onChange?.(next => {
-    if (!drafting && prefs.lang !== next) {
+    if (prefs.lang !== next) {
       prefs.lang = next;
       store.set('lumadock:prefs', prefs);
       apply();
     }
   });
 
-  const isHexColor = v => /^#[0-9a-f]{6}$/i.test(String(v || '').trim());
   const SPEEDS = { fast: { t: 0.5, peek: 140, musicPeek: 900, home: 300, view: 1500, mon: 600 }, normal: { t: 0.8, peek: 260, musicPeek: 1100, home: 400, view: 2200, mon: 800 } };
 
   window.__lumadockLook = () => { const k = LOOK.colours(prefs); return { ...k, shell1: k.body, shell2: k.body2 }; };
@@ -141,33 +138,18 @@
   // ---------- achievements (GitHub & LumaDock milestones — zero locks) ----------
   const BADGES = [
     { id: 'gh_streak_3', icon: 'flame' },
-    { id: 'gh_streak_7', icon: 'fire' },
+    { id: 'gh_streak_7', icon: 'flame' },
     { id: 'gh_streak_30', icon: 'crown' },
-    { id: 'gh_contrib_100', icon: 'commit' },
+    { id: 'gh_contrib_100', icon: 'github' },
     { id: 'gh_star', icon: 'star' },
     { id: 'gh_pr', icon: 'pr' },
     { id: 'focus_5', icon: 'timer' },
     { id: 'dj_10', icon: 'music' },
     { id: 'tray_5', icon: 'tray' },
-    { id: 'snip_ocr', icon: 'scan' },
-    { id: 'ai_10', icon: 'spark' },
+    { id: 'snip_ocr', icon: 'scanText' },
+    { id: 'ai_10', icon: 'sparkles' },
     { id: 'picker_pro', icon: 'picker' }
   ];
-  const BADGE_PATHS = {
-    flame: '<path d="M12 3c2 3 5 5 5 9a5 5 0 1 1-10 0c0-2 1-4 2.5-5.5C10 8 11 9 11 9s-.5-3 1-6Z"/>',
-    fire: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3 1 1 2 2 2 2s1-3 2-5c2 2.5 4 5 4 8a6 6 0 1 1-12 0c0-1 .3-2 1-3 .2 1.2.8 2.5 1.5 3.5Z"/>',
-    crown: '<path d="m3 17 2-9 5 4 2-6 2 6 5-4 2 9H3Z"/>',
-    commit: '<circle cx="12" cy="12" r="3"/><path d="M3 12h6M15 12h6"/>',
-    star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6-5.4-2.8L6.6 19.7l1-6-4.4-4.3 6.1-.9Z"/>',
-    pr: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7M14 6h1.5a2.5 2.5 0 0 1 2.5 2.5v7"/>',
-    timer: '<circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M9 3h6"/>',
-    music: '<path d="M9 17V6l9-2v11"/><circle cx="7" cy="17" r="2"/><circle cx="16" cy="15" r="2"/>',
-    tray: '<path d="M3 13h5l2 2h4l2-2h5v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Z"/><path d="M12 4v7m-3-3 3 3 3-3"/>',
-    scan: '<path d="M4 8V5h3M17 5h3v3M4 16v3h3M17 19h3v-3M7 12h10"/>',
-    spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/>',
-    picker: '<path d="m15 5 4 4-9.5 9.5H5.5v-4L15 5Z"/>'
-  };
-  const badgeSvg = icon => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BADGE_PATHS[icon] || BADGE_PATHS.star}</svg>`;
   const validIds = new Set(BADGES.map(b => b.id));
   const badges = new Set(store.get('lumadock:badges', []).filter(id => validIds.has(id)));
   const counters = store.get('lumadock:counters', {});
@@ -272,10 +254,11 @@
 
   // ---------- feelings ----------
   let feeling = null, feelingUntil = 0, bounceAt = -1e9;
-  const pv = { prefs: null, feeling: null, feelingUntil: 0, bounceAt: -1e9, danceUntil: 0, waveUntil: 0, nextBlink: 0 };
+  let previewing = false; // drawing the Settings window's character right now
+  const pv = { prefs: null, light: null, lightUntil: 0, feeling: null, feelingUntil: 0, bounceAt: -1e9, danceUntil: 0, waveUntil: 0, nextBlink: 0 };
   function feel(mood, ms) {
     pv.feeling = mood; pv.feelingUntil = now() + ms; feeling = mood; feelingUntil = now() + ms;
-    if (!drafting && ms >= 900) window.__lumadockBuddyBurst?.(mood, '', 5000);
+    if (ms >= 900) window.__lumadockBuddyBurst?.(mood, '', 5000);
   }
   function jump() { pv.bounceAt = now(); bounceAt = now(); }
   window.__lumadockFeel = feel;
@@ -295,11 +278,8 @@
 
   // ---------- hello and goodbye ----------
   let showAt = null;
-  const showColours = () => [prefs.lightError, prefs.lightBusy, prefs.lightDone];
   const baseEyes = window.__lumadockEyes;
   const inLocker = () => window.__lumadockLockerDraw === true;
-  let lightsDemoAt = -1e9;
-  let lightPreview = null;
   const HELLO = { land: 380, hi: 700, tilt: 1300, wink: 2000, end: 2700 };
   const BYE = { squash: 650, off: 880, end: 1400 };
   const spring = (ms, amp, hz = 3, damp = 6) => ms < 0 ? 0 : amp * Math.exp(-damp * ms / 1000) * Math.sin(2 * Math.PI * hz * ms / 1000);
@@ -356,8 +336,7 @@
   };
   let byeAt = null;
   window.__lumadockEyes = () => {
-    if (lightPreview && now() < lightPreview.until) return { color: lightPreview.color };
-    const demo = now() - lightsDemoAt; if (demo >= 0 && demo < 1500) return { color: showColours()[Math.min(2, Math.floor(demo / 500))] };
+    if (previewing && now() < pv.lightUntil) return { color: pv.light };
     if (inLocker()) return null;
     return baseEyes?.() || null;
   };
@@ -600,155 +579,13 @@
     c.restore();
   };
 
-  // ---------- Settings: make LumaDock yours (Bilingual EN + TR) ----------
-  const style = document.createElement('style');
-  style.textContent = `
-#lumadock-settings-v2 .tc-group{margin:14px 2px 6px;color:#c6e994;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-#lumadock-settings-v2 .tc-chips{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:62%}
-#lumadock-settings-v2 .tc-chip{border:0;border-radius:12px;padding:6px 10px;background:#262e23;color:#dfe7da;font-size:10px}
-#lumadock-settings-v2 .tc-chip.on{background:#c6e994;color:#11180d;font-weight:700}
-#lumadock-settings-v2 .tc-swatch{width:22px;height:22px;border-radius:50%;border:2px solid transparent;padding:0}
-#lumadock-settings-v2 .tc-swatch.on{border-color:#fff;box-shadow:0 0 0 2px #c6e994}
-#lumadock-settings-v2 .tc-lights{flex-direction:column;align-items:stretch !important;gap:8px}
-#lumadock-settings-v2 .tc-lights-head{display:flex;flex-direction:column;gap:8px}
-#lumadock-settings-v2 .tc-lights-head .tc-chips,#lumadock-settings-v2 .tc-light-line .tc-chips{justify-content:flex-start;max-width:none}
-#lumadock-settings-v2 .tc-light-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.03)}
-#lumadock-settings-v2 .tc-light-line > span{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;color:#dfe7da;white-space:nowrap}
-#lumadock-settings-v2 .tc-light-line > span i{width:10px;height:10px;border-radius:50%;display:block}
-#lumadock-settings-v2 .tc-light-line .tc-swatch{width:20px;height:20px}
-#lumadock-settings-v2 .tc-tests{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}
-#lumadock-settings-v2 .tc-tests .tc-chip{padding:9px 8px;font-size:11px;border-radius:11px}
-#lumadock-settings-v2 .tc-name{width:140px;font-size:12px;font-weight:600}
-#lumadock-settings-v2 .tc-step{display:flex;align-items:center;gap:6px}
-#lumadock-settings-v2 .tc-step b{min-width:46px;text-align:center;font-size:12px}
-#lumadock-settings-v2 .tc-input{width:170px;border:1px solid #4b5943;border-radius:10px;padding:6px 9px;background:#1b2219;color:#f0f5ed;font-size:10px;user-select:text}
-#lumadock-settings-v2 .tc-badges{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
-#lumadock-settings-v2 .tc-badge{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:12px;background:#121611;opacity:.55;text-align:center}
-#lumadock-settings-v2 .tc-badge.on{opacity:1;background:#1d2619;box-shadow:inset 0 0 0 1px #c6e994}
-#lumadock-settings-v2 .tc-badge span{font-size:18px}
-#lumadock-settings-v2 .tc-badge b{font-size:10px}
-#lumadock-settings-v2 .tc-badge small{font-size:8px;color:#aab4a5}
-#lumadock-settings-v2 .tc-preview{display:inline-flex;gap:3px;margin-right:6px;vertical-align:middle}
-#lumadock-settings-v2 .tc-preview i{width:5px;height:8px;border-radius:50%;display:block}`;
-  document.head.appendChild(style);
-
-  const esc = s => String(s).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
-  const row = (title, help, control, demo = '') => `<div class="tc-setting-row${demo ? ' tc-demo' : ''}"${demo ? ` data-demo="${demo}"` : ''}><div><strong>${title}</strong><small>${help}</small></div>${control}</div>`;
-  const chips = (key, options) => `<div class="tc-chips">${options.map(([value, label]) =>
-    `<button type="button" class="tc-chip ${prefs[key] === value ? 'on' : ''}" data-pref="${key}" data-value="${esc(value)}">${label}</button>`).join('')}</div>`;
-  const toggle = key => `<button type="button" class="tc-toggle ${prefs[key] ? 'on' : ''}" data-pref="${key}" data-toggle="1" aria-pressed="${prefs[key]}">${prefs[key] ? t('common.on') : t('common.off')}</button>`;
-  const currentHexOf = (key, colours) => isHexColor(prefs[key]) ? prefs[key] : (() => { const v = colours[prefs[key]]; return Array.isArray(v) ? v[0] : (v || '#00e5ff'); })();
-  const preview = p => `<span class="tc-preview">${[p.busy, p.done, p.error].map(c => `<i style="background:${c};box-shadow:0 0 6px ${c}"></i>`).join('')}</span>`;
-
-  const LIGHT_OPTIONS = {
-    lightBusy: ['#ff9a1f', '#ffb000', '#ffd23f', '#ff6b9d', '#c9a7ff', '#00e5ff'],
-    lightDone: ['#22e05a', '#38f8b2', '#c6e994', '#00e5ff', '#3d9bff', '#ffffff'],
-    lightError: ['#ff3b3b', '#ff8a8a', '#e11d48', '#ff6b00', '#ff5ac8', '#b04bff']
-  };
-  const LIGHT_PRESETS = {
-    classic: ['#ff9a1f', '#22e05a', '#ff3b3b'],
-    soft: ['#ffc27a', '#8ef0a8', '#ff8a8a'],
-    highContrast: ['#ffb000', '#3d9bff', '#ff5ac8']
-  };
-  const lightsBlock = () => `<div class="tc-setting-row tc-demo tc-lights" data-demo="lights"><div class="tc-lights-head"><div><strong>${t('fun.lightsTitle')}</strong><small>${t('fun.lightsSub')}</small></div>
-    <div class="tc-chips">${Object.entries(LIGHT_PRESETS).map(([k, [b, d, e]]) => `<button type="button" class="tc-chip ${prefs.lightBusy === b && prefs.lightDone === d && prefs.lightError === e ? 'on' : ''}" data-lightpreset="${k}">${preview({ busy: b, done: d, error: e })}${esc(t('fun.lightPresets.' + k))}</button>`).join('')}</div></div>
-    ${[['lightBusy', t('fun.lightBusy')], ['lightDone', t('fun.lightDone')], ['lightError', t('fun.lightError')]].map(([key, label]) => `<div class="tc-light-line"><span><i style="background:${prefs[key]};box-shadow:0 0 8px ${prefs[key]}"></i>${esc(label)}</span><div class="tc-chips">${LIGHT_OPTIONS[key].map(c => `<button type="button" class="tc-swatch ${prefs[key] === c ? 'on' : ''}" style="background:${c}" data-pref="${key}" data-value="${c}" aria-label="${esc(label)}: ${c}"></button>`).join('')}<input type="color" class="tc-color-in" data-pref="${key}" value="${esc(isHexColor(prefs[key]) ? prefs[key] : '#ffffff')}" style="width:24px;height:24px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:transparent;cursor:pointer"></div></div>`).join('')}</div>`;
-
-  const ALL_MOODS = ['happy', 'focus', 'curious', 'surprised', 'angry', 'cool', 'wink', 'heart', 'sad', 'dizzy', 'sleep'];
-
-  window.__lumadockSettingsCharacter = (sleepRow = '') => [
-    lightsBlock(),
-    `<div class="tc-group" style="--g:#7fb2ff">${t('fun.groups.behaviour')}</div>`,
-    row(t('fun.fields.faces'), t('fun.fields.facesSub'), toggle('faces'), 'faces'),
-    row(t('fun.fields.blink'), t('fun.fields.blinkSub'), toggle('blink'), 'blink'),
-    row(t('fun.fields.dance'), t('fun.fields.danceSub'), toggle('dance'), 'dance'),
-    sleepRow,
-    row(t('fun.fields.standbyAfter'), t('fun.fields.standbyAfterSub'), chips('sleepMin', [[5, t('fun.minutesShort', { n: 5 })], [10, t('fun.minutesShort', { n: 10 })], [30, t('fun.minutesShort', { n: 30 })]]), 'sleep'),
-    row(t('fun.fields.startup'), t('fun.fields.startupSub'), toggle('startup'), 'hello'),
-    row(t('fun.fields.hunger'), prefs.hunger ? t('fun.fields.hungerOnSub', { name: petName(), pct: window.__lumadockHunger?.() ?? 0 }) : t('fun.fields.hungerOffSub'), toggle('hunger'), 'hunger'),
-    `<div class="tc-group" style="--g:#ffc93c">${t('fun.groups.achievements')} · ${badges.size}/${BADGES.length}</div>`,
-    `<div class="tc-badges">${BADGES.map(b => `<div class="tc-badge ${badges.has(b.id) ? 'on' : ''}" title="${esc(t(`fun.badges.${b.id}.how`))}"><span>${badgeSvg(b.icon)}</span><b>${esc(t(`fun.badges.${b.id}.name`))}</b><small>${esc(t(`fun.badges.${b.id}.how`))}</small></div>`).join('')}</div>`,
-  ].join('');
-
   /** Hear a sound pack in the Character Studio, also while the sounds are off. */
   window.__lumadockHearPack = pack => { if (!PACKS[pack]) return; const own = prefs.pack; prefs.pack = pack; for (const note of [...MELODIES.done, [1320, 1760, 0.2, 0.016, 0.3]]) synth(...note); prefs.pack = own; };
   window.__lumadockPacks = () => Object.keys(PACKS);
 
   window.__lumadockLocker = () => ({ name: petName(), done: doneCount, badges: badges.size, total: BADGES.length });
 
-  // Settings → General
-  const TESTS = () => ['hello', 'bye', 'busy', 'question', 'done', 'error', 'music', 'focus', 'clear'].map(k => [k, t('fun.tests.' + k)]);
-  window.__lumadockSettingsExtra = () => [
-    `<div class="tc-group" style="--g:#7fb2ff">${t('fun.groups.language')}</div>`,
-    row(t('fun.fields.language'), t('fun.fields.languageSub'), chips('lang', [['en', 'English'], ['tr', 'Türkçe']])),
-    `<div class="tc-group" style="--g:#b98cff">${t('fun.groups.testing')}</div>`,
-    row(t('fun.fields.testMode'), t('fun.fields.testModeSub'), toggle('testMode')),
-    prefs.testMode ? `<div class="tc-tests">${TESTS().map(([k, label]) => `<button type="button" class="tc-chip" data-test="${k}">${esc(label)}</button>`).join('')}</div>` : '',
-    `<div class="tc-group" style="--g:#ffb35c">${t('fun.groups.animations')}</div>`,
-    row(t('fun.fields.speed'), t('fun.fields.speedSub'), chips('speed', [['fast', t('fun.fields.speedFast')], ['normal', t('fun.fields.speedNormal')]])),
-    row(t('fun.fields.appAnim'), t('fun.fields.appAnimSub'), toggle('appAnim')),
-    row(t('fun.fields.confetti'), t('fun.fields.confettiSub'), toggle('confetti'), 'confetti'),
-    `<div class="tc-group" style="--g:#ff6b6b">${t('fun.groups.notifications')}</div>`,
-    row(t('fun.fields.chimes'), t('fun.fields.chimesSub'), toggle('chimes'), 'chimes'),
-    row(t('fun.fields.winNotify'), t('fun.fields.winNotifySub'), toggle('notify')),
-    row(t('fun.fields.warnAt'), t('fun.fields.warnAtSub'), chips('warnAt', [[70, '70%'], [80, '80%'], [90, '90%'], [0, t('common.never')]])),
-    `<div class="tc-group" style="--g:#c6e994">${t('fun.groups.extras')}</div>`,
-    row(t('fun.fields.weather'), extrasCfg.city ? t('fun.fields.weatherCurrent', { city: esc(extrasCfg.city) }) : t('fun.fields.weatherEmpty'),
-      `<div class="tc-step"><input class="tc-input" id="tc-in-city" maxlength="80" placeholder="${esc(t('fun.fields.cityPlaceholder'))}" value="${esc(extrasCfg.city || '')}"><button type="button" class="tc-chip" data-pref="city" data-save="1">${t('common.save')}</button></div>`),
-    row(t('fun.fields.calendar'), extrasCfg.calendarUrl ? t('fun.fields.calendarConnected') : t('fun.fields.calendarEmpty'),
-      `<div class="tc-step"><input class="tc-input" id="tc-in-calendarUrl" maxlength="2000" placeholder="https://… .ics" value="${esc(extrasCfg.calendarUrl || '')}"><button type="button" class="tc-chip" data-pref="calendarUrl" data-save="1">${t('common.save')}</button></div>`),
-    extrasError ? `<p class="tc-ai-error" role="alert">${esc(extrasError)}</p>` : '',
-    row(t('fun.fields.volumeHud'), t('fun.fields.volumeHudSub'), toggle('volumeHud')),
-    row(t('fun.fields.miniHud'), t('fun.fields.miniHudSub'), toggle('miniHud')),
-    row(t('fun.fields.batteryWarn'), t('fun.fields.batteryWarnSub'), toggle('batteryWarn')),
-    row(t('fun.fields.islandStyle'), t('fun.fields.islandStyleSub'), chips('islandStyle', [['aurora', t('fun.fields.styleAurora')], ['glass', t('fun.fields.styleGlass')], ['obsidian', t('fun.fields.styleObsidian')]])),
-    row(t('fun.fields.weatherFx'), t('fun.fields.weatherFxSub'), toggle('weatherFx')),
-    row(t('fun.fields.fullscreenHide'), t('fun.fields.fullscreenHideSub'), toggle('fullscreenHide')),
-    row(t('fun.fields.fullscreenQuiet'), t('fun.fields.fullscreenQuietSub'), toggle('fullscreenQuiet')),
-    row(t('fun.fields.focusDnd'), t('fun.fields.focusDndSub'), toggle('focusDnd')),
-    row(t('fun.fields.menuBarFit'), t('fun.fields.menuBarFitSub'), toggle('menuBarFit')),
-    row(t('fun.fields.haptics'), t('fun.fields.hapticsSub'), toggle('haptics')),
-    row(t('fun.fields.displayMonitor'), t('fun.fields.displayMonitorSub'),
-      chips('displayIndex', [[-1, t('common.primary')], ...displaysList.map((d, i) => [d.index, `${i + 1}: ${d.width}×${d.height}`])])),
-    row(t('fun.fields.islandAlign'), t('fun.fields.islandAlignSub'),
-      chips('alignment', [['left', t('fun.fields.alignLeft')], ['center', t('fun.fields.alignCenter')], ['right', t('fun.fields.alignRight')]])),
-    row(t('fun.fields.topOffset'), t('fun.fields.topOffsetSub'),
-      chips('topOffset', [[0, '0px'], [8, '8px'], [18, '18px'], [28, '28px']])),
-    row(t('fun.fields.notchSim'), t('fun.fields.notchSimSub'), toggle('notchSim')),
-    `<div class="tc-group" style="--g:#72e0d1">${t('fun.groups.shortcuts')}</div>`,
-    ...([['command', t('fun.shortcuts.command')], ['snip', t('fun.shortcuts.snip')], ['pin', t('fun.shortcuts.pin')], ['hide', t('fun.shortcuts.hide')], ['sticky', t('fun.shortcuts.sticky')]]).map(([k, label]) =>
-      row(label, t('fun.shortcuts.formatHint'), `<div class="tc-step"><input class="tc-input" id="tc-in-sc-${k}" maxlength="48" placeholder="${window.lumadock?.platform === 'darwin' ? 'Cmd+Opt+...' : 'Ctrl+Alt+...'}" value="${esc(shortcutsCfg[k] || '')}"><button type="button" class="tc-chip" data-shortcut-save="${k}">${t('common.save')}</button></div>`)
-    ),
-    row(t('fun.shortcuts.resetTitle'), t('fun.shortcuts.resetSub'), `<button type="button" class="tc-chip" data-shortcut-reset="1">${t('common.reset')}</button>`),
-    shortcutMsg ? `<p class="tc-ai-error" role="alert">${esc(shortcutMsg)}</p>` : '',
-    `<div class="tc-setting-row"><div><strong>${t('fun.fields.resetDefaults')}</strong><small>${t('fun.fields.resetDefaultsSub')}</small></div><button type="button" class="tc-toggle" data-pref="reset">${t('common.reset')}</button></div>`,
-    `<div class="tc-group" style="--g:#ff8a8a">LumaDock</div>`,
-    row(t('fun.fields.startWithWindows'), t('fun.fields.startWithWindowsSub'), `<button type="button" class="tc-toggle ${loginOn ? 'on' : ''}" data-login="1" aria-pressed="${loginOn}">${loginOn ? t('common.on') : t('common.off')}</button>`),
-    row(t('fun.fields.restartApp'), t('fun.fields.restartAppSub'), `<button type="button" class="tc-chip" data-restart="1">${t('common.restart')}</button>`),
-    row(t('fun.fields.quitApp'), t('fun.fields.quitAppSub'), `<button type="button" class="tc-chip" data-quit="1">${t('common.quit')}</button>`)
-  ].join('');
-
-  const later = (ms, fn) => setTimeout(fn, ms);
-  let moodTimers = [];
-  function playAllMoods() {
-    moodTimers.forEach(clearTimeout);
-    moodTimers = ALL_MOODS.map((m, i) => later(i * 950, () => { feel(m, 900); jump(); chime('pop'); }));
-  }
-  const DEMOS = {
-    look: () => { jump(); feel('happy', 900); chime('pop'); },
-    lights: () => { lightsDemoAt = now(); chime('pop'); },
-    faces: () => playAllMoods(),
-    blink: () => [0, 450, 900].forEach(ms => later(ms, () => feel('blink', 160))),
-    dance: () => { danceDemoUntil = now() + 3200; },
-    sleep: () => { feel('sleep', 3200); chime('pop'); },
-    hello: () => { sayHi(); jump(); feel('happy', 1300); waveUntil = now() + 1300; },
-    hunger: () => { feel('sad', 1800); later(1900, () => { jump(); feel('happy', 900); }); },
-    confetti: () => { confetti(30); jump(); feel('happy', 900); },
-    chimes: () => chime('done')
-  };
-  window.__lumadockDemo = name => { if (drafting) previewDemo(name); else DEMOS[name]?.(); };
-
-  // ---------- test mode ----------
+  // ---------- the test buttons in Settings → General ----------
   let fakeMusicUntil = 0;
   function fakeMusic() {
     const realRefresh = window.__lumadockRealRefresh || refreshSpotify;
@@ -777,81 +614,26 @@
     else if (kind === 'hungry') { food = { value: 12, at: Date.now() }; store.set('lumadock:food', food); }
     else claude(kind);
   }
-  window.__lumadockTest = runTest;
 
-  let extrasCfg = {}, extrasError = '', displaysList = [], shortcutsCfg = {}, shortcutMsg = '';
-  const rerender = () => window.dispatchEvent(new Event('lumadock:open-ai-settings'));
-  window.lumadock?.extrasConfig?.().then(r => { if (r.ok) extrasCfg = r.config; }).catch(() => {});
-  window.lumadock?.windowDisplays?.().then(d => { if (Array.isArray(d)) displaysList = d; }).catch(() => {});
-  window.lumadock?.shortcutsGet?.().then(r => { if (r?.ok) shortcutsCfg = r.shortcuts || {}; }).catch(() => {});
-  let loginOn = false;
-  const refreshLogin = async () => {
-    try {
-      const r = await window.lumadock?.loginGet?.();
-      if (r?.ok) loginOn = Boolean(r.on);
-    } catch {}
-    return loginOn;
+  // ---------- what the Settings window works with (settings-bridge-ui.js); every option is listed in settings/options.js ----------
+  let extras = { city: '', calendarUrl: '' }, loginOn = false;
+  const readLogin = async () => { try { const r = await window.lumadock?.loginGet?.(); if (r?.ok) loginOn = Boolean(r.on); } catch {} return loginOn; };
+  window.lumadock?.onLoginChanged?.(on => { loginOn = Boolean(on); });
+  window.__lumadockSetLogin = async on => { try { const r = await window.lumadock?.loginSet?.(Boolean(on)); if (r?.ok) loginOn = Boolean(r.on); } catch {} return loginOn; };
+  window.__lumadockOptions = {
+    defaults: { ...DEFAULTS },
+    prefs: () => ({ ...prefs }),
+    /** Options that become real, all at once. */
+    save(changes, { quiet = false } = {}) { Object.assign(prefs, changes); save(); if (!quiet) { jump(); feel('happy', 1400); chime('pop'); } },
+    login: () => loginOn,
+    extras: () => ({ city: extras.city || '', calendarUrl: extras.calendarUrl || '' }),
+    /** What may have changed somewhere else: read again, all at the same time. */
+    async refresh() { const r = await Promise.all([readLogin(), window.lumadock?.extrasConfig?.()]).catch(() => []); if (r[1]?.ok) extras = r[1].config; },
+    async saveExtras(patch) { const r = await window.lumadock.extrasConfig(patch); if (!r?.ok) return r?.error || t('common.error'); extras = r.config; window.__lumadockRefreshInfo?.(); return ''; },
+    badges: () => BADGES.map(b => ({ id: b.id, icon: b.icon, on: badges.has(b.id) })),
+    test: runTest
   };
-  const applyLogin = async on => {
-    try {
-      const r = await window.lumadock?.loginSet?.(Boolean(on));
-      if (r?.ok) loginOn = Boolean(r.on);
-    } catch {}
-    rerender();
-    return loginOn;
-  };
-  window.__lumadockGetLogin = () => loginOn;
-  window.__lumadockRefreshLogin = refreshLogin;
-  window.__lumadockSetLogin = applyLogin;
-  window.lumadock?.onLoginChanged?.(on => { loginOn = Boolean(on); rerender(); });
-  refreshLogin();
-  window.__lumadockSettingsAction = target => {
-    if (target.dataset.shortcutSave) {
-      const k = target.dataset.shortcutSave;
-      const val = document.getElementById('tc-in-sc-' + k)?.value || '';
-      window.lumadock?.shortcutsSet?.({ shortcuts: { [k]: val } }).then(r => {
-        if (r?.ok) {
-          shortcutsCfg = r.shortcuts || shortcutsCfg;
-          shortcutMsg = r.failed?.length ? t('fun.shortcuts.conflict', { list: r.failed.join(', ') }) : '';
-        } else {
-          shortcutMsg = r?.error || t('fun.shortcuts.invalid');
-        }
-        rerender();
-      }).catch(() => {});
-      return true;
-    }
-    if (target.dataset.shortcutReset) {
-      window.lumadock?.shortcutsSet?.({ reset: true }).then(r => {
-        if (r?.ok) { shortcutsCfg = r.shortcuts || {}; shortcutMsg = ''; rerender(); }
-      }).catch(() => {});
-      return true;
-    }
-    if (target.dataset.quit) { window.lumadock?.close?.(); return true; }
-    if (target.dataset.restart) { window.lumadock?.restart?.(); return true; }
-    if (target.dataset.login) { applyLogin(!loginOn); return true; }
-    if (target.dataset.test) { runTest(target.dataset.test); return true; }
-    if (target.dataset.lightpreset) {
-      const [b, d, e] = LIGHT_PRESETS[target.dataset.lightpreset]; Object.assign(prefs, { lightBusy: b, lightDone: d, lightError: e }); save();
-      if (!drafting) lightsDemoAt = now(); return true;
-    }
-    const key = target.dataset.pref; if (!key) return false;
-    if (target.dataset.save) {
-      const value = document.getElementById('tc-in-' + key)?.value || '';
-      window.lumadock.extrasConfig({ [key]: value }).then(r => {
-        extrasError = r.ok ? '' : r.error; if (r.ok) extrasCfg = r.config;
-        window.__lumadockRefreshInfo?.(); rerender();
-      });
-      return true;
-    }
-    if (key === 'reset') Object.assign(prefs, DEFAULTS);
-    else if (target.dataset.toggle) prefs[key] = !prefs[key];
-    else if (target.dataset.step) prefs[key] = Math.min(120, Math.max(5, prefs[key] + Number(target.dataset.step)));
-    else if (target.type === 'color') { if (!isHexColor(target.value)) return false; prefs[key] = target.value.toLowerCase(); }
-    else { const raw = target.dataset.value; prefs[key] = typeof DEFAULTS[key] === 'number' ? Number(raw) : raw; }
-    save();
-    if (/^light(Busy|Done|Error)$/.test(key) && !drafting) lightPreview = { color: prefs[key], until: now() + 1400 };
-    return true;
-  };
+  window.__lumadockOptions.refresh();
   window.__lumadockFeed = feed;
   window.__lumadockTogglePref = key => {
     if (!Object.prototype.hasOwnProperty.call(DEFAULTS, key)) return false;
@@ -860,41 +642,23 @@
     return prefs[key];
   };
 
-  // ---------- LumaDock Settings preview & draft handling ----------
-  let previewing = false;
-  const later2 = (ms, fn) => setTimeout(fn, ms);
+  // ---------- the character in the Settings window: drawn with the options you are trying out ----------
+  const later = (ms, fn) => setTimeout(fn, ms);
   const pFeel = (mood, ms) => { pv.feeling = mood; pv.feelingUntil = now() + ms; };
-  function previewDemo(name) {
-    const hop = () => { pv.bounceAt = now(); };
-    ({
-      look: () => { hop(); pFeel('happy', 900); },
-      lights: () => { hop(); pFeel('happy', 700); },
-      faces: () => playAllMoods(),
-      blink: () => [0, 450, 900].forEach(ms => later2(ms, () => pFeel('blink', 160))),
-      dance: () => { pv.danceUntil = now() + 3200; },
-      sleep: () => pFeel('sleep', 3200),
-      hello: () => { hop(); pFeel('happy', 1300); pv.waveUntil = now() + 1300; },
-      hunger: () => { pFeel('sad', 1800); later2(1900, () => { hop(); pFeel('happy', 900); }); },
-      confetti: () => { hop(); pFeel('happy', 900); },
-      chimes: () => { chime('done'); pFeel('happy', 700); }
-    })[name]?.();
-  }
-  window.__lumadockPreviewPrefs = p => { pv.prefs = p ? { ...p } : null; };
-  window.__lumadockRealPrefs = () => ({ ...prefs });
-  window.__lumadockWithDraft = (draft, fn) => {
-    const real = { ...prefs };
-    for (const k of Object.keys(prefs)) delete prefs[k];
-    Object.assign(prefs, draft); drafting = true;
-    try { return fn(); }
-    finally {
-      const out = { ...prefs };
-      for (const k of Object.keys(prefs)) delete prefs[k];
-      Object.assign(prefs, real); drafting = false;
-      for (const k of Object.keys(draft)) delete draft[k];
-      Object.assign(draft, out);
-    }
+  const hop = () => { pv.bounceAt = now(); };
+  const PREVIEWS = {
+    lights: colour => { hop(); pv.feeling = null; pv.light = colour; pv.lightUntil = now() + 1800; },
+    faces: () => ['happy', 'curious', 'surprised', 'cool', 'heart'].forEach((mood, i) => later(i * 850, () => { hop(); pFeel(mood, 800); })),
+    blink: () => [0, 450, 900].forEach(ms => later(ms, () => pFeel('blink', 160))),
+    dance: () => { pv.danceUntil = now() + 3200; },
+    sleep: () => pFeel('sleep', 3200),
+    hello: () => { hop(); pFeel('happy', 1300); pv.waveUntil = now() + 1300; },
+    hunger: () => { pFeel('sad', 1800); later(1900, () => { hop(); pFeel('happy', 900); }); },
+    confetti: () => { hop(); pFeel('happy', 900); },
+    chimes: () => { for (const note of MELODIES.done) synth(...note); pFeel('happy', 700); }
   };
-  window.__lumadockSaveDraft = draft => { Object.assign(prefs, draft); save(); jump(); feel('happy', 1400); chime('pop'); };
+  window.__lumadockPreviewDemo = (name, value) => PREVIEWS[name]?.(value);
+  window.__lumadockPreviewPrefs = p => { pv.prefs = p ? { ...p } : null; };
   window.__lumadockDrawPreview = draw => {
     const keep = { prefs: { ...prefs }, feeling, feelingUntil, bounceAt, danceDemoUntil, waveUntil, showAt, byeAt, popAt, nextBlink, lastWake,
       spotify: spotifyState, angry: typeof angry === 'number' ? angry : 0, dizzy: typeof dizzy === 'number' ? dizzy : 0, basket: window.__lumadockBasket, locker: window.__lumadockLockerDraw };

@@ -180,9 +180,6 @@ const UI = {
   HOME_H:
     150,
 
-  SETTINGS_H:
-    196,
-
   APPS_H:
     238,
 
@@ -1041,14 +1038,6 @@ function targetHeight() {
     'apps'
   ) {
     return UI.APPS_H + notchExtra;
-  }
-
-
-  if (
-    currentView ===
-    'settings'
-  ) {
-    return UI.SETTINGS_H + notchExtra;
   }
 
 
@@ -3612,63 +3601,6 @@ function drawProjectCode(
 
 
 // ============================================================
-// SETTINGS
-// ============================================================
-
-function drawSettings(
-  content
-) {
-  drawGhost(
-    content.x +
-    45,
-    content.y +
-    content.height /
-    2,
-    64
-  );
-
-
-  text(
-    __t('common.settings'),
-    content.x +
-    95,
-    content.y +
-    20,
-    16,
-    '#fff',
-    600
-  );
-
-
-  text(
-    __t('fun.soundEffects'),
-    content.x +
-    95,
-    content.y +
-    65,
-    10,
-    '#dce3d9'
-  );
-
-
-  text(
-    soundEnabled
-      ?
-        __t('common.on')
-      :
-        __t('common.off'),
-
-    content.x +
-    400,
-    content.y +
-    65,
-    10,
-    '#c6e994'
-  );
-}
-
-
-// ============================================================
 // PLACEHOLDER
 // ============================================================
 
@@ -4600,15 +4532,6 @@ function drawExpanded(
   }
 
 
-  if (
-    currentView ===
-    'settings'
-  ) {
-    drawSettings(
-      content
-    );
-  }
-
   // Robo's chat (chat-ui.js): Robo himself sits bottom left, drawn on the canvas
   if (currentView === 'chat') window.__lumadockDrawChat?.(content);
 
@@ -5451,12 +5374,12 @@ try {
 <script src="./src/ui/pages-ui.js"></script>
 <script src="./src/ui/shell.js"></script>
 <script src="./src/ui/icons-ui.js"></script>
-<script src="./src/ui/ai-settings-ui.js"></script>
 <script src="./src/ui/pages/ai-page.js"></script>
 <script src="./src/ui/ai-monitor-ui.js"></script>
 <script src="./src/ui/spotify-ui.js"></script>
 <script src="./src/ui/lumadock-fun.js"></script>
 <script src="./src/ui/buddy-ui.js"></script>
+<script src="./src/ui/settings/options.js"></script>
 <script src="./src/ui/settings-bridge-ui.js"></script>
 <script src="./src/ui/chat-ui.js"></script>
 <script src="./src/ui/extras-ui.js"></script>

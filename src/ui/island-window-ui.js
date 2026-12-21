@@ -9,7 +9,7 @@
     typeof currentView !== 'undefined' &&
     typeof mode !== 'undefined' &&
     mode === 'expanded' &&
-    ['project', 'settings', 'monitor', 'assistant', 'github', 'ports', 'translate', 'devtools', 'vault', 'net', 'market', 'weather', 'mixer', 'studio', 'relay', 'clips', 'note', 'focus', 'tray', 'chat'].includes(currentView);
+    ['project', 'monitor', 'assistant', 'github', 'ports', 'translate', 'devtools', 'vault', 'net', 'market', 'weather', 'mixer', 'studio', 'relay', 'clips', 'note', 'focus', 'tray', 'chat'].includes(currentView);
 
   function state() {
     return {
@@ -34,11 +34,6 @@
       projectDisplay:
         document.getElementById(
           'lumadock-project-v2'
-        )?.style.display,
-
-      settingsDisplay:
-        document.getElementById(
-          'lumadock-settings-v2'
         )?.style.display
     };
   }

@@ -25,7 +25,7 @@
       status: () => (window.__lumadockContextState?.()?.ducked ? t('studio.duckShort') : t('studio.mixerShort')) },
 
     // ---- AI ----
-    { id: 'claude', order: 10, section: 'ai', key: 'monitor_claudecode', icon: 'ai', canvasIcon: 'terminal', aliases: ['ai', 'monitor'],
+    { id: 'claude', order: 10, section: 'ai', key: 'monitor_claudecode', icon: 'ai', canvasIcon: 'terminal', aliases: ['ai', 'monitor'], canDisable: false,
       name: () => t('appsDir.aiName'), run: provider => window.__lumadockOpenAgent?.(provider),
       tint: () => { const p = agent(); return p ? window.__lumadockAgentColour?.(p.state) || '#c6e994' : '#c6e994'; },
       status: () => { const p = agent(); return p ? `${p.name} · ${p.detail || window.__lumadockAgentLabel?.(p.state) || ''}` : 'Claude, Codex, Gemini'; },
