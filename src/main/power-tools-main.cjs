@@ -911,7 +911,7 @@ function setupPowerTools(electron, deps) {
               const name = e.name.replace(/\.app$/i, '');
               if (!seen.has(name.toLowerCase())) {
                 seen.add(name.toLowerCase());
-                items.push({ id: 'app-' + items.length, kind: 'app', name, target: full, sub: 'App' });
+                items.push({ id: 'app-' + items.length, kind: 'app', name, target: full });
               }
             } else if (e.isDirectory() && depth === 0) {
               walkMac(full, 1);
@@ -939,7 +939,7 @@ function setupPowerTools(electron, deps) {
             const name = e.name.replace(/\.lnk$/i, '');
             if (!/uninstall|kaldır|readme|help/i.test(name) && !seen.has(name.toLowerCase())) {
               seen.add(name.toLowerCase());
-              items.push({ id: 'app-' + items.length, kind: 'app', name, target: full, sub: 'App' });
+              items.push({ id: 'app-' + items.length, kind: 'app', name, target: full });
             }
           }
         }
@@ -968,13 +968,13 @@ function setupPowerTools(electron, deps) {
     try {
       for (const p of (app.lumadockMonitor?.projects?.() || [])) {
         if (p?.cwd && fs.existsSync(p.cwd)) {
-          projects.push({ id: 'proj-' + projects.length, kind: 'project', name: p.name || path.basename(p.cwd), target: p.cwd, sub: 'Project' });
+          projects.push({ id: 'proj-' + projects.length, kind: 'project', name: p.name || path.basename(p.cwd), target: p.cwd });
         }
       }
       const claudeCfg = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.claude.json'), 'utf8'));
       for (const dir of Object.keys(claudeCfg?.projects || {}).slice(0, 15)) {
         if (fs.existsSync(dir) && !projects.some(x => x.target.toLowerCase() === dir.toLowerCase())) {
-          projects.push({ id: 'proj-' + projects.length, kind: 'project', name: path.basename(dir), target: dir, sub: 'Project' });
+          projects.push({ id: 'proj-' + projects.length, kind: 'project', name: path.basename(dir), target: dir });
         }
       }
     } catch {}
