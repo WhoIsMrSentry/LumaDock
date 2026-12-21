@@ -872,6 +872,7 @@
     },
     "badges": {
       "achievementLabel": "Achievement",
+      "several": "{count} achievements earned",
       "gh_streak_3": {
         "name": "3-Day Streak",
         "how": "Maintain a 3-day GitHub contribution streak"

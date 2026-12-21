@@ -157,7 +157,13 @@
     if (badges.has(id)) return;
     const b = BADGES.find(x => x.id === id); if (!b) return;
     badges.add(id); store.set('lumadock:badges', [...badges]);
-    say(`${t('fun.badges.achievementLabel')}: ${t(`fun.badges.${id}.name`)}`, t(`fun.badges.${id}.how`));
+    fresh.push(id); clearTimeout(announce); announce = setTimeout(celebrate, 1500);
+  }
+  // Told once, in the island and never as a Windows notification. Connecting GitHub can earn six at a time: that is one message.
+  const fresh = []; let announce = 0;
+  function celebrate() {
+    const won = fresh.splice(0); if (!won.length || (focus.active() && prefs.focusDnd)) return; // (Settings → Character lists them all)
+    window.__lumadockFlash?.(won.length > 1 ? t('fun.badges.several', { count: won.length }) : `${t('fun.badges.achievementLabel')}: ${t(`fun.badges.${won[0]}.name`)}`, 4500);
     chime('badge'); confetti(50); jump(); feel('heart', 1500);
   }
   function bump(name, goal, id) { counters[name] = (counters[name] || 0) + 1; store.set('lumadock:counters', counters); if (counters[name] >= goal) earn(id); }

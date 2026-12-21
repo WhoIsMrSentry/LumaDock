@@ -872,6 +872,7 @@
     },
     "badges": {
       "achievementLabel": "Başarım",
+      "several": "{count} başarım kazandın",
       "gh_streak_3": {
         "name": "3 Günlük Seri",
         "how": "GitHub üzerinde 3 günlük katkı serisi yakala"

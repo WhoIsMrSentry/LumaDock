@@ -5,13 +5,21 @@
 // ~/.codex and the hook port file are not the real ones (scripts/dev/snap.cjs does all of this).
 // Must be required before anything reads app.getPath('userData') or takes the single-instance lock.
 const path = require('node:path');
-const { app } = require('electron');
+const { app, Notification } = require('electron');
 
 const dir = String(process.env.LUMADOCK_USER_DATA || '').trim();
 const isolated = Boolean(dir) && path.isAbsolute(dir);
 if (isolated) {
   app.setPath('userData', dir);
   app.setPath('sessionData', path.join(dir, 'session'));
+}
+if (isolated) {
+  // Whoever runs this is working on the same desktop: no Windows notifications (every run starts with an empty profile,
+  // so it would announce the same things again and again) and no sounds.
+  app.commandLine.appendSwitch('disable-notifications');
+  app.commandLine.appendSwitch('mute-audio');
+  Notification.isSupported = () => false;
+  Notification.prototype.show = () => {};
 }
 // Isolated runs leave OS integration alone (Start menu shortcuts, start at login).
 app.lumadockIsolated = isolated;

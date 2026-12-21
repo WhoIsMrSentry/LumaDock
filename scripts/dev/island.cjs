@@ -10,7 +10,8 @@
 //   const win = await app.settings('studio');      // open the Settings window; it has eval, mouse, at, click, key, type, shot too
 //   await app.shot('file.png'); await app.close();
 //
-// Nothing of the installed app, its settings or the real ~/.claude is read or changed.
+// Nothing of the installed app, its settings, the real ~/.claude or your GitHub account is read or changed, and it sends
+// no Windows notifications and makes no sound (dev-isolation.cjs).
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const net = require('node:net');
@@ -38,7 +39,7 @@ async function launch({ boot = 4500, keep = false, prefs = null } = {}) {
   fs.mkdirSync(home, { recursive: true });
   const debugPort = await freePort(), hookPort = await freePort(), mainPort = await freePort();
   const env = { ...process.env, LUMADOCK_USER_DATA: userData, LUMADOCK_HOOK_PORT: String(hookPort), USERPROFILE: home, HOME: home, CODEX_HOME: path.join(home, '.codex') };
-  delete env.ELECTRON_RUN_AS_NODE;
+  for (const key of ['ELECTRON_RUN_AS_NODE', 'GH_TOKEN', 'GITHUB_TOKEN']) delete env[key];
   const child = spawn(require(path.join(ROOT, 'node_modules', 'electron')), [`--inspect=127.0.0.1:${mainPort}`, ROOT, `--remote-debugging-port=${debugPort}`], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   let stderr = ''; child.stderr.on('data', d => { stderr = (stderr + d).slice(-4000); });
   const exited = new Promise(resolve => child.once('exit', resolve));
