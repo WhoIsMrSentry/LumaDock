@@ -1002,7 +1002,7 @@ window.__lumadockOverIsland = (px, py) => {
   if (!inside(px, py, islandBounds)) return false;
   const curMode = typeof mode === 'string' ? mode : 'rest';
   const nz = window.__lumadockNotchZones?.();
-  if (nz?.active && curMode !== 'expanded') {
+  if (nz?.active && curMode !== 'expanded' && !(window.ld?.live?.shown && py > nz.height)) { // (a live card hangs below the notch)
     return px <= nz.notchLeft + 2 || px >= nz.notchRight - 2;
   }
   return true;
@@ -1043,7 +1043,6 @@ function targetHeight() {
 
 
 let buddyBurst = { until: 0, startedAt: 0, kind: '', label: '', color: '' };
-let lastBurstTrack = '';
 window.__lumadockBuddyBurst = (kind = 'happy', label = '', durationMs = 5000, color = '') => {
   const now = performance.now();
   buddyBurst = {
@@ -3526,10 +3525,6 @@ async function refreshSpotify() {
           ?.image_url ||
         ''
       );
-      if (result.is_playing && result.track?.name && result.track.name !== lastBurstTrack) {
-        lastBurstTrack = result.track.name;
-        window.__lumadockBuddyBurst?.('happy', result.track.name, 5000, window.__lumadockAlbumColour || '#1ed760');
-      }
       window.__lumadockSettleSize?.(true);
     }
 
@@ -3568,10 +3563,6 @@ window.lumadock?.onMediaStateChanged?.(data => {
     };
     spotifySyncAt = performance.now();
     if (data.image_url) setAlbum(data.image_url);
-    if (data.is_playing && trackName && trackName !== lastBurstTrack) {
-      lastBurstTrack = trackName;
-      window.__lumadockBuddyBurst?.('happy', trackName, 5000, window.__lumadockAlbumColour || '#1ed760');
-    }
     window.__lumadockSettleSize?.(true);
   } else if (!data.active && spotifyState) {
     spotifyState.active = false;
@@ -4441,7 +4432,7 @@ function sendInteractiveShape() {
   };
   const nz = window.__lumadockNotchZones?.();
   const isDragging = Boolean(window.__lumadockDragging?.());
-  if (plat === 'darwin' && nz?.active && mode !== 'expanded' && !isDragging) {
+  if (plat === 'darwin' && nz?.active && mode !== 'expanded' && !isDragging && !window.ld?.live?.shown) {
     // Only capture pointer events on the Left & Right Wings; center hardware notch + surrounding menu bar pass through natively
     addRect({ x: islandBounds.x, y: 0, width: Math.max(0, nz.notchLeft - islandBounds.x), height: islandBounds.height }, 6, 0, 6);
     addRect({ x: nz.notchRight, y: 0, width: Math.max(0, (islandBounds.x + islandBounds.width) - nz.notchRight), height: islandBounds.height }, 6, 0, 6);
@@ -4604,7 +4595,7 @@ function drawIslandFrame(
       ctx.fillStyle = '#f2f5ed';
       ctx.textBaseline = 'middle';
       ctx.fillText(sp.label, px + 10, py + ph / 2 + 0.5, drawPw - 20);
-      hit.splitPill = { x: px, y: py, width: drawPw, height: ph, view: sp.view };
+      hit.splitPill = { x: px, y: py, width: drawPw, height: ph, view: sp.view, pick: sp.pick };
     }
     ctx.restore();
   }
@@ -4866,6 +4857,7 @@ canvas.addEventListener(
     // ======================================================
 
     if (mode !== 'expanded' && hit.splitPill && inside(x, y, hit.splitPill)) {
+      if (hit.splitPill.pick) { window.ld.live.pick(hit.splitPill.pick); return; } // the two change places
       const targetView = hit.splitPill.view || 'home';
       setMode('expanded');
       setView(targetView);
@@ -4879,6 +4871,8 @@ canvas.addEventListener(
         ? window.__lumadockOverIsland(x, y)
         : inside(x, y, islandBounds))
     ) {
+      if (window.ld?.live?.openShown?.()) return;
+
       if (window.__lumadockPreferSpotifyOnClick?.()) {
         try {
           setView('spotify');
@@ -5056,6 +5050,8 @@ try {
 <script src="./src/ui/pages/tool-kit.js"></script>
 <script src="./src/ui/tools-ui.js"></script>
 <script src="./src/ui/dock-studio-ui.js"></script>
+<script src="./src/ui/live-logic.js"></script>
+<script src="./src/ui/live-ui.js"></script>
 <script src="./src/ui/island-window-ui.js"></script>
 <script src="./src/ui/pages/tools-page.js"></script>
 <script src="./src/ui/pages/now-page.js"></script>

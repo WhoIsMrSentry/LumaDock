@@ -150,13 +150,11 @@
     const now = Date.now();
     for (const done of timers.filter(x => x.endAt <= now)) {
       clocks.dropTimer(done.id);
-      window.__lumadockBuddyBurst?.('done', t('toolPages.focus.timerDone', { name: done.label }), 5000, '#ffb35c');
-      window.__lumadockChime?.('party');
+      if (!ld.live?.news.timer(done)) { window.__lumadockFlash?.(t('toolPages.focus.timerDone', { name: done.label }), 5000); window.__lumadockChime?.('party'); }
     }
     if (eyesAt && now >= eyesAt) {
       eyesAt = now + EYES; changed();
-      window.__lumadockBuddyBurst?.('curious', t('toolPages.focus.eyesNow'), 5000, '#00e5ff');
-      window.__lumadockChime?.('pop');
+      if (!ld.live?.news.eyes()) { window.__lumadockFlash?.(t('toolPages.focus.eyesNow'), 5000); window.__lumadockChime?.('pop'); }
     }
   }, 400);
 })();

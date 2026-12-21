@@ -46,6 +46,9 @@
         { key: 'city', type: 'text', icon: 'weather', store: 'extras', max: 80 }, { key: 'calendarUrl', type: 'text', icon: 'calendar', store: 'extras', max: 2000 }] }
     ],
     notify: [
+      { id: 'cards', items: [
+        toggle('peek', 'layers', { demo: 'peek' }), toggle('peekSong', 'music', { needs: ['peek', true] }), toggle('peekAi', 'bot', { needs: ['peek', true] }),
+        choice('peekTime', 'clock', ['short', 'normal', 'long'], { needs: ['peek', true], demo: 'peek' })] },
       { id: 'alerts', items: [
         toggle('chimes', 'speaker', { demo: 'chimes' }), toggle('notify', 'bell'), choice('warnAt', 'gauge', [70, 80, 90, 0]),
         toggle('batteryWarn', 'battery'), toggle('focusDnd', 'focus')] },

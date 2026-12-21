@@ -146,10 +146,7 @@
       lastSignature = signature; render();
       statusReader.textContent = providers().map(p => `${p.name}: ${stateLabel(p.state)}`).join('. ');
       const topAi = top();
-      if (topAi && ['running', 'question', 'done', 'error'].includes(topAi.state)) {
-        window.__lumadockBuddyBurst?.(topAi.state === 'error' ? 'sad' : topAi.state === 'question' ? 'curious' : 'happy',
-          `${topAi.name}: ${stateLabel(topAi.state)}`, 5000, colourOf(topAi.state));
-      }
+      if (topAi?.state === 'running') window.__lumadockBuddyBurst?.('happy', `${topAi.name}: ${stateLabel(topAi.state)}`, 5000, colourOf(topAi.state)); // (the rest are live cards: live-ui.js)
     }
   }
   // ---- Traffic light in the eyes of the ghost (read by drawGhost in mascot.html) ----
@@ -185,16 +182,20 @@
   const hasActiveDl = () => Boolean(window.__lumadockDownloads?.()?.active?.length);
   const medium = () => music() || Boolean(window.__lumadockFocus?.active()) || Boolean(window.__lumadockCompactMessage?.()) || Boolean(window.__lumadockNextMeeting?.()) || hasActiveDl() || needsAnswer();
   window.__lumadockStatus = () => top();
+  // Several things at once: the usual order is music, timer, download, meeting. A click on the second pill picks another (live-ui.js).
+  const wants = kind => { const picked = window.ld?.live?.picked?.() || ''; return !picked || picked === kind; };
+  const showsMusic = () => music() && wants('media');
+  window.__lumadockAlive = () => { const meeting = Boolean(window.__lumadockNextMeeting?.()); return { media: music(), timer: Boolean(window.__lumadockFocus?.active()), meeting, download: hasActiveDl() && !meeting }; };
   let holdClosed = false;
   window.__lumadockHoldClosed = () => { holdClosed = true; };
-  window.__lumadockPreferSpotifyOnClick = () => music() && !needsAnswer() && !window.__lumadockCompactMessage?.() && !window.__lumadockNextMeeting?.() && !(top() && performance.now() < attentionUntil);
+  window.__lumadockPreferSpotifyOnClick = () => showsMusic() && !needsAnswer() && !window.__lumadockCompactMessage?.() && !window.__lumadockNextMeeting?.() && !(top() && performance.now() < attentionUntil);
   // While Claude waits for an answer the small island pops open and gets wider (room for the buttons).
   let wideFor = '', lastRenderedLyric = '', prevRenderedLyric = '', lyricStartedAt = 0, lyricSwitchedAt = 0;
   let compactControlsAnim = 0, compactAnimAt = 0, lastPickedColour = null;
   function askSize() {
     const want = needsAnswer();
-    const hasMusic = music();
-    const hasMeet = Boolean(window.__lumadockNextMeeting?.() && !hasMusic);
+    const hasMusic = showsMusic();
+    const hasMeet = Boolean(window.__lumadockNextMeeting?.() && !hasMusic && wants('meeting'));
     const hasDl = Boolean(hasActiveDl() && !hasMusic && !hasMeet);
     let targetW = 300;
     if (want) {
@@ -306,7 +307,7 @@
     return count * 10;
   }
   function songLine() {
-    if (!music() || !spotifyState.duration_ms) return;
+    if (!showsMusic() || !spotifyState.duration_ms) return;
     const pos = Math.min(spotifyState.duration_ms, (spotifyState.progress_ms || 0) + (spotifyState.is_playing ? performance.now() - spotifySyncAt : 0));
     const ib = islandBounds;
     const nz = window.__lumadockNotchZones?.();
@@ -328,9 +329,9 @@
     if (mode !== 'compact') return;
     const at = b => b && inside(e.clientX, e.clientY, b);
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); swallowTuckClick = true; };
-    if (music() && at(hit.cPrev)) { stop(); window.__lumadockSpotifyControl?.('previous'); window.__lumadockHaptic?.('level'); sound('click'); return; }
-    if (music() && at(hit.cPlay)) { stop(); window.__lumadockSpotifyControl?.('toggle'); window.__lumadockHaptic?.('level'); sound('click'); return; }
-    if (music() && at(hit.cNext)) { stop(); window.__lumadockSpotifyControl?.('next'); window.__lumadockHaptic?.('level'); sound('click'); return; }
+    if (showsMusic() && at(hit.cPrev)) { stop(); window.__lumadockSpotifyControl?.('previous'); window.__lumadockHaptic?.('level'); sound('click'); return; }
+    if (showsMusic() && at(hit.cPlay)) { stop(); window.__lumadockSpotifyControl?.('toggle'); window.__lumadockHaptic?.('level'); sound('click'); return; }
+    if (showsMusic() && at(hit.cNext)) { stop(); window.__lumadockSpotifyControl?.('next'); window.__lumadockHaptic?.('level'); sound('click'); return; }
     if (at(hit.cDl) && hit.cDl.path) { stop(); api.downloadOpen?.(hit.cDl.path); window.__lumadockHaptic?.('level'); sound('click'); return; }
     if (at(hit.cJoin) && hit.cJoin.url) { stop(); api.openExternalUrl?.(hit.cJoin.url); window.__lumadockHaptic?.('level'); sound('click'); return; }
   }, true);
@@ -373,6 +374,10 @@
     if (busy(p)) return step ? `${toolNow(step.kind)} ${shortWhat(step.kind, step.what)}` : t('status.working');
     return t(({ done: 'status.doneCheck', question: 'status.waitingForYou', error: 'status.error', stopped: 'status.stopped' })[p.state] || 'status.idle');
   }
+  // For the live cards (live-ui.js): what is asked, the answer, and "I have told it already".
+  window.__lumadockAskOf = r => ({ text: askText(r), here: allowHere(r) });
+  window.__lumadockDecide = (requestId, sessionId, answer) => { hooks('aiMonitorHooksDecide', sessionId, answer === 'allow' ? 'allow' : 'deny', { requestId }); sound('click'); };
+  window.__lumadockAttentionSeen = () => { attentionState = top()?.state || ''; attentionUntil = 0; };
   // The volume in the small island: the speaker, a bar that glides to the new level, and the percentage.
   let volumeShown = null;
   function drawVolume(icon, level, left, cy, right) {
@@ -412,8 +417,8 @@
       const p = top(), focus = window.__lumadockFocus;
       const message = window.__lumadockCompactMessage?.(), needsYou = p && (p.state === 'question' || p.permission);
       const overCompact = pointer.known && inside(pointer.x, pointer.y, islandBounds);
-      compactControlsAnim += (((overCompact && music()) ? 1 : 0) - compactControlsAnim) * Math.min(1, dt * 14);
-      const musicOnly = music() && !message && !(p && (needsYou || now < attentionUntil));
+      compactControlsAnim += (((overCompact && showsMusic()) ? 1 : 0) - compactControlsAnim) * Math.min(1, dt * 14);
+      const musicOnly = showsMusic() && !message && !(p && (needsYou || now < attentionUntil));
       if (p && p.state !== attentionState) { attentionState = p.state; if (['question', 'done', 'error'].includes(p.state)) attentionUntil = now + 4000; }
       if (!p) attentionState = '';
       const iconL = name => window.__lumadockIcon?.(name, lx + cover / 2, cy, Math.min(16, cover - 2));
@@ -502,7 +507,7 @@
         return;
       }
 
-      if (music()) {
+      if (showsMusic()) {
         hit.ghost = null;
         if (albumImage?.complete && albumImage.naturalWidth) {
           ctx.save(); ctx.beginPath(); ctx.roundRect(lx, cy - cover / 2, cover, cover, 6); ctx.clip(); ctx.drawImage(albumImage, lx, cy - cover / 2, cover, cover); ctx.restore();
@@ -595,7 +600,7 @@
         return;
       }
 
-      if (focus?.active()) {
+      if (focus?.active() && wants('timer')) {
         const r = cover / 2 - 2, done = 1 - focus.left() / focus.length();
         ctx.save(); ctx.lineWidth = 2.4; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.arc(lx + cover / 2, cy, r, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.stroke();
@@ -608,7 +613,7 @@
       }
 
       const dlActive = window.__lumadockDownloads?.()?.active?.[0];
-      if (dlActive && !window.__lumadockNextMeeting?.()) {
+      if (dlActive && !window.__lumadockNextMeeting?.() && wants('download')) {
         const r = cover / 2 - 2, ang = (now / 450) % (Math.PI * 2);
         ctx.save(); ctx.lineWidth = 2.2; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.arc(lx + cover / 2, cy, r, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(198,233,148,.16)'; ctx.stroke();
@@ -656,9 +661,9 @@
     const p = top(), focus = window.__lumadockFocus;
     const message = window.__lumadockCompactMessage?.(), needsYou = p && (p.state === 'question' || p.permission);
     const overCompact = pointer.known && inside(pointer.x, pointer.y, islandBounds);
-    compactControlsAnim += (((overCompact && music()) ? 1 : 0) - compactControlsAnim) * Math.min(1, dt * 14);
+    compactControlsAnim += (((overCompact && showsMusic()) ? 1 : 0) - compactControlsAnim) * Math.min(1, dt * 14);
     // While music plays the island belongs to the music: no LumaDock, Claude's traffic light becomes a small dot.
-    const musicOnly = music() && !message && !(p && (needsYou || now < attentionUntil));
+    const musicOnly = showsMusic() && !message && !(p && (needsYou || now < attentionUntil));
     const mid1 = musicOnly ? right - (p ? 34 : 16) : right - 52;
     if (!musicOnly) { drawGhost(right - 26, cy + 3, Math.min(22, bandH - 12)); hit.ghost = { x: right - 48, y: topSafe, width: 44, height: bandH }; } else hit.ghost = null;
     if (p && p.state !== attentionState) { attentionState = p.state; if (['question', 'done', 'error'].includes(p.state)) attentionUntil = now + 4000; }
@@ -707,7 +712,7 @@
       }
       return line(`${p.name || 'Claude'} · ${smallStatus(p)}`);
     }
-    if (music()) {
+    if (showsMusic()) {
       if (albumImage?.complete && albumImage.naturalWidth) {
         ctx.save(); ctx.beginPath(); ctx.roundRect(left, cy - cover / 2, cover, cover, 7); ctx.clip(); ctx.drawImage(albumImage, left, cy - cover / 2, cover, cover); ctx.restore();
       } else { box(left, cy - cover / 2, cover, cover, 7, '#1b211a'); icon('music'); }
@@ -800,7 +805,7 @@
       if (p) drawLamp(p, right - 18, cy);
       return;
     }
-    if (focus?.active()) {
+    if (focus?.active() && wants('timer')) {
       // Timer: a small progress ring + the time left
       const r = cover / 2 - 2, done = 1 - focus.left() / focus.length();
       ctx.save(); ctx.lineWidth = 2.5; ctx.lineCap = 'round';
@@ -811,7 +816,7 @@
       return;
     }
     const dlActive = window.__lumadockDownloads?.()?.active?.[0];
-    if (dlActive && !window.__lumadockNextMeeting?.()) {
+    if (dlActive && !window.__lumadockNextMeeting?.() && wants('download')) {
       const r = cover / 2 - 2, ang = (now / 450) % (Math.PI * 2);
       ctx.save(); ctx.lineWidth = 2.4; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(left + cover / 2, cy, r, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(198,233,148,.16)'; ctx.stroke();
@@ -850,7 +855,7 @@
     // Folded in with the collapse button: stay closed until the mouse has left the island once.
     if (holdClosed) { if (pointer.known && inside(pointer.x, pointer.y, islandBounds)) { hoverStartedAt = null; return; } holdClosed = false; }
     // Playback controls on the right side of the compact music bar NEVER trigger expanded hover; rest of bar triggers after delay
-    if (mode === 'compact' && music() && pointer.known && inside(pointer.x, pointer.y, islandBounds)) {
+    if (mode === 'compact' && showsMusic() && pointer.known && inside(pointer.x, pointer.y, islandBounds)) {
       const pNow = top();
       const nzHover = window.__lumadockNotchZones?.();
       const privNow = window.__lumadockPrivacy?.();

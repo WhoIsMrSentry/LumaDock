@@ -72,7 +72,7 @@
   api.onUptimeAlert?.(a => {
     if (!a) return;
     const up = Boolean(a.ok ?? a.up);
-    window.__lumadockBuddyBurst?.(up ? 'happy' : 'surprised', t(up ? 'toolPages.github.siteUp' : 'toolPages.github.siteDown', { name: a.name }), 5000, up ? '#22e05a' : '#ff3b3b');
+    if (!ld.live?.news.site(a.name, up)) window.__lumadockFlash?.(t(up ? 'toolPages.github.siteUp' : 'toolPages.github.siteDown', { name: a.name }), 5000);
     D.refresh('uptime');
   });
   api.onWebhookEvent?.(e => {

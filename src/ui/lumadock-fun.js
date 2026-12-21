@@ -12,7 +12,7 @@
   // ---------- preferences (Settings → General) ----------
   const DEFAULTS = { lang: 'en', speed: 'fast', focusMin: 25, focusSec: 1500, palette: 'classic', faces: true, blink: true,
     dance: true, confetti: true, chimes: true, notify: true, startup: true, sleepMin: 10, warnAt: 80,
-    pack: 'classic', seasonal: true, hunger: true, volumeHud: true, batteryWarn: true, appAnim: true, fullscreenHide: false, fullscreenQuiet: true, menuBarFit: true, haptics: true, displayIndex: -1,
+    pack: 'classic', seasonal: true, hunger: true, volumeHud: true, batteryWarn: true, peek: true, peekSong: true, peekAi: true, peekTime: 'normal', appAnim: true, fullscreenHide: false, fullscreenQuiet: true, menuBarFit: true, haptics: true, displayIndex: -1,
     alignment: 'center', topOffset: 0, notchSim: false, focusDnd: true,
     islandStyle: 'aurora', weatherFx: true, miniHud: false,
     species: 'robo', colors: {}, accessories: {}, charSize: 'M', // the look: character/look.js
@@ -163,7 +163,7 @@
   const fresh = []; let announce = 0;
   function celebrate() {
     const won = fresh.splice(0); if (!won.length || (focus.active() && prefs.focusDnd)) return; // (Settings → Character lists them all)
-    window.__lumadockFlash?.(won.length > 1 ? t('fun.badges.several', { count: won.length }) : `${t('fun.badges.achievementLabel')}: ${t(`fun.badges.${won[0]}.name`)}`, 4500);
+    if (!window.ld.live?.news.award(won)) window.__lumadockFlash?.(won.length > 1 ? t('fun.badges.several', { count: won.length }) : `${t('fun.badges.achievementLabel')}: ${t(`fun.badges.${won[0]}.name`)}`, 4500);
     chime('badge'); confetti(50); jump(); feel('heart', 1500);
   }
   function bump(name, goal, id) { counters[name] = (counters[name] || 0) + 1; store.set('lumadock:counters', counters); if (counters[name] >= goal) earn(id); }
@@ -431,7 +431,8 @@
     const detail = status?.detail || '';
     if (detail !== lastDetail && /Allowed|answer was sent|İzin verildi|Yanıtınız gönderildi/i.test(detail)) { feel('heart', 1400); chime('pop'); bump('helper', 10, 'ai_10'); }
     lastDetail = detail;
-    if (wasFocus && !focus.active()) {
+    if (wasFocus && !focus.active() && focusEnd > 0) { // (0: you stopped it yourself, that is nothing to celebrate)
+      window.ld.live?.news.focus(focusLength);
       say(t('notifications.focusCompleteTitle'), t('notifications.focusCompleteBody', { duration: clock(focusLength) }));
       chime('party'); confetti(); jump(); feel('happy', 2000);
       bump('focus', 5, 'focus_5'); feed(10);
@@ -449,10 +450,8 @@
     if (!level || store.get('lumadock:limit-warned', '') === key) return;
     store.set('lumadock:limit-warned', key);
     const at = usage.resetsAt ? new Date(usage.resetsAt * 1000).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }) : '';
-    say(
-      t('notifications.buddyLimitTitle', { used: usage.used }),
-      at ? t('notifications.buddyLimitReset', { time: at }) : t('notifications.buddyLimitRest')
-    );
+    const news = [t('notifications.buddyLimitTitle', { used: usage.used }), at ? t('notifications.buddyLimitReset', { time: at }) : t('notifications.buddyLimitRest')];
+    window.ld.live?.news.limit(...news); say(...news);
     chime('warn'); feel('surprised', 1500);
   }
 

@@ -93,7 +93,7 @@
           const blob = new Blob(chunks, { type: 'video/webm' }); chunks = []; end();
           const url = await new Promise(done => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.readAsDataURL(blob); });
           const saved = await api.recordingSave?.(url.slice(url.indexOf(',') + 1)).catch(() => null);
-          window.__lumadockBuddyBurst?.(saved?.ok ? 'done' : 'sad', t(saved?.ok ? 'toolPages.studio.recSaved' : 'toolPages.studio.recFailed'), 5000, saved?.ok ? '#22e05a' : '#ff4d4d');
+          ld.live?.news.note({ id: 'recording', kind: saved?.ok ? 'file' : 'warn', title: t(saved?.ok ? 'toolPages.studio.recSaved' : 'toolPages.studio.recFailed'), sub: String(saved?.path || '').split(/[\\/]/).pop(), icon: saved?.ok ? 'record' : 'alert', tint: saved?.ok ? '#22e05a' : '#ff6b6b', feel: saved?.ok ? 'happy' : 'sad', open: () => ld.tools.open('studio') });
         };
         screen.getVideoTracks()[0].onended = () => rec.stop(); // the recorded window was closed
         recorder.start(500); rec.startedAt = Date.now();
@@ -105,24 +105,24 @@
 
   // ---------------------------------------------------------------- news from the main process
   api.onContext?.(s => { if (s) data.set('context', s); });
-  api.onToast?.(d => { if (d?.text) { flash(d.text, 2600); window.__lumadockBuddyBurst?.('happy', d.text, 5000); } });
+  api.onToast?.(d => { if (d?.text) { flash(d.text, 2600); window.__lumadockBuddyBurst?.('happy', '', 2600); } });
   api.onPins?.(d => { data.pins = Number(d?.count) || 0; changed('pins'); });
   data.pins = 0;
   api.onWatchdog?.(st => {
     if (!st) return;
     data.set('watchdog', { ...data.watchdog, state: st });
     if (st.running) { window.__lumadockBuddyBurst?.('focus', st.name, 5000, '#ffd166'); return; }
-    window.__lumadockBuddyBurst?.(st.ok ? 'happy' : 'sad', t(st.ok ? 'toolPages.relay.passed' : 'toolPages.relay.failedRun', { name: st.name }), 5000, st.ok ? '#22e05a' : '#ff4d4d');
-    showStrip({
+    const ask = !st.ok && st.errorTail ? { label: t('studio.askAi'), primary: true, run: () => relayWith(st.errorTail) } : null, open = () => ld.tools.open('relay', 'scripts');
+    const said = ld.live?.news.note({ id: 'command', kind: st.ok ? 'done' : 'error', title: t(st.ok ? 'toolPages.relay.passed' : 'toolPages.relay.failedRun', { name: st.name }), sub: `${((st.durationMs || 0) / 1000).toFixed(1)} s`,
+      icon: st.ok ? 'done' : 'alert', tint: st.ok ? '#22e05a' : '#ff6b6b', feel: st.ok ? 'happy' : 'sad', open, actions: ask ? [ask] : [] });
+    if (!said) showStrip({
       badge: t(st.ok ? 'toolPages.relay.ok' : 'toolPages.relay.bad'), text: `${st.name} · ${((st.durationMs || 0) / 1000).toFixed(1)} s`,
       buttons: [...(!st.ok && st.errorTail ? [{ label: t('studio.askAi'), pri: true, run: () => relayWith(st.errorTail) }] : []), { label: t('common.open'), run: () => { setMode('expanded'); ld.tools.open('relay', 'scripts'); } }]
     });
   });
   api.onFlowAlert?.(d => {
     window.__lumadockFeel?.('angry', 2600);
-    window.__lumadockBuddyBurst?.('angry', t('studio.flowWarnTitle'), 5000, '#ff8a8a');
-    window.__lumadockSay?.(t('studio.flowWarnTitle'), t('studio.flowWarnBody', { app: d?.title || d?.process || '' }));
-    showStrip({ badge: t('focus.title'), text: t('studio.flowWarnBody', { app: d?.process || '' }), buttons: [{ label: t('common.open'), pri: true, run: () => { setMode('expanded'); ld.tools.open('focus'); } }] });
+    if (!ld.live?.news.note({ id: 'flow', kind: 'warn', title: t('studio.flowWarnTitle'), sub: t('studio.flowWarnBody', { app: d?.title || d?.process || '' }), icon: 'focus', tint: '#ff8a8a', open: () => ld.tools.open('focus') })) showStrip({ badge: t('focus.title'), text: t('studio.flowWarnBody', { app: d?.process || '' }), buttons: [{ label: t('common.open'), pri: true, run: () => { setMode('expanded'); ld.tools.open('focus'); } }] });
   });
   api.onSnipAi?.(d => { if (d?.text) relayWith(d.text); });
 
@@ -145,14 +145,14 @@
   };
   api.onActionStrip?.(e => {
     const a = e?.kind === 'clip' ? e.analysis : null; if (!a) return;
-    window.__lumadockBuddyBurst?.('curious', `${a.badge} · ${a.preview}`, 5000, '#7fd8ff');
+    window.__lumadockBuddyBurst?.('curious', '', 3000);
     showStrip({ badge: a.badge, text: a.preview, buttons: (a.actions || []).slice(0, 3).map(id => CLIP[id]?.(a.meta || {}, e.rawText || a.preview)).filter(Boolean) });
   });
   /** Files that just landed on the shelf. */
   window.__lumadockOnNotchDrop = paths => {
     if (!Array.isArray(paths) || !paths.length) return;
     const picture = /\.(?:png|jpe?g|webp|bmp)$/i.test(paths[0]), name = paths.length > 1 ? t('trayApp.processingFiles', { count: paths.length }).replace(/…$/, '') : paths[0].split(/[\\/]/).pop();
-    window.__lumadockBuddyBurst?.('surprised', name, 5000, '#c6e994');
+    window.__lumadockBuddyBurst?.('surprised', '', 3000);
     showStrip({ badge: name.slice(0, 16), text: t('studio.dropReady'), buttons: [
       ...(picture ? [{ label: 'WebP', pri: true, run: () => window.__lumadockConvertWebp(paths[0]) }, { label: t('studio.actCompress'), run: () => api.mediaConvert?.(paths[0], 'compress') }, { label: t('studio.actStripExif'), run: () => api.mediaConvert?.(paths[0], 'strip') }] : []),
       { label: 'ZIP', pri: !picture, run: () => api.mediaZip?.(paths) },
@@ -161,11 +161,11 @@
 
   // ---------------------------------------------------------------- the live pill next to the small island
   window.__lumadockSplitPill = () => {
-    const c = data.context, focus = window.__lumadockFocus, playing = Boolean(typeof spotifyConnected !== 'undefined' && spotifyConnected && spotifyState?.is_playing);
+    const c = data.context;
     if (recorder) return { label: `REC ${rec.label()}`, color: '#ff5f56', view: 'studio' };
     if (c.shield) return { label: t('studio.shieldShort'), color: '#ff9a9e', view: 'studio' };
     if (data.watchdog.state?.running) return { label: String(data.watchdog.state.name || '').slice(0, 14), color: '#ffd166', view: 'relay' };
-    if (playing && focus?.active?.()) return { label: `${t('focus.title')} ${focus.label()}`, color: '#ffb35c', view: 'focus' };
+    const other = ld.live?.other(); if (other) return other; // the second activity: a click brings it into the island
     if (c.ducked) return { label: t('studio.duckShort'), color: '#7fd8ff', view: 'mixer' };
     if (c.caffeine) return { label: t('toolPages.studio.awakeShort'), color: '#c6e994', view: 'studio' };
     return null;

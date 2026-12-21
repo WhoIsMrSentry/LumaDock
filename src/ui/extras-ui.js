@@ -36,11 +36,13 @@
       flash(t('updater.downloading', { pct }), 1800);
     } else if (s.installable && s.status === 'ready') {
       updateStep = -1;
+      if (window.ld.live?.news.update(s.version, true)) return;
       const text = t('updater.ready', { version: s.version });
       updateAction = { text, run: () => api.updaterInstallNow?.() };
       flash(text, 8000);
     } else if (!s.installable && s.status === 'available' && s.version && s.version !== updateManualSeen) {
       updateManualSeen = s.version;
+      if (window.ld.live?.news.update(s.version, false)) return;
       const text = t('updater.availableManual', { version: s.version });
       updateAction = { text, run: () => api.updaterOpenRelease?.() };
       flash(text, 6000);
@@ -86,7 +88,7 @@
     dlState = d || { active: [], completed: null };
     if (dlState.completed && dlState.completed.at && dlState.completed.at !== lastDlAt) {
       lastDlAt = dlState.completed.at;
-      flash(t('notifications.downloaded', { name: dlState.completed.name }), 4500);
+      if (!window.ld.live?.news.download(dlState.completed)) flash(t('notifications.downloaded', { name: dlState.completed.name }), 4500);
       window.__lumadockChime?.('pop');
     }
   });
@@ -130,7 +132,7 @@
       if (prefs().batteryWarn === false || battery.charging) { if (battery.charging) warned.clear(); return; }
       for (const at of [20, 10]) {
         if (pct <= at && !warned.has(at)) {
-          warned.add(at); flash(t('notifications.batteryFlash', { pct }), 4000);
+          warned.add(at); if (!window.ld.live?.news.battery(pct)) flash(t('notifications.batteryFlash', { pct }), 4000);
           say(t('notifications.batteryLowTitle', { pct }), t('notifications.batteryLowBody')); window.__lumadockFeel?.('surprised', 1500);
         }
       }
@@ -146,10 +148,8 @@
     if (prevBtNames !== null) {
       const joined = list.find(d => !prevBtNames.has(d.name));
       if (joined) {
-        flash(`${joined.name} · ${joined.battery}%`, 3200);
-        window.__lumadockChime?.('pop');
+        if (!window.ld.live?.news.device(joined)) flash(`${joined.name} · ${joined.battery}%`, 3200);
         window.__lumadockHaptic?.('generic');
-        window.__lumadockFeel?.('happy', 1400);
       }
     }
     prevBtNames = new Set(list.map(d => d.name));
@@ -158,7 +158,7 @@
       const key = 'lumadock:bt-warned:' + d.name + ':' + new Date().toDateString();
       if (d.battery <= 20 && !localStorage.getItem(key)) {
         localStorage.setItem(key, '1');
-        flash(t('notifications.btFlash', { name: d.name, pct: d.battery }), 4000);
+        if (!window.ld.live?.news.deviceLow(d)) flash(t('notifications.btFlash', { name: d.name, pct: d.battery }), 4000);
         say(t('notifications.btLowTitle', { name: d.name }), t('notifications.btLowBody', { pct: d.battery }));
       }
     }
@@ -180,26 +180,6 @@
     const mins = Math.round((nextEvent.start - Date.now()) / 60000);
     return mins >= -5 && mins <= 15 ? { ...nextEvent, mins } : null;
   };
-  window.__lumadockHomeInfo = () => {
-    const parts = [];
-    if (weather) parts.push(`${weather.temp}° ${weather.place}`);
-    if (nextEvent) {
-      const start = new Date(nextEvent.start), mins = Math.round((nextEvent.start - Date.now()) / 60000);
-      const todayW = t('header.todayWord');
-      const nowW = t('header.nowWord');
-      const inMins = t('header.inMinutes', { mins });
-      const defTitle = t('header.meetingDefault');
-      const when = nextEvent.allDay ? todayW : mins <= 0 ? nowW : mins < 60 ? inMins : start.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
-      parts.push(`${when}: ${nextEvent.title || defTitle}`);
-      if (mins === 10 && !warned.has('cal' + nextEvent.start)) {
-        warned.add('cal' + nextEvent.start);
-        flash(t('notifications.calendarInTenFlash', { title: nextEvent.title }), 5000);
-        say(t('notifications.calendarInTenTitle'), nextEvent.title);
-      }
-    }
-    return parts.join('  ·  ');
-  };
-
   // ---------- system Core Audio peak reactive equalizer (no DXGI/WGC screen capture!) ----------
   const BARS = 18;
   const audio = { levels: new Array(BARS).fill(0), peak: 0, peakAt: 0, smoothed: 0, lastAt: 0 };
