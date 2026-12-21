@@ -1084,138 +1084,14 @@
     },
     "hungryTitle": "Acıktım… bir görev tamamla",
     "pokeDizzy": "Ah! Çok fazla dokundun… başım döndü",
-    "notEarnedYet": "Henüz kazanılmadı",
-    "lightPresets": {
-      "classic": "Klasik",
-      "soft": "Yumuşak",
-      "highContrast": "Yüksek Kontrast"
-    },
-    "lightsTitle": "Durum Vizör Renkleri",
-    "lightsSub": "Her yapay zeka durumu için göz rengini seçin. Test için tıklayın.",
-    "lightBusy": "Meşgul veya soru",
-    "lightDone": "Tamamlandı",
-    "lightError": "Hata",
-    "groups": {
-      "appearance": "Görünüm",
-      "behaviour": "Davranış · önizlemek için bir satıra tıklayın",
-      "achievements": "Başarımlar",
-      "language": "Dil",
-      "testing": "Test Modu",
-      "animations": "Animasyonlar",
-      "notifications": "Odak & Bildirimler",
-      "extras": "Ada Ekstraları",
-      "shortcuts": "Genel Kısayollar"
-    },
     "fields": {
-      "faces": "Yüz İfadeleri",
-      "facesSub": "Her duruma özel dinamik OLED vizör ifadeleri",
-      "blink": "Göz Kırpma",
-      "blinkSub": "Doğal OLED göz kırpma ve ara sıra selam verme",
-      "dance": "Müzikle Dans Et",
-      "danceSub": "Spotify çalarken ritme göre hareket eder",
-      "standbyAfter": "Uyku Modu Süresi",
-      "standbyAfterSub": "Boşta kaldığında uyku moduna geçer (Uyku efekti açık olmalı)",
-      "startup": "Başlangıç Animasyonu",
-      "startupSub": "LumaDock açıldığında el sallar ve selam verir",
-      "hunger": "Enerji & Açlık",
-      "hungerOnSub": "{name} %{pct} dolu. Her tamamlanan görev enerji verir",
-      "hungerOffSub": "Uzun süre görev tamamlanmadığında acıkır",
-      "language": "Dil · Language",
-      "languageSub": "Ada ve ayarlar penceresinin arayüz dili",
-      "testMode": "Test Modu",
-      "testModeSub": "Aktif yapay zeka veya müzik olmadan tüm durumları deneyin",
-      "speed": "Hız",
-      "speedSub": "Adanın açılma, kapanma ve tepki verme hızı",
-      "speedFast": "Hızlı",
-      "speedNormal": "Normal",
-      "appAnim": "Uygulama Geçişleri",
-      "appAnimSub": "Ekranlar arasında yumuşak geçiş animasyonları",
-      "confetti": "Konfeti",
-      "confettiSub": "Uzun görevler, biten odak oturumları ve yeni ekipmanlarda kutlama",
-      "chimes": "Durum Sesleri",
-      "chimesSub": "Görev bittiğinde, soru sorduğunda veya hata verdiğinde ses çal",
-      "winNotify": "Windows Bildirimleri",
-      "winNotifySub": "Tamamlanan görev, soru, odak ve limit için masaüstü bildirimi",
-      "warnAt": "Limit Uyarısı",
-      "warnAtSub": "5 saatlik kullanım limitiniz bu seviyeye ulaştığında uyar",
       "weather": "Hava Durumu",
-      "weatherCurrent": "Şu an: {city}",
-      "weatherEmpty": "Ana ekranda hava durumunu görmek için şehrinizi yazın",
       "cityPlaceholder": "Örn. İstanbul",
       "calendar": "Takvim",
-      "calendarConnected": "Bağlı: sıradaki etkinliğiniz ana ekranda gösterilir",
-      "calendarEmpty": "Yaklaşan etkinlikleri görmek için gizli iCal (.ics) bağlantınızı yapıştırın",
-      "volumeHud": "Ses Çubuğu",
-      "volumeHudSub": "Sesi değiştirdiğinizde adada ses seviyesini göster",
-      "batteryWarn": "Pil Uyarısı",
-      "batteryWarnSub": "Bilgisayar veya Bluetooth cihazlarının pili azaldığında uyar",
-      "islandStyle": "Ada Stili",
-      "islandStyleSub": "Parlayan Aurora, buzlu Cam veya saf Obsidian görünümü seçin",
-      "styleAurora": "Aurora",
-      "styleGlass": "Buzlu Cam",
-      "styleObsidian": "Obsidian",
-      "weatherFx": "Hava Efektleri",
-      "weatherFxSub": "Hava durumuna göre ada içinde hafif yağmur, kar veya güneş parıltısı",
-      "fullscreenHide": "Tam Ekranda Gizle",
-      "fullscreenHideSub": "Tam ekran oyun veya videolarda adayı otomatik gizle",
-      "fullscreenQuiet": "Tam Ekranda Sessiz Çentik",
-      "fullscreenQuietSub": "Tam ekran video veya oyunda üzerine gelince taşmadan çentik içinde kal",
-      "menuBarFit": "Menü Çubuğu İkon Koruması",
-      "menuBarFitSub": "macOS çentik kanatlarını saat, Wi-Fi ve durum ikonlarıyla çakışmayacak şekilde daralt",
-      "haptics": "Trackpad Dokunsal Geri Bildirim",
-      "hapticsSub": "MacBook trackpad üzerinde çentik hareketlerinde hafif tıklama hissi",
-      "focusDnd": "Odak Rahatsız Etme",
-      "focusDndSub": "Odak sayacı açıkken görev tamamlandı bildirimlerini sessize al",
-      "displayMonitor": "Ekran Monitörü",
-      "displayMonitorSub": "Dinamik Ada'nın hangi ekranda görüneceğini seçin",
-      "islandAlign": "Ada Konumu",
-      "islandAlignSub": "Adanın ekranın üst kenarındaki yatay hizasını seçin",
-      "alignLeft": "Sol",
-      "alignCenter": "Orta",
-      "alignRight": "Sağ",
-      "topOffset": "Üst Kenar Boşluğu",
-      "topOffsetSub": "Üst sistem çubuklarıyla (GNOME / Waybar / Panel) çakışmayı önleyin",
-      "notchSim": "Mac Çentik (Notch) Önizleme",
-      "notchSimSub": "Sanal Mac veya çentiksiz ekranlarda MacBook ada sarmalamasını test edin",
-      "resetDefaults": "Varsayılanlara Sıfırla",
-      "resetDefaultsSub": "Tüm tercihleri varsayılan değerlerine döndür",
-      "startWithWindows": "Windows ile Başlat",
-      "startWithWindowsSub": "Bilgisayarınızı açtığınızda LumaDock otomatik başlasın",
-      "restartApp": "Yeniden Başlat",
-      "restartAppSub": "LumaDock'u kapatıp hemen yeniden başlatır",
-      "quitApp": "Çıkış Yap",
-      "quitAppSub": "LumaDock'u tamamen kapatır (saatin yanındaki simgeden de yapılabilir)",
       "miniHud": "Mini Performans HUD",
       "miniHudSub": "Bekleme çubuğunda Buddy yanında canlı CPU, RAM ve indirme hızı göster"
     },
-    "shortcuts": {
-      "command": "Komut Paleti",
-      "snip": "Ekran Kırpma",
-      "pin": "Pencereyi Üstte Sabitle",
-      "hide": "Adanın Görünümünü Geçici Gizle",
-      "sticky": "Yeni Yapışkan Not",
-      "formatHint": "Örnek: CommandOrControl+Alt+Space (boş bırakırsanız devre dışı kalır)",
-      "resetTitle": "Kısayolları Sıfırla",
-      "resetSub": "Tüm genel klavye kısayollarını varsayılana döndür",
-      "conflict": "Başka bir uygulama tarafından kullanılıyor: {list}",
-      "invalid": "Geçersiz kısayol biçimi (örn. Ctrl+Alt+K)"
-    },
-    "tests": {
-      "hello": "Başlangıç",
-      "bye": "Kapanış",
-      "busy": "YZ çalışıyor",
-      "question": "YZ soruyor",
-      "done": "YZ tamamlandı",
-      "error": "YZ hatası",
-      "music": "Demo müzik",
-      "focus": "⏱ Odak 1 dk",
-      "clear": "Tümünü durdur"
-    },
-    "sleepEffect": "Uyku Efekti",
-    "sleepEffectSub": "Bir süre hiçbir şey olmadığında uyku moduna geçer",
-    "soundEffects": "Ses efektleri",
-    "demoTrack": "Siber Synth Demo",
-    "minutesShort": "{n} dk"
+    "demoTrack": "Siber Synth Demo"
   },
   "settings": {
     "title": "LumaDock Ayarları",
@@ -1227,18 +1103,13 @@
     "ai": "Yapay Zeka & Sohbet",
     "apps": "Uygulamalar",
     "character": "Davranış",
-    "characterTab": "Davranış",
     "general": "Genel",
-    "news": "Haberler",
+    "news": "Güncellemeler",
     "settings": "Ayarlar",
-    "settingsSubtitle": "LumaDock'u tamamen kendinize göre özelleştirin",
-    "search": "Ara",
+    "search": "Ayarlarda ara",
     "light": "Açık",
     "dark": "Koyu",
     "unsaved": "Henüz kaydedilmedi",
-    "unsavedHelp": "Burada hemen görürsünüz. Ada, kaydettiğinizde alır.",
-    "saveAll": "Kaydet",
-    "cancelAll": "İptal",
     "savedAll": "Kaydedildi, LumaDock güncellendi",
     "cancelled": "Geri alındı",
     "noneFound": "Hiçbir şey bulunamadı.",
@@ -1253,13 +1124,15 @@
     },
     "sub": {
       "home": "",
-      "connect": "Robo'nun sizin için takip ettiği yapay zekalar",
-      "general": "Dil, bildirimler, animasyonlar ve ada",
-      "character": "Tepkileri, durum ışıkları ve rozetleri",
-      "ai": "Robo sohbetinin konuştuğu yapay zeka",
-      "apps": "LumaDock'ta yer alan mini uygulamalar",
-      "news": "LumaDock'taki yenilikler",
-      "studio": "Adadaki yol arkadaşınız: kim olduğu, renkleri, kıyafetleri ve yapabildiği bütün ifadeler"
+      "connect": "LumaDock ile çalışan yapay zeka, müzik ve kod hesapları",
+      "general": "Dil, bu pencerenin görünümü ve kısayollar",
+      "character": "{name} nasıl tepki verir, durum ışıkları ve rozetleriniz",
+      "ai": "{name} ile konuştuğunuzda kimin yanıt vereceği",
+      "apps": "Adanızda nelerin olacağını seçin",
+      "news": "Kullandığınız sürüm ve LumaDock'taki yenilikler",
+      "studio": "Adadaki yol arkadaşınız: kim olduğu, renkleri, kıyafetleri ve yapabildiği bütün ifadeler",
+      "island": "Adanın görünümü, yeri ve ne zaman gizleneceği",
+      "notify": "Adanın neleri bildireceği ve ne zaman sessiz kalacağı"
     },
     "greetings": {
       "night": "İyi geceler{name}",
@@ -1267,10 +1140,10 @@
       "afternoon": "Tünaydın{name}",
       "evening": "İyi akşamlar{name}"
     },
-    "helloSub": "Robo yapay zekanızı takip eder; iş bittiğinde veya soru sorduğunda size haber verir.",
+    "helloSub": "{name} yapay zekanızı takip eder; iş bittiğinde veya bir soru olduğunda haber verir.",
     "history": "Aktivite",
     "searchHistory": "Aktivitelerde ara",
-    "noHistory": "Henüz bir şey yok. Yapay zekanız bir işi tamamladığında burada görünür.",
+    "noHistory": "Yapay zekanız bir işi bitirdiğinde burada görünür.",
     "files": "{count} dosya",
     "filesOne": "{count} dosya",
     "secsShort": "{s} sn",
@@ -1280,14 +1153,9 @@
     "statStreak": "günlük seri",
     "today": "Bugün",
     "yesterday": "Dün",
-    "buddyTitle": "İpucu: Robo Buddy",
-    "buddyText": "Robo'yu adadan ekranınızdaki herhangi bir pencereye sürükleyin ve ne yazdığını sorun veya kodunuzu inceletin.",
-    "setupTitle": "Yapay Zekanızı Bağlayın",
-    "setupText": "Claude Code veya Codex'i açın. Robo işler tamamlandığında size haber verir ve sorularınızı yanıtlar.",
-    "toConnect": "Bağlan",
-    "quick": "Hızlı Erişim",
-    "qConnect": "Bağlantılar",
-    "qGeneral": "Genel",
+    "buddyTitle": "İpucu: {name} her yerde yanınızda",
+    "buddyText": "Karakterinizi adadan tutup ekrandaki herhangi bir şeyin üzerine sürükleyin ve ne yazdığını sorun.",
+    "setupTitle": "Yapay zekanızı bağlayın",
     "agentState": {
       "running": "çalışıyor",
       "sending": "çalışıyor",
@@ -1308,116 +1176,61 @@
       ],
       "gemini": [
         "Gemini CLI",
-        "Terminaldeki Gemini CLI oturumlarını hafif kancalarla takip eder."
+        "Terminaldeki Gemini CLI oturumlarınızı takip eder."
       ],
       "cursor": [
         "Cursor Agent",
-        "Cursor kodlama ajanının oturumlarını anlık takip eder."
+        "Cursor'daki kodlama ajanını takip eder."
       ],
       "claude": [
         "Claude",
-        "Claude uygulaması veya claude.ai: Yanıt hazır olduğunda Robo haber verir."
+        "Claude uygulaması veya claude.ai: yanıt hazır olunca haber verir."
       ],
       "chatgpt": [
         "ChatGPT",
-        "ChatGPT uygulaması veya chatgpt.com: Yanıt hazır olduğunda Robo haber verir."
+        "ChatGPT uygulaması veya chatgpt.com: yanıt hazır olunca haber verir."
       ],
       "webMonitor": [
-        "Tarayıcı YZ İzleyici (Beta)",
-        "ChatGPT ve Claude web/masaüstü pencerelerini takip etme kilidini açar."
+        "Sohbet pencerelerini izle (beta)",
+        "LumaDock'un bu bilgisayardaki ChatGPT ve Claude pencerelerini takip etmesini sağlar."
       ]
     },
     "cxOn": "Bağlı",
     "cxOff": "Kapalı",
     "cxMissing": "Bu bilgisayarda bulunamadı",
-    "cxAgents": "Kodlama Yapay Zekası",
-    "cxChats": "Sohbet Uygulamaları",
+    "cxAgents": "Kodlama yapay zekası",
+    "cxChats": "Sohbet uygulamaları",
     "cxRestart": "Bağlandı. {name} uygulamasını bir kez yeniden başlatın.",
     "cxCodexTrust": "Codex bir kez LumaDock'a güvenip güvenmediğinizi sorar: Evet'i seçin.",
     "cxHow": "Kullandıklarınızı açın. Gerisini LumaDock halleder: pencere seçmek yok, kod yok.",
-    "spSub": "Çalma listeleri ve cihaz kontrolü için Spotify OAuth bağlantısı. Redirect URI: http://127.0.0.1:8888/callback",
-    "spCustomIdTitle": "Özel Spotify Client ID (İsteğe Bağlı)",
-    "spCustomIdDesc": "Varsayılan olarak LumaDock Spotify uygulaması kullanılır. Farklı bir app kullanmak isterseniz 32 haneli Client ID girin.",
-    "spCopyUri": "URI Kopyala",
-    "spUriCopied": "Redirect URI kopyalandı",
-    "spClientIdPh": "Özel Client ID (opsiyonel)…",
-    "spSaveConnect": "Kaydet & Bağla",
-    "spPinnedTitle": "Sabit Çalma Listeleri (Link ile Ekle)",
-    "spPinnedDesc": "Spotify'dan Paylaş -> Bağlantıyı Kopyala ile aldığınız playlist linkini ekleyebilirsiniz.",
-    "aiHow": "Robo sohbeti Bağlantılar'da açtığınız yapay zekayı kullanır. İkisi de açıksa sohbette seçim yapabilirsiniz.",
+    "spSub": "Çalma listeleriniz, kapaklar ve hoparlörleriniz adada",
+    "spCustomIdTitle": "Kendi Spotify uygulamanız",
+    "spCustomIdDesc": "Yalnızca Spotify, LumaDock'un kendi uygulamasını kullanmanıza izin vermediğinde gerekir.",
+    "spUriCopied": "Kopyalandı",
+    "spClientIdPh": "Client ID",
+    "spSaveConnect": "Kaydet ve bağla",
+    "spPinnedTitle": "Sabitlenen çalma listeleri",
+    "spPinnedDesc": "Spotify'da Paylaş, Bağlantıyı kopyala deyin. Buraya yapıştırın.",
+    "aiHow": "{name}, Bağlantılar'da açtığınız yapay zekayı kullanır. İkisi de açıksa sohbette seçersiniz.",
     "aiClaude": "Claude Code üzerinden kendi Claude hesabınızı kullanır.",
     "aiCodexOut": "ChatGPT hesabınızla bir kez giriş yapın. API anahtarı gerekmez.",
     "aiOff": "Henüz bağlı değil",
     "aiConnect": "Bağlan",
-    "aiOpenAiCustomTitle": "OpenAI / Özel API (Ollama · OpenRouter · Gemini)",
-    "aiOpenAiEnterUrl": "API anahtarı veya yerel Ollama URL girin",
-    "aiOpenAiUseBtn": "Aktif Yap",
+    "aiOpenAiCustomTitle": "Kendi API'niz",
+    "aiOpenAiEnterUrl": "Henüz ayarlanmadı",
+    "aiOpenAiUseBtn": "Bunu kullan",
     "aiOpenAiSavedPh": "•••••••• (kayıtlı)",
-    "aiOpenAiClearKey": "Anahtarı Sil",
-    "aiOpenAiTest": "Test Et",
-    "aiPanel": {
-      "saveError": "Yapay zeka ayarları kaydedilemedi.",
-      "requestFailed": "Bu istek başarısız oldu.",
-      "tempKey": "Geçici geliştirici anahtarı",
-      "apiKey": "API anahtarı",
-      "newKeyPlaceholder": "Yeni anahtar; mevcut anahtar gösterilmez",
-      "saveKey": "Anahtarı Kaydet",
-      "clearKey": "Anahtarı Sil",
-      "connectChatGpt": "ChatGPT Bağla",
-      "installCodexStep": "Codex'i proje klasörünüze bir kez yükleyin:",
-      "restartChatGptStep": "Ardından LumaDock'u yeniden başlatıp ChatGPT ile Giriş Yap'a tıklayın.",
-      "connectedChatGpt": "ChatGPT'ye Bağlı",
-      "useChatGptAccount": "ChatGPT hesabınızı kullanın",
-      "chatGptBrowserHint": "Tarayıcınızdaki resmi sayfadan giriş yapın ve çalışma alanınızı seçin.",
-      "chatGptCodexLimitHint": "Mevcut Codex alanınızı ve limitlerinizi kullanır. Ayrı bir API anahtarı gerekmez.",
-      "otherAccount": "Farklı hesap",
-      "testConnection": "Bağlantıyı test et",
-      "logOut": "Çıkış yap",
-      "completeBrowserLogin": "Giriş işlemini tarayıcınızda tamamlayın.",
-      "cancelLogin": "Girişi İptal Et",
-      "customOpenAiApi": "Özel API (Ollama / Gemini)",
-      "keyEncrypted": "API anahtarınız güvenle kaydedildi.",
-      "enterOpenAiUrl": "OpenAI, Ollama, OpenRouter veya OpenAI uyumlu URL girin.",
-      "customModelPh": "Veya özel model (ör. llama3.2)",
-      "saveModelUrl": "Ayarları Kaydet",
-      "chooseAiPrompt": "Asistanınızın kullanacağı yapay zekayı seçin.",
-      "devAccountHint": "LumaDock hesap girişi yakında gelecek. Şu an API yapılandırması kullanılır.",
-      "devSettings": "Gelişmiş Ayarlar",
-      "envKeyActive": "Ortam değişkeni üzerinden bir anahtar ayarlandı.",
-      "viaLumaDock": "LumaDock hesabınız üzerinden",
-      "recommended": "Önerilen",
-      "ownOpenAi": "Özel OpenAI",
-      "ownApiKey": "Kendi API anahtarınız",
-      "configured": "Ayarlandı",
-      "configure": "Ayarla",
-      "localAi": "Yerel Yapay Zeka",
-      "ollamaExample": "Örn. Ollama",
-      "later": "Yakında",
-      "chatGptConnectedMsg": "ChatGPT bağlandı. Projeye geri dönebilirsiniz.",
-      "loggedOutMsg": "Çıkış yapıldı.",
-      "connectionOkMsg": "Bağlantı başarılı.",
-      "enterKeyFirst": "Önce bir anahtar girin.",
-      "keySavedMsg": "Anahtar güvenle kaydedildi.",
-      "keyRemovedMsg": "Anahtar silindi.",
-      "modelUrlSavedMsg": "Model ve URL kaydedildi.",
-      "statsRow": "{done} görev tamamlandı · {badges}/{total} başarım"
-    },
+    "aiOpenAiClearKey": "Anahtarı kaldır",
+    "aiOpenAiTest": "Dene",
     "stats": "{done} görev tamamlandı",
     "badges": "{badges} / {total} rozet",
-    "tasksMore": "{count} görev kaldı",
-    "earned": "{count} görevde kazanıldı",
-    "tasksLeft": "Görevleri tamamlayarak daha fazlasını açın",
     "tagOn": "Bağlı",
     "gptIn": "Giriş yapıldı{email}{plan}",
     "login": "ChatGPT ile Giriş Yap",
     "logout": "Çıkış Yap",
     "cancel": "İptal",
     "loggingIn": "Giriş yapmak için tarayıcınıza bakın…",
-    "inApp": "LumaDock'ta",
-    "notIn": "LumaDock'ta Değil",
     "always": "Her zaman açık",
-    "soon": "Daha fazla uygulama geliyor",
-    "soonHelp": "Bir uygulama fikriniz mi var? lumadock.app üzerinden bize bildirin.",
     "packsTitle": "Paketler",
     "packsFree": "LumaDock ücretsizdir. Ek paketlerle yeni uygulamalar ekleyebilirsiniz.",
     "packsHave": "Sahip olduklarınız: {list}",
@@ -1429,106 +1242,17 @@
     "codeRemove": "Kodu bu bilgisayardan kaldır",
     "seePacks": "Paketleri İncele",
     "locked": "{pack} içinde",
-    "unlock": "Kilidi Aç",
     "packNames": {
       "focus": "Odak paketi",
       "music": "Müzik paketi",
       "style": "Stil paketi"
     },
-    "added": "{name} LumaDock'a eklendi",
-    "removed": "{name} kaldırıldı",
-    "appsCatalog": {
-      "claude": [
-        "Yapay Zeka Asistanları",
-        "Claude Code ve Codex: Robo yapay zekanın meşgul, soru soruyor veya tamamlandı durumunu gösterir."
-      ],
-      "buddy": [
-        "Robo Buddy",
-        "Robo'yu adadan tutup ekrandaki bir öğeye bırakın ve ne yazdığını sorun."
-      ],
-      "spotify": [
-        "Spotify",
-        "Çalan müzik ve kontroller. Robo eşlik eder."
-      ],
-      "focus": [
-        "Odak",
-        "Odaklanma sayacı. Robo dikkatinizin dağılmasını önler."
-      ],
-      "tray": [
-        "Raf",
-        "Dosyaları adaya bırakın ve daha sonra kolayca alın."
-      ],
-      "clips": [
-        "Pano",
-        "Son kopyalananlar. Yeniden kopyalamak için tıklayın."
-      ],
-      "note": [
-        "Not",
-        "Her an elinizin altında hızlı bir not defteri."
-      ],
-      "cpu": [
-        "Sistem Monitörü",
-        "Ana ekranda canlı CPU ve RAM kullanım göstergesi."
-      ],
-      "net": [
-        "Sistem & Ağ",
-        "Canlı CPU, RAM, GPU, disk, ağ hızı, Ping, Hız Testi ve en çok RAM kullananlar."
-      ],
-      "weather": [
-        "Hava & Takvim",
-        "Canlı sıcaklık, 3 günlük tahmin ve tek tıkla toplantıya katılma."
-      ],
-      "market": [
-        "Piyasalar",
-        "Canlı USD/TRY, EUR/TRY ve kripto para kurları."
-      ],
-      "dev": [
-        "Geliştirici Merkezi",
-        "Aktif Git dalı durumu, açık localhost portları ve anlık çevirmen."
-      ],
-      "command": [
-        "Hızlı Komut",
-        "Hesap makinesi, döviz çevirici ve renk geçmişi için Ctrl+Alt+Space."
-      ],
-      "picker": [
-        "Renk Seçici",
-        "Ekrandaki herhangi bir pikselin HEX renk kodunu tek tıkla kopyalar."
-      ],
-      "clock": [
-        "Saat",
-        "Ana ekranda saat görünümü."
-      ],
-      "settings": [
-        "Ayarlar",
-        "Bu uygulama. Çark simgesiyle her zaman elinizin altında."
-      ],
-      "github": [
-        "GitHub & Git",
-        "Günlük katkı serisi, heatmap, aktif PR/Issue, yıldızlar ve yerel Git durumu."
-      ],
-      "ports": [
-        "Açık Portlar & Altyapı",
-        "Dinleyen TCP portları, Docker kontrolü ve Dosya Kilit Açıcı."
-      ],
-      "translate": [
-        "Çeviri",
-        "Özel çok dilli anlık metin çeviri ekranı."
-      ],
-      "devtools": [
-        "Dev Araçları",
-        "HTTP API istemcisi, Webhook dinleyici, JWT, JSON, Base64, Diff ve SHA-256."
-      ],
-      "vault": [
-        "2FA & Güvenli Kasa",
-        "Şifreli 2FA TOTP kodları, gizli kasa ve parola üretici."
-      ]
-    },
     "updateAvailable": "Yeni sürüm mevcut: {version}",
     "upToDateVersion": "Güncelsiniz: v{version}{hash}",
-    "currentUpdating": "Mevcut: v{version}{hash} · Otomatik güncelleniyor",
-    "releasesOnly": "WhoIsMrSentry/LumaDock etiketli sürümleri 4 saatte bir kontrol edilir",
+    "currentUpdating": "Kullandığınız sürüm: v{version}{hash}",
+    "releasesOnly": "LumaDock 4 saatte bir yeni sürüm arar ve kapanırken kurar",
     "updateNowBtn": "Şimdi Güncelle",
-    "checkUpdatesBtn": "Güncelleme Kontrol",
+    "checkUpdatesBtn": "Güncellemeleri denetle",
     "checkingGithubToast": "GitHub sürümleri kontrol ediliyor…",
     "upToDateToast": "Güncelsiniz: v{version}{hash} doğrulandı.",
     "downloadingUpdate": "Güncelleme indiriliyor…",
@@ -1539,7 +1263,7 @@
     "restartToUpdateBtn": "Yeniden Başlat ve Güncelle",
     "manualUpdateHint": "Bu kopya ({type}) kendini güncelleyemez: yeni sürümü GitHub'dan indirin.",
     "downloadBtn": "İndir",
-    "betaChannel": "Beta güncellemeler",
+    "betaChannel": "Beta sürümleri",
     "betaOnToast": "Beta güncellemeler açık",
     "betaOffToast": "Beta güncellemeler kapalı: yalnızca kararlı sürümler",
     "updateCheckFailed": "Güncelleme kontrolü başarısız: {error}",
@@ -1556,7 +1280,6 @@
     "checksumUnavailable": "Güncelleme doğrulama toplamı alınamadı.",
     "checksumMismatch": "İndirilen kurulum dosyasının doğrulama toplamı eşleşmiyor.",
     "openingDownloadPage": "İndirme sayfası açılıyor…",
-    "onGithub": "GitHub'da Görüntüle",
     "newsError": "Haberler yüklenemedi. İnternete bağlı mısınız?",
     "retry": "Tekrar Dene",
     "beta": "beta",
@@ -1565,13 +1288,67 @@
     "statGhStreak": "GitHub Serisi",
     "statLongest": "En Uzun",
     "ghContributions": "katkı",
-    "ghConnectSub": "Seri, aktif PR ve takip akışı için GitHub kullanıcı adı veya token bağlayın",
+    "ghConnectSub": "Seriniz, pull request'leriniz ve etkinliğiniz adada",
     "ghCliDetected": "gh CLI @{user} olarak bağlı",
-    "ghClearToken": "Token Temizle",
-    "ghAccountTitle": "Hesap & Token",
-    "ghAccountDesc": "Kaydedilen token Windows DPAPI ile şifrelenir",
+    "ghClearToken": "Token'ı kaldır",
+    "ghAccountTitle": "Hesap ve token",
+    "ghAccountDesc": "Seriniz için kullanıcı adınız yeterlidir. Token özel depoları da ekler; bu bilgisayarda şifreli saklanır.",
     "studio": "Karakter Stüdyosu",
-    "qStudio": "Karakter Stüdyosu"
+    "island": "Ada",
+    "notify": "Bildirimler",
+    "searchPage": "Sayfa",
+    "advanced": "Diğer seçenekler",
+    "spOn": "Bağlı: çalma listeleri, kapaklar ve cihazlarınız",
+    "spOff": "Spotify bağlantısı kesildi",
+    "spAgainTitle": "Bir şey çalışmıyor mu?",
+    "spAgainDesc": "LumaDock'a yeniden izin verin. Hiçbir şey kaybolmaz.",
+    "spStep1": "Şu adreste bir uygulama oluşturun:",
+    "spStep2": "Redirect URI olarak bunu girin:",
+    "spStep3": "Client ID değerini buraya yapıştırın.",
+    "cxMusic": "Müzik",
+    "cxCode": "Kod",
+    "ghUserPh": "GitHub kullanıcı adı",
+    "ghRefreshed": "GitHub güncellendi",
+    "aiOwn": "Kendi hesabınızla",
+    "aiApi": "Bir API ile",
+    "aiApiSub": "OpenAI, OpenRouter, Gemini veya bu bilgisayarda Ollama ile çalışan bir model",
+    "aiAddress": "Adres",
+    "aiModel": "Model",
+    "aiKey": "API anahtarı (Ollama için gerekmez)",
+    "aiSaveUse": "Kaydet ve kullan",
+    "aiWorks": "Bağlantı başarılı.",
+    "appsMore": "Adanın dışında",
+    "appsCount": "{total} uygulamadan {on} tanesi açık. Kapattığınız uygulama adadan kalkar, içindekiler silinmez.",
+    "whatsNew": "Yenilikler",
+    "betaSub": "Yeni sürümleri daha erken alın. Küçük pürüzler olabilir.",
+    "appsAbout": {
+      "spotify": "Çalan şarkı, sözler, çalma listeleri ve hoparlörler",
+      "mixer": "Her uygulamanın sesi ayrı ayrı",
+      "claude": "Claude Code, Codex, Gemini ve Cursor ne yapıyor",
+      "relay": "İşi bir yapay zekadan diğerine aktarın, script çalıştırın",
+      "tray": "Dosyaları adaya bırakın, sonra geri alın",
+      "clips": "Son kopyaladıklarınız, OCR ve QR kodları",
+      "note": "Hızlı notlar, yapılacaklar ve promptlar",
+      "github": "Seri, pull request'ler, issue'lar ve yerel dalınız",
+      "ports": "Açık portlar ve Docker konteynerleri",
+      "devtools": "API deneme, JWT, JSON, Base64, fark ve özetler",
+      "vault": "2FA kodları, gizli bilgiler ve güçlü parolalar, şifreli",
+      "command": "Her şeyi bulun, hesaplayın ve çevirin",
+      "studio": "Ekranda kesitler, sabit ve saydam pencereler",
+      "picker": "Ekrandaki herhangi bir pikselin rengi",
+      "focus": "Ortam sesleriyle odak sayacı",
+      "net": "İşlemci, bellek, disk, ağ ve hız testi",
+      "weather": "Hava tahmini ve sıradaki toplantınız",
+      "market": "Döviz kurları ve kripto",
+      "translate": "Metinleri doğrudan adada çevirin",
+      "clock": "Saat her an gözünüzün önünde"
+    },
+    "saveAll": "Kaydet",
+    "cancelAll": "İptal",
+    "buddyName": "Masaüstü arkadaşı",
+    "buddyAbout": "Karakterinizi adadan çıkarıp bir şeyin üzerine bırakın ve onun hakkında soru sorun.",
+    "unsavedHelp": "Burada hemen görürsünüz. Ada, kaydettiğinizde alır.",
+    "noHistoryYet": "Henüz bir şey yok"
   },
   "snip": {
     "hint": "Sürükleyerek alan seçin · Esc iptal",
@@ -2190,6 +1967,321 @@
       "battery_gauge": "Pil",
       "cc_usage": "Claude kullanımı",
       "sponsor": "Sponsor"
+    }
+  },
+  "options": {
+    "tryIt": "Görmek için tıklayın",
+    "toStudio": "Karakter Stüdyosu",
+    "groups": {
+      "lights": {
+        "title": "Durum ışıkları",
+        "sub": "Yapay zekanız çalışırken, bitirince veya hata verince gözlerin rengi"
+      },
+      "life": {
+        "title": "Canlılık",
+        "sub": "Görmek için bir satıra tıklayın"
+      },
+      "sleep": {
+        "title": "Uyku",
+        "sub": ""
+      },
+      "badges": {
+        "title": "Rozetler",
+        "sub": "{total} rozetten {won} tanesi kazanıldı"
+      },
+      "app": {
+        "title": "LumaDock",
+        "sub": ""
+      },
+      "shortcuts": {
+        "title": "Klavye kısayolları",
+        "sub": "LumaDock önde olmasa da her yerde çalışırlar"
+      },
+      "more": {
+        "title": "Sıfırla ve çık"
+      },
+      "look": {
+        "title": "Görünüm ve hareket",
+        "sub": ""
+      },
+      "place": {
+        "title": "Konum",
+        "sub": ""
+      },
+      "fullscreen": {
+        "title": "Oyun ve filmler",
+        "sub": "Bir uygulama tüm ekranı kapladığında"
+      },
+      "now": {
+        "title": "Şimdi sayfasında",
+        "sub": ""
+      },
+      "alerts": {
+        "title": "Haber ver",
+        "sub": ""
+      },
+      "gauges": {
+        "title": "Adada göster",
+        "sub": ""
+      }
+    },
+    "items": {
+      "lang": {
+        "title": "Dil",
+        "sub": "Ada ve bu pencere için"
+      },
+      "theme": {
+        "title": "Bu pencere",
+        "sub": "Adanın kendisi her zaman koyudur"
+      },
+      "login": {
+        "title": "Bilgisayarla birlikte başlat",
+        "sub": "Oturum açtığınız anda LumaDock hazır olur"
+      },
+      "notchSim": {
+        "title": "Çentik varmış gibi göster",
+        "sub": "Adanın MacBook kamerasını nasıl sardığını gösterir"
+      },
+      "lightBusy": {
+        "title": "Çalışıyor veya soruyor",
+        "sub": "Yapay zekanız çalışıyor veya sizi bekliyor"
+      },
+      "lightDone": {
+        "title": "Tamamlandı",
+        "sub": "İş bitti"
+      },
+      "lightError": {
+        "title": "Hata",
+        "sub": "Bir şeyler ters gitti"
+      },
+      "faces": {
+        "title": "Yüz ifadeleri",
+        "sub": "Her ruh hali ve her iş için bir ifade"
+      },
+      "blink": {
+        "title": "Göz kırpma",
+        "sub": "Arada bir göz kırpar"
+      },
+      "dance": {
+        "title": "Müzikle dans",
+        "sub": "Müzik çalarken ritme göre hareket eder"
+      },
+      "startup": {
+        "title": "Selam ver",
+        "sub": "LumaDock açılırken el sallar"
+      },
+      "hunger": {
+        "title": "Enerji",
+        "sub": "Uzun süre görev bitmezse acıkır",
+        "full": "{name} şu an %{pct} dolu. Biten her görev enerji verir."
+      },
+      "sleep": {
+        "title": "Uykuya dal",
+        "sub": "Bir süre hiçbir şey olmadığında"
+      },
+      "sleepMin": {
+        "title": "Uykuya dalma süresi",
+        "sub": "Fareyi adaya götürünce uyanır"
+      },
+      "islandStyle": {
+        "title": "Stil",
+        "sub": "Aurora ışıldar, Cam ışığı geçirir, Obsidyen düz siyahtır"
+      },
+      "speed": {
+        "title": "Hız",
+        "sub": "Adanın açılıp kapanma hızı"
+      },
+      "appAnim": {
+        "title": "Sayfa geçişleri",
+        "sub": "Sayfalar birbirine akarak geçer"
+      },
+      "weatherFx": {
+        "title": "Adada hava durumu",
+        "sub": "Dışarıdaki gibi hafif yağmur, kar veya güneş"
+      },
+      "confetti": {
+        "title": "Konfeti",
+        "sub": "Uzun bir görev veya odak oturumu bitince"
+      },
+      "alignment": {
+        "title": "Hiza",
+        "sub": "Ekranın üst kenarı boyunca"
+      },
+      "displayIndex": {
+        "title": "Ekran",
+        "sub": "Adanın duracağı ekran"
+      },
+      "topOffset": {
+        "title": "Üst boşluk",
+        "sub": "Ekranınızın üstündeki çubuğa yer bırakır"
+      },
+      "menuBarFit": {
+        "title": "Menü çubuğunu boş bırak",
+        "sub": "Saatin ve yanındaki simgelerin üzerine gelmez"
+      },
+      "haptics": {
+        "title": "Trackpad'de hisset",
+        "sub": "Adada bir şey olunca hafif bir dokunuş"
+      },
+      "fullscreenHide": {
+        "title": "Adayı gizle",
+        "sub": "Tam ekrandan çıkınca geri gelir"
+      },
+      "fullscreenQuiet": {
+        "title": "Küçük kal",
+        "sub": "Fare üzerinden geçince açılmaz"
+      },
+      "city": {
+        "title": "Hava durumu",
+        "sub": "Yaşadığınız şehir",
+        "placeholder": "Örneğin İstanbul",
+        "wrong": "Bu ad çok uzun."
+      },
+      "calendarUrl": {
+        "title": "Takvim",
+        "sub": "Takviminizin gizli iCal (.ics) bağlantısı: sıradaki toplantınızı gösterir",
+        "placeholder": "https://….ics",
+        "wrong": "Takvim bağlantısı https:// veya webcal:// ile başlar"
+      },
+      "chimes": {
+        "title": "Sesler",
+        "sub": "Yapay zekanız bitirince, sorunca veya hata verince kısa bir ses"
+      },
+      "notify": {
+        "title": "Sistem bildirimleri",
+        "sub": "Bilgisayarınızın normal bildirimi olarak da gösterir"
+      },
+      "warnAt": {
+        "title": "Yapay zeka limiti dolmak üzere",
+        "sub": "5 saatlik limitinizin bu kadarı kullanılınca uyarır"
+      },
+      "batteryWarn": {
+        "title": "Pil azaldı",
+        "sub": "Bu bilgisayar ve Bluetooth cihazları için"
+      },
+      "focusDnd": {
+        "title": "Odaklanırken sessiz",
+        "sub": "Odak sayacı çalışırken bildirim göstermez"
+      },
+      "volumeHud": {
+        "title": "Ses düzeyi",
+        "sub": "Sesi değiştirdiğinizde"
+      },
+      "miniHud": {
+        "title": "Bilgisayar yükü",
+        "sub": "İşlemci, bellek ve indirme hızı hep görünür"
+      }
+    },
+    "values": {
+      "lang": {
+        "en": "English",
+        "tr": "Türkçe"
+      },
+      "theme": {
+        "system": "Sistem gibi",
+        "light": "Açık",
+        "dark": "Koyu"
+      },
+      "islandStyle": {
+        "aurora": "Aurora",
+        "glass": "Cam",
+        "obsidian": "Obsidyen"
+      },
+      "speed": {
+        "fast": "Hızlı",
+        "normal": "Sakin"
+      },
+      "alignment": {
+        "left": "Sol",
+        "center": "Orta",
+        "right": "Sağ"
+      },
+      "displayIndex": {
+        "main": "Ana ekran"
+      },
+      "topOffset": {
+        "0": "Yok",
+        "8": "8 px",
+        "18": "18 px",
+        "28": "28 px"
+      },
+      "sleepMin": {
+        "5": "5 dk",
+        "10": "10 dk",
+        "30": "30 dk"
+      },
+      "warnAt": {
+        "70": "%70",
+        "80": "%80",
+        "90": "%90",
+        "0": "Asla"
+      }
+    },
+    "lights": {
+      "classic": "Klasik",
+      "soft": "Yumuşak",
+      "contrast": "Yüksek kontrast",
+      "own": "Kendi renginiz"
+    },
+    "shortcuts": {
+      "press": "Tuşlara basın…",
+      "help": "Ctrl veya Alt ile bir tuş. Delete kapatır, Esc vazgeçer.",
+      "off": "Kapalı",
+      "pages": "Doğrudan bir sayfaya git",
+      "reset": "Varsayılana dön",
+      "taken": "Bunu başka bir uygulama kullanıyor. Başka tuşlar seçin.",
+      "twin": "{keys} zaten “{other}” için kullanılıyor.",
+      "saved": "Kısayol kaydedildi",
+      "cleared": "Kısayol kapatıldı",
+      "names": {
+        "command": "Arama ve komutlar",
+        "snip": "Ekrandan kesit al",
+        "pin": "Pencereyi üstte tut",
+        "shield": "Pencereleri ekran paylaşımından gizle",
+        "hide": "Adayı kısa süre gizle",
+        "sticky": "Yeni yapışkan not",
+        "home": "Şimdi",
+        "spotify": "Medya",
+        "claude": "AI",
+        "focus": "Odak",
+        "clips": "Pano",
+        "note": "Notlar",
+        "github": "GitHub",
+        "weather": "Hava durumu"
+      }
+    },
+    "reset": {
+      "title": "Varsayılana dön",
+      "sub": "Tüm seçenekler. Karakteriniz, diliniz, şehriniz ve takviminiz kalır.",
+      "button": "Sıfırla",
+      "done": "Varsayılanları kullanmak için Kaydet'e basın"
+    },
+    "power": {
+      "restart": "LumaDock'u yeniden başlat",
+      "restartSub": "Kapatıp yeniden açar",
+      "restartButton": "Yeniden başlat",
+      "quit": "LumaDock'tan çık",
+      "quitSub": "Saatin yanındaki simgeden de yapılabilir",
+      "quitButton": "Çık"
+    },
+    "tests": {
+      "title": "Adayı deneyin",
+      "sub": "Yapay zekanızı beklemeden her durumu görün",
+      "names": {
+        "hello": "Merhaba",
+        "bye": "Hoşça kal",
+        "busy": "Yapay zeka çalışıyor",
+        "question": "Yapay zeka soruyor",
+        "done": "Yapay zeka bitirdi",
+        "error": "Yapay zeka hata verdi",
+        "music": "Müzik çalıyor",
+        "focus": "Odak, 1 dakika",
+        "clear": "Hepsini durdur"
+      }
+    },
+    "screen": {
+      "title": "Claude Code bitirdi",
+      "sub": "12 dosya · 4 dk"
     }
   }
 }

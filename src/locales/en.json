@@ -1084,138 +1084,14 @@
     },
     "hungryTitle": "I'm hungry… finish a task",
     "pokeDizzy": "Ouch! Too many taps… need a sec",
-    "notEarnedYet": "Not earned yet",
-    "lightPresets": {
-      "classic": "Classic",
-      "soft": "Soft",
-      "highContrast": "High Contrast"
-    },
-    "lightsTitle": "Status Visor Colours",
-    "lightsSub": "Pick the eye colour for each AI status. Click to test.",
-    "lightBusy": "Busy or question",
-    "lightDone": "Done",
-    "lightError": "Error",
-    "groups": {
-      "appearance": "Appearance",
-      "behaviour": "Behaviour · click a row to preview",
-      "achievements": "Achievements",
-      "language": "Language",
-      "testing": "Testing",
-      "animations": "Animations",
-      "notifications": "Focus & Notifications",
-      "extras": "Island Extras",
-      "shortcuts": "Global Shortcuts"
-    },
     "fields": {
-      "faces": "Visor Expressions",
-      "facesSub": "Dynamic OLED visor eyes for every mood",
-      "blink": "Blinking",
-      "blinkSub": "Natural OLED eyelid blinks and occasional winks",
-      "dance": "Dance to Music",
-      "danceSub": "Moves to the beat while Spotify is playing",
-      "standbyAfter": "Standby After",
-      "standbyAfterSub": "Enters sleep mode when idle (Sleep effect must be on)",
-      "startup": "Startup Animation",
-      "startupSub": "Waves and chirps when LumaDock launches",
-      "hunger": "Energy & Hunger",
-      "hungerOnSub": "{name} is {pct}% charged. Every finished task recharges",
-      "hungerOffSub": "Gets hungry when no tasks are finished for a while",
-      "language": "Language · Dil",
-      "languageSub": "Interface language for the island and settings",
-      "testMode": "Test Mode",
-      "testModeSub": "Try all island states and animations without an active AI session",
-      "speed": "Speed",
-      "speedSub": "How fast the island expands, collapses and reacts",
-      "speedFast": "Fast",
-      "speedNormal": "Normal",
-      "appAnim": "App Transitions",
-      "appAnimSub": "Smooth blur and bounce transitions when switching views",
-      "confetti": "Confetti",
-      "confettiSub": "Celebrate long tasks, completed focus sessions and new gear",
-      "chimes": "Status Chimes",
-      "chimesSub": "Audio cues when tasks finish, ask a question or fail",
-      "winNotify": "Windows Notifications",
-      "winNotifySub": "Desktop notifications for completed tasks, questions and focus",
-      "warnAt": "Usage Limit Warning",
-      "warnAtSub": "Warn when your 5-hour AI usage reaches this threshold",
       "weather": "Weather",
-      "weatherCurrent": "Current: {city}",
-      "weatherEmpty": "Enter your city to show live weather on the home screen",
       "cityPlaceholder": "e.g. Istanbul",
       "calendar": "Calendar",
-      "calendarConnected": "Connected: your next event is shown on the home screen",
-      "calendarEmpty": "Paste a private iCal (.ics) URL to show upcoming events",
-      "volumeHud": "Volume HUD",
-      "volumeHudSub": "Display the volume bar inside the island when adjusting audio",
-      "batteryWarn": "Battery Warning",
-      "batteryWarnSub": "Warn when laptop or Bluetooth device battery is low",
-      "islandStyle": "Island Style",
-      "islandStyleSub": "Choose between glowing Aurora, frosted Glass or stealth Obsidian",
-      "styleAurora": "Aurora",
-      "styleGlass": "Glass",
-      "styleObsidian": "Obsidian",
-      "weatherFx": "Weather Particles",
-      "weatherFxSub": "Subtle rain, snow or sun shimmer inside the island based on weather",
-      "fullscreenHide": "Auto-hide in Fullscreen",
-      "fullscreenHideSub": "Automatically hide the island during fullscreen games or videos",
-      "fullscreenQuiet": "Quiet Notch in Fullscreen",
-      "fullscreenQuietSub": "Stay compact inside the notch without hover-expanding over fullscreen apps",
-      "menuBarFit": "Menu Bar Auto-Fit",
-      "menuBarFitSub": "Keep macOS notch wings clear of clock, Wi-Fi and status bar icons",
-      "haptics": "Trackpad Haptic Feedback",
-      "hapticsSub": "Subtle MacBook Force Touch feedback on notch actions and gestures",
-      "focusDnd": "Focus Do-Not-Disturb",
-      "focusDndSub": "Mute task completion alerts while Focus timer runs",
-      "displayMonitor": "Display Monitor",
-      "displayMonitorSub": "Choose which screen shows the Dynamic Island",
-      "islandAlign": "Island Alignment",
-      "islandAlignSub": "Align the island horizontally along the top edge",
-      "alignLeft": "Left",
-      "alignCenter": "Center",
-      "alignRight": "Right",
-      "topOffset": "Top Edge Offset",
-      "topOffsetSub": "Keep clear of Linux top bars (GNOME / Waybar / Panel)",
-      "notchSim": "Mac Notch Wrap Preview",
-      "notchSimSub": "Preview MacBook camera notch wrapping on non-notched screens or VMs",
-      "resetDefaults": "Reset Defaults",
-      "resetDefaultsSub": "Restore all preferences to their original settings",
-      "startWithWindows": "Start with Windows",
-      "startWithWindowsSub": "Launch LumaDock automatically when you sign in to Windows",
-      "restartApp": "Restart LumaDock",
-      "restartAppSub": "Close LumaDock and relaunch immediately",
-      "quitApp": "Quit LumaDock",
-      "quitAppSub": "Close LumaDock completely (also available in the system tray)",
       "miniHud": "Mini Performance HUD",
       "miniHudSub": "Show live CPU, RAM and download speed next to resting Buddy"
     },
-    "shortcuts": {
-      "command": "Command Palette",
-      "snip": "Screen Snip",
-      "pin": "Pin Active Window",
-      "hide": "Hide Island Briefly",
-      "sticky": "New Sticky Note",
-      "formatHint": "Example: CommandOrControl+Alt+Space (leave blank to disable)",
-      "resetTitle": "Reset Shortcuts",
-      "resetSub": "Restore all global keyboard shortcuts to defaults",
-      "conflict": "In use by another app: {list}",
-      "invalid": "Invalid shortcut format (e.g. Ctrl+Alt+K)"
-    },
-    "tests": {
-      "hello": "Start up",
-      "bye": "Shut down",
-      "busy": "AI working",
-      "question": "AI asks",
-      "done": "AI done",
-      "error": "AI error",
-      "music": "Demo music",
-      "focus": "⏱ Focus 1 min",
-      "clear": "Stop all"
-    },
-    "sleepEffect": "Sleep Effect",
-    "sleepEffectSub": "Falls asleep when nothing happens for a while",
-    "soundEffects": "Sound effects",
-    "demoTrack": "Cyber Synth Demo",
-    "minutesShort": "{n} min"
+    "demoTrack": "Cyber Synth Demo"
   },
   "settings": {
     "title": "LumaDock Settings",
@@ -1227,18 +1103,13 @@
     "ai": "AI & Chat",
     "apps": "Apps",
     "character": "Behaviour",
-    "characterTab": "Behaviour",
     "general": "General",
-    "news": "News",
+    "news": "Updates",
     "settings": "Settings",
-    "settingsSubtitle": "Make LumaDock completely yours",
-    "search": "Search",
+    "search": "Search settings",
     "light": "Light",
     "dark": "Dark",
     "unsaved": "Not saved yet",
-    "unsavedHelp": "You see it here already. The island gets it when you save.",
-    "saveAll": "Save",
-    "cancelAll": "Cancel",
     "savedAll": "Saved, LumaDock has it now",
     "cancelled": "Reverted",
     "noneFound": "Nothing found.",
@@ -1253,13 +1124,15 @@
     },
     "sub": {
       "home": "",
-      "connect": "Which AIs Robo keeps an eye on for you",
-      "general": "Language, notifications, animations and the island",
-      "character": "Its reactions, status lights and badges",
-      "ai": "Which AI Robo's chat talks to",
-      "apps": "Pick which apps are in your LumaDock",
-      "news": "What is new in LumaDock",
-      "studio": "Your companion on the island: who it is, its colours, its clothes and every face it can pull"
+      "connect": "Which AIs, music and code accounts work with LumaDock",
+      "general": "Language, look of this window and shortcuts",
+      "character": "How {name} reacts, its status lights and your badges",
+      "ai": "Who answers when you talk to {name}",
+      "apps": "Choose what is on your island",
+      "news": "Your version, and what is new in LumaDock",
+      "studio": "Your companion on the island: who it is, its colours, its clothes and every face it can pull",
+      "island": "How the island looks, where it sits and when it hides",
+      "notify": "What the island tells you, and when it stays quiet"
     },
     "greetings": {
       "night": "Good night{name}",
@@ -1267,10 +1140,10 @@
       "afternoon": "Good afternoon{name}",
       "evening": "Good evening{name}"
     },
-    "helloSub": "Robo keeps an eye on your AI and tells you when it is done or has a question.",
+    "helloSub": "{name} keeps an eye on your AI and tells you when it is done or has a question.",
     "history": "Activity",
     "searchHistory": "Search your activity",
-    "noHistory": "Nothing yet. When your AI finishes a job, it shows up here.",
+    "noHistory": "When your AI finishes a job, it shows up here.",
     "files": "{count} files",
     "filesOne": "{count} file",
     "secsShort": "{s} s",
@@ -1280,14 +1153,9 @@
     "statStreak": "days in a row",
     "today": "Today",
     "yesterday": "Yesterday",
-    "buddyTitle": "Tip: Robo Buddy",
-    "buddyText": "Drag Robo out of the island onto anything on your screen and ask what it says. Or let him check your spelling in Word.",
+    "buddyTitle": "Tip: take {name} with you",
+    "buddyText": "Drag your character out of the island onto anything on your screen and ask what it says.",
     "setupTitle": "Connect your AI",
-    "setupText": "Turn on Claude Code or Codex. Robo tells you when your AI is done, and he can answer your questions.",
-    "toConnect": "Connect",
-    "quick": "Jump to",
-    "qConnect": "Connections",
-    "qGeneral": "General",
     "agentState": {
       "running": "busy",
       "sending": "busy",
@@ -1308,23 +1176,23 @@
       ],
       "gemini": [
         "Gemini CLI",
-        "Follows your Gemini CLI sessions via lightweight hooks."
+        "Follows your Gemini CLI sessions in the terminal."
       ],
       "cursor": [
         "Cursor Agent",
-        "Follows Cursor coding sessions via hooks."
+        "Follows the coding agent in Cursor."
       ],
       "claude": [
         "Claude",
-        "The Claude app or claude.ai: Robo tells you when your answer is ready."
+        "The Claude app or claude.ai: hear when your answer is ready."
       ],
       "chatgpt": [
         "ChatGPT",
-        "The ChatGPT app or chatgpt.com: Robo tells you when your answer is ready."
+        "The ChatGPT app or chatgpt.com: hear when your answer is ready."
       ],
       "webMonitor": [
-        "Browser AI Monitor (Beta)",
-        "Unlock desktop & browser tracking for ChatGPT and Claude windows."
+        "Watch chat windows (beta)",
+        "Lets LumaDock follow the ChatGPT and Claude windows on this computer."
       ]
     },
     "cxOn": "Connected",
@@ -1335,89 +1203,34 @@
     "cxRestart": "Connected. Restart {name} once.",
     "cxCodexTrust": "Codex asks once whether you trust LumaDock: choose Yes.",
     "cxHow": "Turn on what you use. LumaDock does the rest: no windows to pick, no code.",
-    "spSub": "Spotify OAuth for playlist covers and remote devices. Redirect URI: http://127.0.0.1:8888/callback",
-    "spCustomIdTitle": "Custom Spotify Client ID (Optional)",
-    "spCustomIdDesc": "Uses LumaDock's Spotify app by default. Paste another 32-char Client ID if desired.",
-    "spCopyUri": "Copy URI",
-    "spUriCopied": "Redirect URI copied",
-    "spClientIdPh": "Custom Client ID (optional)…",
-    "spSaveConnect": "Save & Connect",
-    "spPinnedTitle": "Pinned Playlists (Add by URL)",
-    "spPinnedDesc": "Optionally paste an open.spotify.com/playlist/... link to pin a playlist cover.",
-    "aiHow": "Robo's chat uses the AI you turned on in Connections. Both on? Then you pick one in the chat.",
+    "spSub": "Your playlists, covers and speakers on the island",
+    "spCustomIdTitle": "Your own Spotify app",
+    "spCustomIdDesc": "Only needed when Spotify says you are not allowed to use LumaDock's own app.",
+    "spUriCopied": "Copied",
+    "spClientIdPh": "Client ID",
+    "spSaveConnect": "Save and connect",
+    "spPinnedTitle": "Pinned playlists",
+    "spPinnedDesc": "In Spotify: Share, Copy link. Paste it here.",
+    "aiHow": "{name} uses the AI you turned on in Connections. If both are on, you choose in the chat.",
     "aiClaude": "Uses your own Claude account, through Claude Code.",
     "aiCodexOut": "Sign in once with your ChatGPT account. No API key needed.",
     "aiOff": "Not connected yet",
     "aiConnect": "Connect",
-    "aiOpenAiCustomTitle": "OpenAI / Custom API (Ollama · OpenRouter · Gemini)",
-    "aiOpenAiEnterUrl": "Enter API key or local Ollama URL",
-    "aiOpenAiUseBtn": "Use for Buddy & Project",
+    "aiOpenAiCustomTitle": "Your own API",
+    "aiOpenAiEnterUrl": "Not set up yet",
+    "aiOpenAiUseBtn": "Use this one",
     "aiOpenAiSavedPh": "•••••••• (saved)",
-    "aiOpenAiClearKey": "Clear Key",
+    "aiOpenAiClearKey": "Remove key",
     "aiOpenAiTest": "Test",
-    "aiPanel": {
-      "saveError": "Could not save AI settings.",
-      "requestFailed": "This request failed.",
-      "tempKey": "Temporary dev key",
-      "apiKey": "API key",
-      "newKeyPlaceholder": "New key; existing key is not shown",
-      "saveKey": "Save Key",
-      "clearKey": "Remove Key",
-      "connectChatGpt": "Connect ChatGPT",
-      "installCodexStep": "Install Codex once in your project folder:",
-      "restartChatGptStep": "Then restart LumaDock and click Sign in with ChatGPT.",
-      "connectedChatGpt": "Connected to ChatGPT",
-      "useChatGptAccount": "Use your ChatGPT account",
-      "chatGptBrowserHint": "Sign in via the official page in your browser and choose your workspace.",
-      "chatGptCodexLimitHint": "Uses your existing Codex space and associated limits. No separate API key.",
-      "otherAccount": "Other account",
-      "testConnection": "Test connection",
-      "logOut": "Log out",
-      "completeBrowserLogin": "Complete the sign-in in your browser.",
-      "cancelLogin": "Cancel sign-in",
-      "customOpenAiApi": "Custom OpenAI API",
-      "keyEncrypted": "Your API key is safely encrypted.",
-      "enterOpenAiUrl": "Enter your OpenAI key or custom OpenAI-compatible Base URL (Ollama, OpenRouter).",
-      "customModelPh": "Or custom model (e.g. llama3.2)",
-      "saveModelUrl": "Save Model & URL",
-      "chooseAiPrompt": "Select the AI your assistant should use.",
-      "devAccountHint": "LumaDock account sign-in is coming later. Using API configuration in the meantime.",
-      "devSettings": "Advanced Settings",
-      "envKeyActive": "A key is configured via environment variable.",
-      "viaLumaDock": "Via your LumaDock account",
-      "recommended": "Recommended",
-      "ownOpenAi": "Custom OpenAI",
-      "ownApiKey": "Your own API key",
-      "configured": "Configured",
-      "configure": "Set up",
-      "localAi": "Local AI",
-      "ollamaExample": "e.g. Ollama",
-      "later": "Later",
-      "chatGptConnectedMsg": "ChatGPT is connected. You can return to Project.",
-      "loggedOutMsg": "You have been logged out.",
-      "connectionOkMsg": "Connection successful.",
-      "enterKeyFirst": "Enter a key first.",
-      "keySavedMsg": "Key saved safely.",
-      "keyRemovedMsg": "Key removed.",
-      "modelUrlSavedMsg": "Model & URL saved.",
-      "statsRow": "{done} tasks done · {badges}/{total} achievements"
-    },
     "stats": "{done} tasks done",
     "badges": "{badges} of {total} badges",
-    "tasksMore": "{count} more tasks",
-    "earned": "Earned at {count} tasks",
-    "tasksLeft": "Earn more by finishing tasks",
     "tagOn": "Connected",
     "gptIn": "Signed in{email}{plan}",
     "login": "Sign in with ChatGPT",
     "logout": "Sign out",
     "cancel": "Cancel",
     "loggingIn": "Check your browser to sign in…",
-    "inApp": "In your LumaDock",
-    "notIn": "Not in your LumaDock",
     "always": "Always on",
-    "soon": "More apps are coming",
-    "soonHelp": "Got an idea for an app? Tell us at lumadock.app.",
     "packsTitle": "Packs",
     "packsFree": "LumaDock is free. A pack adds apps to it: pay once, keep them forever.",
     "packsHave": "You have: {list}",
@@ -1429,106 +1242,17 @@
     "codeRemove": "Remove the code from this PC",
     "seePacks": "See packs",
     "locked": "In the {pack}",
-    "unlock": "Unlock",
     "packNames": {
       "focus": "Focus pack",
       "music": "Music pack",
       "style": "Style pack"
     },
-    "added": "{name} is in your LumaDock",
-    "removed": "{name} was removed",
-    "appsCatalog": {
-      "claude": [
-        "AI Assistants",
-        "Claude Code and Codex: Robo shows whether your AI is busy, has a question or is done."
-      ],
-      "buddy": [
-        "Robo Buddy",
-        "Grab Robo out of the island, drop him on anything and ask about it. Or let him check your spelling."
-      ],
-      "spotify": [
-        "Spotify",
-        "What is playing, with controls. Robo dances along."
-      ],
-      "focus": [
-        "Focus",
-        "A focus timer. Robo keeps distractions away for a while."
-      ],
-      "tray": [
-        "Shelf",
-        "Drop files into the island and grab them again later."
-      ],
-      "clips": [
-        "Clipboard",
-        "Your last copies. Click one to copy it again."
-      ],
-      "note": [
-        "Note",
-        "One quick note, always at hand."
-      ],
-      "cpu": [
-        "System Monitor",
-        "Live CPU and RAM usage gauge on your home dashboard."
-      ],
-      "net": [
-        "System & Network",
-        "Live CPU, RAM, GPU, disk, network speed, Ping, Speedtest and Top Processes."
-      ],
-      "weather": [
-        "Weather & Calendar",
-        "Live temperature, 3-day forecast and one-click meeting join."
-      ],
-      "market": [
-        "Markets Ticker",
-        "Live USD/TRY, EUR/TRY and crypto exchange rates."
-      ],
-      "dev": [
-        "Dev Hub",
-        "Active Git branch status, open localhost ports and instant translator."
-      ],
-      "command": [
-        "Quick Command",
-        "Press Ctrl+Alt+Space anywhere for math, FX conversion and color history."
-      ],
-      "picker": [
-        "Color Picker",
-        "Pick the HEX color of any pixel on screen in one click."
-      ],
-      "clock": [
-        "Clock",
-        "The time on your home screen."
-      ],
-      "settings": [
-        "Settings",
-        "This app. Always there via the gear."
-      ],
-      "github": [
-        "GitHub & Git",
-        "Contribution streaks, heatmap, active PR/Issues, stargazers and local Git status."
-      ],
-      "ports": [
-        "Ports & Infra",
-        "Listening TCP ports, Docker containers, logs and File Locksmith."
-      ],
-      "translate": [
-        "Translate",
-        "Dedicated multilingual instant text translator."
-      ],
-      "devtools": [
-        "Dev Tools",
-        "Mini HTTP API tester, Webhook catcher, JWT, JSON, Base64, Diff and SHA-256."
-      ],
-      "vault": [
-        "2FA & Vault",
-        "Encrypted TOTP 2FA authenticator, secrets manager and password generator."
-      ]
-    },
     "updateAvailable": "Update available: {version}",
     "upToDateVersion": "You are up to date: v{version}{hash}",
-    "currentUpdating": "Current: v{version}{hash} · Auto updating",
-    "releasesOnly": "Checks tagged releases of WhoIsMrSentry/LumaDock every 4 hours",
+    "currentUpdating": "You have v{version}{hash}",
+    "releasesOnly": "LumaDock looks for a new version every 4 hours and installs it when it quits",
     "updateNowBtn": "Update Now",
-    "checkUpdatesBtn": "Check Updates",
+    "checkUpdatesBtn": "Check for updates",
     "checkingGithubToast": "Checking GitHub releases…",
     "upToDateToast": "You are up to date: v{version}{hash} verified.",
     "downloadingUpdate": "Downloading update…",
@@ -1539,7 +1263,7 @@
     "restartToUpdateBtn": "Restart & Update",
     "manualUpdateHint": "This copy ({type}) can't update itself: download the new version from GitHub.",
     "downloadBtn": "Download",
-    "betaChannel": "Beta updates",
+    "betaChannel": "Beta versions",
     "betaOnToast": "Beta updates on",
     "betaOffToast": "Beta updates off: stable releases only",
     "updateCheckFailed": "Update check failed: {error}",
@@ -1556,7 +1280,6 @@
     "checksumUnavailable": "Update checksum verification is unavailable.",
     "checksumMismatch": "Checksum mismatch for downloaded installer.",
     "openingDownloadPage": "Opening download page…",
-    "onGithub": "View on GitHub",
     "newsError": "The news could not be loaded. Are you online?",
     "retry": "Try again",
     "beta": "beta",
@@ -1565,13 +1288,67 @@
     "statGhStreak": "GitHub Streak",
     "statLongest": "Longest",
     "ghContributions": "contributions",
-    "ghConnectSub": "Connect your GitHub username or token for streaks, PRs and activity",
+    "ghConnectSub": "Your streak, pull requests and activity on the island",
     "ghCliDetected": "gh CLI signed in as @{user}",
-    "ghClearToken": "Clear Token",
-    "ghAccountTitle": "Account & Token",
-    "ghAccountDesc": "Saved token is encrypted with Windows DPAPI",
+    "ghClearToken": "Remove token",
+    "ghAccountTitle": "Account and token",
+    "ghAccountDesc": "Your username is enough for your streak. A token adds private repositories; it is kept encrypted on this computer.",
     "studio": "Character Studio",
-    "qStudio": "Character Studio"
+    "island": "Island",
+    "notify": "Alerts",
+    "searchPage": "Page",
+    "advanced": "More options",
+    "spOn": "Connected: playlists, covers and your devices",
+    "spOff": "Spotify is disconnected",
+    "spAgainTitle": "Something not working?",
+    "spAgainDesc": "Give LumaDock permission again. Nothing is lost.",
+    "spStep1": "Create an app on",
+    "spStep2": "Give it this Redirect URI:",
+    "spStep3": "Paste its Client ID here.",
+    "cxMusic": "Music",
+    "cxCode": "Code",
+    "ghUserPh": "GitHub username",
+    "ghRefreshed": "GitHub is up to date",
+    "aiOwn": "With your own account",
+    "aiApi": "With an API",
+    "aiApiSub": "OpenAI, OpenRouter, Gemini, or a model on this computer with Ollama",
+    "aiAddress": "Address",
+    "aiModel": "Model",
+    "aiKey": "API key (not needed for Ollama)",
+    "aiSaveUse": "Save and use",
+    "aiWorks": "Connection successful.",
+    "appsMore": "Outside the island",
+    "appsCount": "{on} of {total} apps are on. What you turn off disappears from the island; nothing in it is deleted.",
+    "whatsNew": "What is new",
+    "betaSub": "Get new versions earlier. They may still have rough edges.",
+    "appsAbout": {
+      "spotify": "What is playing, with lyrics, playlists and speakers",
+      "mixer": "The volume of every app on its own",
+      "claude": "What Claude Code, Codex, Gemini and Cursor are doing",
+      "relay": "Hand work from one AI to another, run scripts",
+      "tray": "Drop files on the island and take them out later",
+      "clips": "Your last copies, OCR and QR codes",
+      "note": "Quick notes, to-dos and prompts",
+      "github": "Streak, pull requests, issues and your local branch",
+      "ports": "Open ports and Docker containers",
+      "devtools": "API tester, JWT, JSON, Base64, diff and hashes",
+      "vault": "2FA codes, secrets and strong passwords, encrypted",
+      "command": "Find anything, calculate and convert",
+      "studio": "Snips on your screen, pinned and see-through windows",
+      "picker": "The colour of any pixel on your screen",
+      "focus": "A focus timer with ambient sounds",
+      "net": "CPU, memory, disk, network and speed test",
+      "weather": "The forecast, and your next meeting",
+      "market": "Exchange rates and crypto",
+      "translate": "Translate text right on the island",
+      "clock": "The time, always there"
+    },
+    "saveAll": "Save",
+    "cancelAll": "Cancel",
+    "buddyName": "Desktop companion",
+    "buddyAbout": "Drag your character out of the island, drop it on anything and ask about it.",
+    "unsavedHelp": "You already see it here. The island gets it when you save.",
+    "noHistoryYet": "Nothing yet"
   },
   "snip": {
     "hint": "Drag to select region · Esc cancel",
@@ -2190,6 +1967,321 @@
       "battery_gauge": "Battery",
       "cc_usage": "Claude usage",
       "sponsor": "Sponsor"
+    }
+  },
+  "options": {
+    "tryIt": "Click to see it",
+    "toStudio": "Character Studio",
+    "groups": {
+      "lights": {
+        "title": "Status lights",
+        "sub": "The colour of the eyes while your AI works, is done or fails"
+      },
+      "life": {
+        "title": "Life",
+        "sub": "Click a row to see it"
+      },
+      "sleep": {
+        "title": "Sleep",
+        "sub": ""
+      },
+      "badges": {
+        "title": "Badges",
+        "sub": "{won} of {total} earned"
+      },
+      "app": {
+        "title": "LumaDock",
+        "sub": ""
+      },
+      "shortcuts": {
+        "title": "Keyboard shortcuts",
+        "sub": "They work everywhere, also when LumaDock is not in front"
+      },
+      "more": {
+        "title": "Reset and quit"
+      },
+      "look": {
+        "title": "Look and movement",
+        "sub": ""
+      },
+      "place": {
+        "title": "Place",
+        "sub": ""
+      },
+      "fullscreen": {
+        "title": "Games and films",
+        "sub": "When an app fills the whole screen"
+      },
+      "now": {
+        "title": "On the Now page",
+        "sub": ""
+      },
+      "alerts": {
+        "title": "Tell me",
+        "sub": ""
+      },
+      "gauges": {
+        "title": "Show on the island",
+        "sub": ""
+      }
+    },
+    "items": {
+      "lang": {
+        "title": "Language",
+        "sub": "For the island and this window"
+      },
+      "theme": {
+        "title": "This window",
+        "sub": "The island itself is always dark"
+      },
+      "login": {
+        "title": "Start with the computer",
+        "sub": "LumaDock is there as soon as you sign in"
+      },
+      "notchSim": {
+        "title": "Pretend there is a notch",
+        "sub": "Shows how the island wraps around the camera of a MacBook"
+      },
+      "lightBusy": {
+        "title": "Busy or asking",
+        "sub": "Your AI is working, or waits for you"
+      },
+      "lightDone": {
+        "title": "Done",
+        "sub": "The job is finished"
+      },
+      "lightError": {
+        "title": "Error",
+        "sub": "Something went wrong"
+      },
+      "faces": {
+        "title": "Expressions",
+        "sub": "A face for every mood and every kind of work"
+      },
+      "blink": {
+        "title": "Blinking",
+        "sub": "Blinks now and then, and sometimes winks"
+      },
+      "dance": {
+        "title": "Dance to music",
+        "sub": "Moves to the beat while something plays"
+      },
+      "startup": {
+        "title": "Say hello",
+        "sub": "Waves when LumaDock starts"
+      },
+      "hunger": {
+        "title": "Energy",
+        "sub": "Gets hungry when no task was finished for a while",
+        "full": "{name} is {pct}% full. Every finished task feeds it."
+      },
+      "sleep": {
+        "title": "Fall asleep",
+        "sub": "When nothing happens for a while"
+      },
+      "sleepMin": {
+        "title": "Asleep after",
+        "sub": "Moving the mouse to the island wakes it up"
+      },
+      "islandStyle": {
+        "title": "Style",
+        "sub": "Aurora glows along, Glass lets light through, Obsidian is plain black"
+      },
+      "speed": {
+        "title": "Speed",
+        "sub": "How fast the island opens and closes"
+      },
+      "appAnim": {
+        "title": "Page transitions",
+        "sub": "Pages flow into each other"
+      },
+      "weatherFx": {
+        "title": "Weather on the island",
+        "sub": "Soft rain, snow or sunlight, like outside"
+      },
+      "confetti": {
+        "title": "Confetti",
+        "sub": "After a long task or a finished focus session"
+      },
+      "alignment": {
+        "title": "Side",
+        "sub": "Along the top edge of the screen"
+      },
+      "displayIndex": {
+        "title": "Screen",
+        "sub": "Where the island lives"
+      },
+      "topOffset": {
+        "title": "Space above",
+        "sub": "Leaves room for a bar at the top of your screen"
+      },
+      "menuBarFit": {
+        "title": "Keep the menu bar free",
+        "sub": "Stays clear of the clock and the icons next to it"
+      },
+      "haptics": {
+        "title": "Feel it on the trackpad",
+        "sub": "A soft tap when something happens on the island"
+      },
+      "fullscreenHide": {
+        "title": "Hide the island",
+        "sub": "It comes back when you leave full screen"
+      },
+      "fullscreenQuiet": {
+        "title": "Stay small",
+        "sub": "Does not open when the mouse passes over it"
+      },
+      "city": {
+        "title": "Weather",
+        "sub": "Your city",
+        "placeholder": "For example Istanbul",
+        "wrong": "This name is too long."
+      },
+      "calendarUrl": {
+        "title": "Calendar",
+        "sub": "The secret iCal (.ics) link of your calendar: shows your next meeting",
+        "placeholder": "https://….ics",
+        "wrong": "A calendar link starts with https:// or webcal://"
+      },
+      "chimes": {
+        "title": "Sounds",
+        "sub": "A short sound when your AI is done, asks or fails"
+      },
+      "notify": {
+        "title": "System notifications",
+        "sub": "Also as a normal notification of your computer"
+      },
+      "warnAt": {
+        "title": "AI limit almost used up",
+        "sub": "Warns when this much of your 5-hour limit is used"
+      },
+      "batteryWarn": {
+        "title": "Battery low",
+        "sub": "Of this computer and Bluetooth devices"
+      },
+      "focusDnd": {
+        "title": "Quiet while you focus",
+        "sub": "No alerts while the focus timer runs"
+      },
+      "volumeHud": {
+        "title": "Volume",
+        "sub": "When you change the volume"
+      },
+      "miniHud": {
+        "title": "Computer load",
+        "sub": "CPU, memory and download speed, always in view"
+      }
+    },
+    "values": {
+      "lang": {
+        "en": "English",
+        "tr": "Türkçe"
+      },
+      "theme": {
+        "system": "Like the system",
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "islandStyle": {
+        "aurora": "Aurora",
+        "glass": "Glass",
+        "obsidian": "Obsidian"
+      },
+      "speed": {
+        "fast": "Fast",
+        "normal": "Calm"
+      },
+      "alignment": {
+        "left": "Left",
+        "center": "Middle",
+        "right": "Right"
+      },
+      "displayIndex": {
+        "main": "Main screen"
+      },
+      "topOffset": {
+        "0": "None",
+        "8": "8 px",
+        "18": "18 px",
+        "28": "28 px"
+      },
+      "sleepMin": {
+        "5": "5 min",
+        "10": "10 min",
+        "30": "30 min"
+      },
+      "warnAt": {
+        "70": "70%",
+        "80": "80%",
+        "90": "90%",
+        "0": "Never"
+      }
+    },
+    "lights": {
+      "classic": "Classic",
+      "soft": "Soft",
+      "contrast": "High contrast",
+      "own": "Your own colour"
+    },
+    "shortcuts": {
+      "press": "Press keys…",
+      "help": "Ctrl or Alt with another key. Delete turns it off, Esc keeps it.",
+      "off": "Off",
+      "pages": "Go straight to a page",
+      "reset": "Back to the defaults",
+      "taken": "Another app already uses this. Choose other keys.",
+      "twin": "{keys} is already “{other}”.",
+      "saved": "Shortcut saved",
+      "cleared": "Shortcut turned off",
+      "names": {
+        "command": "Search and commands",
+        "snip": "Snip the screen",
+        "pin": "Keep a window on top",
+        "shield": "Hide windows from screen sharing",
+        "hide": "Hide the island for a moment",
+        "sticky": "New sticky note",
+        "home": "Now",
+        "spotify": "Media",
+        "claude": "AI",
+        "focus": "Focus",
+        "clips": "Clipboard",
+        "note": "Notes",
+        "github": "GitHub",
+        "weather": "Weather"
+      }
+    },
+    "reset": {
+      "title": "Back to the defaults",
+      "sub": "All options. Your character, language, city and calendar stay.",
+      "button": "Reset",
+      "done": "Press Save to keep the defaults"
+    },
+    "power": {
+      "restart": "Restart LumaDock",
+      "restartSub": "Closes it and opens it again",
+      "restartButton": "Restart",
+      "quit": "Quit LumaDock",
+      "quitSub": "Also from the icon next to the clock",
+      "quitButton": "Quit"
+    },
+    "tests": {
+      "title": "Try the island",
+      "sub": "See every state without waiting for your AI",
+      "names": {
+        "hello": "Hello",
+        "bye": "Goodbye",
+        "busy": "AI is busy",
+        "question": "AI asks",
+        "done": "AI is done",
+        "error": "AI has an error",
+        "music": "Music plays",
+        "focus": "Focus, 1 minute",
+        "clear": "Stop everything"
+      }
+    },
+    "screen": {
+      "title": "Claude Code is done",
+      "sub": "12 files · 4 min"
     }
   }
 }
