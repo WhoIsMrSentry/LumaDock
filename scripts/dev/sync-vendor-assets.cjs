@@ -25,7 +25,10 @@ const ICONS = {
   shirt: 'shirt', calendar: 'calendar', bell: 'bell', moon: 'moon', sun: 'sun', focus: 'focus', monitor: 'monitor',
   studio: 'app-window', relay: 'shield-check', mirror: 'scan-face', more: 'ellipsis', back: 'arrow-left', link: 'link',
   undo: 'undo-2', phone: 'smartphone', qr: 'qr-code', scanText: 'scan-text',
-  dice: 'dices', smile: 'smile', stop: 'square', reset: 'rotate-ccw'
+  dice: 'dices', smile: 'smile', stop: 'square', reset: 'rotate-ccw',
+  power: 'power', keyboard: 'keyboard', bolt: 'zap', party: 'party-popper', expand: 'maximize', gauge: 'gauge', award: 'award', crown: 'crown', layers: 'layers',
+  flask: 'flask-conical', transition: 'blend', alignTop: 'panel-top', offset: 'move-vertical', wave: 'hand', flame: 'flame', news: 'newspaper', sliders: 'sliders-horizontal',
+  chevronDown: 'chevron-down', done: 'circle-check', upload: 'upload', info: 'info'
 };
 
 function svgInner(file) {
