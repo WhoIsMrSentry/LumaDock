@@ -21,9 +21,8 @@
 
   // ---- the character on the stage (drawn by the canvas under this page) ----
   /* global drawHome, drawGhost, hit, currentView, mode, spotifyState, setView */
-  const baseDrawHome = drawHome;
   drawHome = function (area) {
-    if (!pageRoot || pageRoot.style.display === 'none') return baseDrawHome(area);
+    if (!pageRoot || pageRoot.style.display === 'none') return; // the island is still opening
     const stage = stageRect(area);
     // Under the speech bubble, with room for the tallest hat.
     const who = window.__lumadockCharacter, top = 42, room = stage.height - top - 6;
@@ -37,7 +36,7 @@
     return { x, y: area.y, width: STAGE_W, height: area.height };
   }
 
-  // ---- island height: the old canvas home asked for 200 px (ai-monitor-ui.js); Now needs room for the stage ----
+  // ---- island height: room for the stage ----
   /* global targetHeight */
   const NOW_HEIGHT = 292;
   const baseTargetHeight = targetHeight;
