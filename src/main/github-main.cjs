@@ -2,8 +2,6 @@
 // GitHub Developer Hub Backend: Contribution Calendar & Streaks, Open PRs/Issues,
 // Recent Stargazers, Following Activity Feed, and GitHub Actions CI/CD Status.
 const { execFile } = require('node:child_process');
-const fs = require('node:fs');
-const path = require('node:path');
 
 const GITHUB_API = 'https://api.github.com';
 const GITHUB_GRAPHQL = 'https://api.github.com/graphql';

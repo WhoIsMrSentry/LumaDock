@@ -12,6 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { generateQrDataUrl } = require('../shared/qr.cjs');
 const { explainCron, nextCronRuns, testRegex, encryptVaultBackup, decryptVaultBackup } = require('../shared/dev-kit.cjs');
+const { nativeFile } = require('./bundled-runtime.cjs');
 const {
   readLinuxBrightness,
   setLinuxBrightness,
@@ -27,7 +28,7 @@ const {
 } = require('./darwin-helpers.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-const HW_TOOLS_PS = path.join(__dirname, '..', 'native', 'hardware-tools.ps1');
+const HW_TOOLS_PS = nativeFile('hardware-tools.ps1');
 
 const execFileAsync = (bin, args, timeout = 5000) => new Promise((resolve, reject) => {
   execFile(bin, args, { windowsHide: true, timeout, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {

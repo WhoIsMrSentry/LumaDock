@@ -14,6 +14,7 @@ const chatgpt = require('./chatgpt-provider');
 const { t, getLanguage, normalizeLang } = require('../shared/i18n.cjs');
 const { runOcrFromFile } = require('./dev-tools-main.cjs');
 const { darwinWindowAt, darwinCaptureRect } = require('./darwin-helpers.cjs');
+const { nativeFile } = require('./bundled-runtime.cjs');
 let ai = null; // { resolveAIConfig, openAIRequest, extractResponseText } from project-mode-main.js
 
 let layer = null, layerDisplay = null, follow = null, lang = '';
@@ -57,7 +58,7 @@ function debugShot(data) {
 function ps(args, timeout = 30000) {
   if (process.platform !== 'win32') return Promise.reject(new Error(bt('monitor.errors.workerPlatform')));
   return new Promise((resolve, reject) => {
-    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '..', 'native', 'buddy-look.ps1'), ...args.map(String)],
+    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', nativeFile('buddy-look.ps1'), ...args.map(String)],
       { windowsHide: true, timeout, maxBuffer: 32 * 1024 * 1024 }, (error, stdout) => {
         const out = String(stdout || '').trim();
         try {
@@ -79,7 +80,7 @@ let eyes = null, eyesBuf = '', eyesId = 0;
 const waiting = new Map();
 function startEyes() {
   if (process.platform !== 'win32' || eyes) return;
-  eyes = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '..', 'native', 'buddy-helper.ps1'), '-Skip', String(process.pid)], { windowsHide: true });
+  eyes = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', nativeFile('buddy-helper.ps1'), '-Skip', String(process.pid)], { windowsHide: true });
   eyes.stdout.setEncoding('utf8');
   eyes.stdout.on('data', chunk => {
     eyesBuf += chunk;

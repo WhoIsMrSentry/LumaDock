@@ -707,7 +707,7 @@ function saveAIKey(
         false,
 
       error:
-        'This API key does not appear valid.'
+        t('project.errors.keyInvalid')
     };
   }
 
@@ -738,7 +738,7 @@ function saveAIKey(
         false,
 
       error:
-        'Unknown key type.'
+        t('project.errors.keyUnknown')
     };
   }
 
@@ -780,7 +780,7 @@ function clearAIKey(
         false,
 
       error:
-        'Onbekend sleuteltype.'
+        t('project.errors.keyUnknown')
     };
   }
 
@@ -796,33 +796,19 @@ function clearAIKey(
 // MODEL
 // ============================================================
 
-function setOpenAIModel(
-  model
-) {
-  if (
-    !ALLOWED_OPENAI_MODELS.has(
-      model
-    )
-  ) {
-    return {
-      ok:
-        false,
+function setOpenAIModel(model) {
+  const name = String(model || '').trim();
+  if (!isAllowedModelId(name)) return { ok: false, error: t('project.errors.modelUnsupported') };
+  saveAISettingsRaw({ ...loadAISettingsRaw(), openaiModel: name });
+  return getPublicAISettings();
+}
 
-      error:
-        t('project.errors.modelUnsupported')
-    };
-  }
 
-  const settings =
-    loadAISettingsRaw();
-
-  settings.openaiModel =
-    model;
-
-  saveAISettingsRaw(
-    settings
-  );
-
+/** Another service that speaks the same language (Ollama, LM Studio…): https, or http on this computer. */
+function setOpenAIBaseUrl(baseUrl) {
+  const address = normalizeOpenAIBaseUrl(baseUrl);
+  if (!address) return { ok: false, error: t('project.errors.addressInvalid') };
+  saveAISettingsRaw({ ...loadAISettingsRaw(), openaiBaseUrl: address });
   return getPublicAISettings();
 }
 
@@ -831,71 +817,19 @@ function setOpenAIModel(
 // TEST OPENAI
 // ============================================================
 
-async function testOpenAIConnection(
-  key
-) {
-  if (!key) {
-    return {
-      ok:
-        false,
-
-      error:
-        t('project.errors.noApiKey')
-    };
-  }
-
+async function testOpenAIConnection({ key, baseUrl } = {}) {
+  const address = normalizeOpenAIBaseUrl(baseUrl) || DEFAULT_OPENAI_BASE_URL;
+  if (!key && !isLocalBaseUrl(address)) return { ok: false, error: t('project.errors.noApiKey') };
   try {
-    const response =
-      await fetch(
-        'https://api.openai.com/v1/models',
-        {
-          headers: {
-            Authorization:
-              `Bearer ${key}`
-          }
-        }
-      );
-
-    if (
-      !response.ok
-    ) {
-      let errorText =
-        '';
-
-      try {
-        const data =
-          await response.json();
-
-        errorText =
-          data?.error?.message ||
-          '';
-
-      } catch {}
-
-      return {
-        ok:
-          false,
-
-        error:
-          errorText ||
-          `OpenAI HTTP ${response.status}`
-      };
-    }
-
-    return {
-      ok:
-        true
-    };
-
+    const response = await fetch(`${address}/models`, {
+      headers: { Authorization: `Bearer ${key || 'local'}` },
+      signal: AbortSignal.timeout(15000)
+    });
+    if (response.ok) return { ok: true };
+    const data = await response.json().catch(() => null);
+    return { ok: false, error: data?.error?.message || `HTTP ${response.status}` };
   } catch (error) {
-    return {
-      ok:
-        false,
-
-      error:
-        error.message ||
-        t('project.errors.connectionFailed')
-    };
+    return { ok: false, error: error.message || t('project.errors.connectionFailed') };
   }
 }
 
@@ -927,9 +861,7 @@ async function testSelectedAI() {
     };
   }
 
-  return testOpenAIConnection(
-    config.key
-  );
+  return testOpenAIConnection(config);
 }
 
 

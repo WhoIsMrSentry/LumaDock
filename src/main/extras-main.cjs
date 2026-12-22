@@ -15,6 +15,7 @@ const { setupStickyNotes } = require('./sticky-notes-main.cjs');
 const { setupShelf } = require('./shelf-main.cjs');
 const { getSystemVolume, applyVolumeCommand, readLinuxBluetooth } = require('./linux-helpers.cjs');
 const { readLinuxFullscreenState } = require('./linux-window.cjs');
+const { nativeFile } = require('./bundled-runtime.cjs');
 const {
   getDarwinVolume,
   applyDarwinVolumeCommand,
@@ -234,7 +235,7 @@ function setup(electron) {
       return;
     }
     if (process.platform !== 'win32' || volumeChild || stopping) return;
-    volumeChild = spawn(POWERSHELL, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '..', 'native', 'volume-watch.ps1'), '-Parent', String(process.pid)],
+    volumeChild = spawn(POWERSHELL, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', nativeFile('volume-watch.ps1'), '-Parent', String(process.pid)],
       { windowsHide: true, shell: false, stdio: ['ignore', 'pipe', 'ignore'] });
     hasClipSeqWatcher = true;
     let buffer = '';

@@ -10,6 +10,7 @@ const { generateQrDataUrl } = require('../shared/qr.cjs');
 const { evaluateMath, evaluateConversion } = require('../shared/command-eval.cjs');
 const { readLinuxNetBytes, scanLinuxPorts, runLinuxOcr } = require('./linux-helpers.cjs');
 const { runDarwinOcr } = require('./darwin-helpers.cjs');
+const { nativeFile } = require('./bundled-runtime.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const DEV_COMMON_PORTS = new Set([80, 443, 3000, 3001, 3333, 4000, 4200, 4321, 5000, 5001, 5173, 5174, 5432, 5500, 6006, 6379, 8000, 8080, 8081, 8443, 8888, 9000, 27017]);
@@ -139,7 +140,7 @@ async function runOcrFromFile(filePath, lang = '') {
   if (process.platform === 'win32') {
     try {
       const args = ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
-        '-File', path.join(__dirname, '..', 'native', 'ocr-win.ps1'), '-ImagePath', filePath];
+        '-File', nativeFile('ocr-win.ps1'), '-ImagePath', filePath];
       if (lang === 'tr' || lang === 'en') args.push('-Lang', lang === 'tr' ? 'tr' : 'en-US');
       const out = await execFileAsync(POWERSHELL, args, { timeout: 10000 });
       const idx = out.indexOf('{');

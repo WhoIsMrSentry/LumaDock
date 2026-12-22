@@ -2,10 +2,9 @@
 // LumaDock Studio Backend: Per-App Core Audio Mixer, Output Device Switcher, Smart Ducking,
 // Win32 Window Pin/Opacity/Ghost, Persistent Vault (Clips/Prompts/Todos), ZIP & Media Tools,
 // Snip & Pin Coordinator, Context Engine, and Cross-AI Relay.
-const { execFile, spawn } = require('node:child_process');
+const { execFile } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { analyzeClipboardContent, isSensitiveOwner } = require('../shared/content-detective.cjs');
 const { createZipFromPaths } = require('./zip-files.cjs');
@@ -13,6 +12,7 @@ const { freeName } = require('../shared/shelf-store.cjs');
 const { setupSnipAndPin } = require('./snip-pin-main.cjs');
 const { createContextEngine } = require('./context-engine.cjs');
 const { listAudioMixer, controlAudioApp, setAudioDevice } = require('./linux-helpers.cjs');
+const { nativeFile } = require('./bundled-runtime.cjs');
 const {
   listDarwinAudioMixer,
   controlDarwinAudioApp,
@@ -24,8 +24,8 @@ const {
 const i18n = require('../shared/i18n.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-const AUDIO_MIXER_PS = path.join(__dirname, '..', 'native', 'audio-sessions.ps1');
-const WIN_TOOLS_PS = path.join(__dirname, '..', 'native', 'window-tools.ps1');
+const AUDIO_MIXER_PS = nativeFile('audio-sessions.ps1');
+const WIN_TOOLS_PS = nativeFile('window-tools.ps1');
 
 const execPsJson = (scriptPath, args, timeout = 5000) => new Promise((resolve, reject) => {
   if (process.platform !== 'win32') { resolve({ ok: false, unsupported: true }); return; }

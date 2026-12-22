@@ -37,23 +37,12 @@
     spotifyAddPlaylistUrl: payload => ipcRenderer.invoke('spotify:add-playlist-url', payload),
     spotifyRemoveCustomPlaylist: id => ipcRenderer.invoke('spotify:remove-custom-playlist', id),
     spotifyLyrics: query => ipcRenderer.invoke('spotify:lyrics', query),
-    spotifyGetConfig: () => ipcRenderer.invoke('spotify:get-config'),
-    spotifySetClientId: clientId => ipcRenderer.invoke('spotify:set-client-id', clientId),
     spotifySeek: positionMs =>
       ipcRenderer.invoke('spotify:seek', positionMs),
-    spotifyDisconnect: () =>
-      ipcRenderer.invoke('spotify:disconnect'),
     onMediaStateChanged: callback => subscribe('media:state-changed', callback),
     onMediaArtworkLoaded: callback => subscribe('media:artwork-loaded', callback),
     onSpotifyAuthUpdated: callback => subscribe('spotify:auth-updated', callback),
 
-    projectGet: () => ipcRenderer.invoke('project:get'),
-    projectChoose: () => ipcRenderer.invoke('project:choose'),
-    projectRescan: () => ipcRenderer.invoke('project:rescan'),
-    projectSearch: query =>
-      ipcRenderer.invoke('project:search', { query }),
-    projectRead: (file, line = 1) =>
-      ipcRenderer.invoke('project:read', { file, line }),
 
     projectAgentGet: () => ipcRenderer.invoke('project-agent:get'),
   projectAgentOpen: () => ipcRenderer.invoke('project-agent:open'),
@@ -77,25 +66,6 @@
     projectV2ChatReset: file =>
       ipcRenderer.invoke('projectv2:chat-reset', { file }),
 
-    aiSettingsGet: () => ipcRenderer.invoke('ai-settings:get'),
-    aiSettingsSetProvider: provider =>
-      ipcRenderer.invoke('ai-settings:set-provider', provider),
-    aiSettingsSetKey: (type, key) =>
-      ipcRenderer.invoke('ai-settings:set-key', { type, key }),
-    aiSettingsClearKey: type =>
-      ipcRenderer.invoke('ai-settings:clear-key', type),
-    aiSettingsSetModel: model =>
-      ipcRenderer.invoke('ai-settings:set-model', model),
-    aiSettingsSetBaseUrl: baseUrl =>
-      ipcRenderer.invoke('ai-settings:set-base-url', baseUrl),
-    aiSettingsTest: () =>
-      ipcRenderer.invoke('ai-settings:test'),
-    aiSettingsChatGPTLogin: () =>
-      ipcRenderer.invoke('ai-settings:chatgpt-login'),
-    aiSettingsChatGPTCancel: () =>
-      ipcRenderer.invoke('ai-settings:chatgpt-cancel'),
-    aiSettingsChatGPTLogout: () =>
-      ipcRenderer.invoke('ai-settings:chatgpt-logout'),
 
     aiMonitorGet: () => ipcRenderer.invoke('ai-monitor:get'),
     aiMonitorWindows: () => ipcRenderer.invoke('ai-monitor:windows'),
@@ -132,9 +102,7 @@
     onBrightness: callback => subscribe('extras:brightness', callback),
     onTrayBusy: callback => subscribe('extras:tray-busy', callback),
     onAudioPeak: callback => subscribe('extras:audio-peak', callback),
-    volumeSet: level => ipcRenderer.invoke('extras:volume-set', level),
     volumeStep: delta => ipcRenderer.invoke('extras:volume-step', delta),
-    volumeMute: () => ipcRenderer.invoke('extras:volume-mute'),
     onPrivacy: callback => subscribe('extras:privacy', callback),
     onFullscreen: callback => subscribe('extras:fullscreen', callback),
     onDownloads: callback => subscribe('extras:downloads', callback),
@@ -151,10 +119,8 @@
     clipsClear: () => ipcRenderer.invoke('extras:clips-clear'),
     clipsOcr: (id, copy = true) => ipcRenderer.invoke('extras:clip-ocr', { id, copy }),
     clipsSetQr: (id, qrText) => ipcRenderer.invoke('extras:clip-set-qr', { id, qrText }),
-    ocrImage: (dataUrl, copy = true) => ipcRenderer.invoke('extras:ocr-image', { dataUrl, copy }),
     colorsGet: () => ipcRenderer.invoke('extras:colors-get'),
     colorsAdd: (hex, rgb) => ipcRenderer.invoke('extras:colors-add', { hex, rgb }),
-    colorsClear: () => ipcRenderer.invoke('extras:colors-clear'),
     telemetryGet: () => ipcRenderer.invoke('extras:telemetry'),
     portsGet: () => ipcRenderer.invoke('extras:ports'),
     portKill: pid => ipcRenderer.invoke('extras:port-kill', { pid }),
@@ -184,7 +150,6 @@
     screenSourceGet: () => ipcRenderer.invoke('extras:screen-source-get'),
     screenSourcesList: () => ipcRenderer.invoke('extras:screen-sources-list'),
     recordingSave: base64 => ipcRenderer.invoke('extras:recording-save', { base64 }),
-    pinsList: () => ipcRenderer.invoke('extras:pins-list'),
     pinsClear: () => ipcRenderer.invoke('extras:pins-clear'),
     mediaZip: paths => ipcRenderer.invoke('extras:media-zip', { paths }),
     mediaRead: filePath => ipcRenderer.invoke('extras:media-read', { path: filePath }),
@@ -196,7 +161,6 @@
     shieldSet: on => ipcRenderer.invoke('extras:shield-set', { on: Boolean(on) }),
     focusSync: (active, addMinutes = 0, dnd = true) => ipcRenderer.invoke('extras:focus-sync', { active: Boolean(active), addMinutes, dnd: dnd !== false }),
     workspaceLaunch: id => ipcRenderer.invoke('extras:workspace-launch', { id }),
-    workspaceSave: ws => ipcRenderer.invoke('extras:workspace-save', ws),
     workspaceDelete: id => ipcRenderer.invoke('extras:workspace-delete', { id }),
     standupCopy: () => ipcRenderer.invoke('extras:standup-copy'),
     aiTimeline: () => ipcRenderer.invoke('extras:ai-timeline'),
@@ -210,8 +174,6 @@
     onContext: callback => subscribe('extras:context', callback),
     onFlowAlert: callback => subscribe('extras:flow-alert', callback),
     onWatchdog: callback => subscribe('extras:watchdog', callback),
-    onWindowUpdate: callback => subscribe('extras:window', callback),
-    onWindowState: callback => subscribe('extras:window-state', callback),
     onToast: callback => subscribe('extras:toast', callback),
     onPins: callback => subscribe('extras:pins', callback),
     onSnipAi: callback => subscribe('extras:snip-ai', callback),
@@ -223,9 +185,6 @@
     noteGet: () => ipcRenderer.invoke('extras:note-get'),
     noteSet: text => ipcRenderer.invoke('extras:note-set', { text }),
     stickyNoteCreate: payload => ipcRenderer.invoke('extras:sticky-create', payload || {}),
-    stickyNotesList: () => ipcRenderer.invoke('extras:sticky-list'),
-    stickyNoteOpen: id => ipcRenderer.invoke('extras:sticky-open', { id }),
-    stickyNoteDelete: id => ipcRenderer.invoke('extras:sticky-delete', { id }),
     onShortcut: callback => subscribe('extras:shortcut', callback),
     shortcutsGet: () => ipcRenderer.invoke('extras:shortcuts-get'),
     shortcutsSet: payload => ipcRenderer.invoke('extras:shortcuts-set', payload),
@@ -257,12 +216,6 @@
       ipcRenderer.invoke('island:get-notch-info'),
     onNotchInfo: callback =>
       subscribe('island:notch-info', callback),
-    setIslandState: state =>
-      ipcRenderer.send('island:set-state', state),
-    setMode: mode =>
-      ipcRenderer.send('window:set-mode', mode),
-    openUrl: url =>
-      ipcRenderer.send('lumadock:open-url', url),
     close: () =>
       ipcRenderer.send('window:close'),
     restart: () =>
@@ -272,8 +225,6 @@
     loginSet: on =>
       ipcRenderer.invoke('app:login-set', Boolean(on)),
     onLoginChanged: callback => subscribe('app:login-changed', callback),
-    notify: (title, body, url) =>
-      ipcRenderer.send('lumadock:notify', { title, body, url }),
     onPointer: callback =>
       subscribe('companion:pointer', callback),
     onGoodbye: callback =>

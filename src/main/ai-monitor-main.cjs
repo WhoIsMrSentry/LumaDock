@@ -8,6 +8,7 @@ const { PROVIDERS, observe, Session, resolveNativeError } = require('./ai-monito
 const { createHub } = require('./claude-code-hooks.cjs');
 const { darwinFindWindowPid, darwinFocusPid } = require('./darwin-helpers.cjs');
 const { t, getLanguage, onLanguageChange } = require('../shared/i18n.cjs');
+const { nativeFile } = require('./bundled-runtime.cjs');
 
 class NativeWorker {
   constructor(options = {}) { this.spawn = options.spawn || spawn; this.platform = options.platform || process.platform; this.queue = Promise.resolve(); this.serial = 0; }
@@ -20,7 +21,7 @@ class NativeWorker {
     if (this.child) return;
     if (this.platform !== 'win32') throw new Error(t('monitor.errors.workerPlatform'));
     const executable = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-    const child = this.spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Mta', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '..', 'native', 'windows-ai-access.ps1')],
+    const child = this.spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Mta', '-ExecutionPolicy', 'Bypass', '-File', nativeFile('windows-ai-access.ps1')],
       { windowsHide: true, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
     this.child = child; this.decoder = new StringDecoder('utf8'); this.buffer = ''; this.stderr = '';
     child.stdout.on('data', data => {
