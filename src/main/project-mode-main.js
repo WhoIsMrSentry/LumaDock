@@ -679,6 +679,7 @@ function setAIProvider(
   saveAISettingsRaw(
     settings
   );
+  if (provider === 'openai') app.emit('lumadock-ai-chosen', 'api');
 
   return getPublicAISettings();
 }
@@ -2552,4 +2553,9 @@ const projectEditor = require('./project-editor-main')({ resolveProjectFile, loa
 require('./project-agent-main')({ loadProjectPath, listProjectFiles, resolveAIConfig, chatgpt, openAIRequest, extractResponseText }, projectEditor);
 
 // Robo the buddy: grab him out of the island and ask about anything on screen (uses the AI from Settings → AI)
-require('./buddy-main.cjs')({ resolveAIConfig, openAIRequest, extractResponseText });
+/** Your own API, for the chat with the character. chosen: "Use this one" in Settings. */
+function customAI() {
+  const s = loadAISettingsRaw(), key = decrypt(s.openaiKey);
+  return { provider: 'openai', chosen: s.provider === 'openai', ready: Boolean(key) || isLocalBaseUrl(s.openaiBaseUrl), key, baseUrl: s.openaiBaseUrl, model: s.openaiModel };
+}
+require('./buddy-main.cjs')({ customAI, openAIRequest, extractResponseText });

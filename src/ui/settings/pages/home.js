@@ -22,8 +22,8 @@
     keep(next) {
       if (!next?.list) return;
       AI.all = next;
-      W.dot('connect', !next.list.some(c => c.on && !c.soon));
-      W.dot('ai', !AI.on('claudecode') && !AI.on('codex'));
+      W.dot('connect', !next.list.some(c => c.on && !c.soon) && !next.ollama?.on);
+      W.dot('ai', !AI.on('claudecode') && !AI.on('codex') && !next.ollama?.on);
     },
     tile: (id, off = false, small = false) => h`<span class="tile ${small ? 'tile--sm' : ''} ${off ? 'is-off' : ''}" style="--tint:${AI.of(id).tint}"><ld-icon name="${AI.of(id).icon}"></ld-icon></span>`,
     /** What it is doing: a coloured word. */
@@ -66,10 +66,10 @@
       <div class="card heat">${github.days.slice(-182).map(d => h`<i data-lv="${d.level || 0}" title="${d.date}: ${d.count || 0}"></i>`)}</div></section>`;
   }
   function jobs(all) {
-    const q = query.toLocaleLowerCase(W.locale()), list = all.filter(j => !q || `${j.prompt} ${j.project} ${j.name}`.toLocaleLowerCase(W.locale()).includes(q)).slice(0, 60);
+    const q = query.toLocaleLowerCase(W.locale()), list = all.filter(j => !q || `${j.prompt} ${j.said || ''} ${j.project} ${j.name}`.toLocaleLowerCase(W.locale()).includes(q)).slice(0, 60);
     if (!list.length) return h`<div class="card"><ld-empty icon="${all.length ? 'search' : 'clock'}" heading="${t(all.length ? 'noneFound' : 'noHistoryYet')}" text="${all.length ? '' : t('noHistory')}"></ld-empty></div>`;
     const days = []; for (const j of list) { const last = days.at(-1); if (last && sameDay(last[0].at, j.at)) last.push(j); else days.push([j]); }
-    return days.map(day => h`<p class="day">${dayName(day[0].at)}</p><div class="card">${day.map(j => h`<div class="job">${AI.tile(BY_NAME[j.name], false, true)}<div><p>${j.prompt}</p><small>${[new Date(j.at).toLocaleTimeString(W.locale(), { hour: '2-digit', minute: '2-digit' }), j.name, j.project, j.files && files(j.files), j.seconds && took(j.seconds)].filter(Boolean).join(' · ')}</small></div><span class="state state--${j.result}">${gt('status.' + j.result)}</span></div>`)}</div>`);
+    return days.map(day => h`<p class="day">${dayName(day[0].at)}</p><div class="card">${day.map(j => h`<div class="job">${AI.tile(BY_NAME[j.name], false, true)}<div><p>${j.prompt}</p>${j.said && h`<p class="job__said">${j.said}</p>`}<small>${[new Date(j.at).toLocaleTimeString(W.locale(), { hour: '2-digit', minute: '2-digit' }), j.name, j.project, j.files && files(j.files), j.seconds && took(j.seconds)].filter(Boolean).join(' · ')}</small></div><span class="state state--${j.result}">${gt('status.' + j.result)}</span></div>`)}</div>`);
   }
 
   W.page('home', {
@@ -81,11 +81,13 @@
       return h`${hero(on)}<div class="kpis">${kpi('done', '#c6e994', W.info().done ?? 0, t('statDone'))}${kpi('calendar', '#8fb8ff', today, t('statToday'))}${days}</div>
         ${heat()}
         <section class="block" data-key="history"><header class="block__head"><h2>${t('history')}</h2>${all.length > 5 && h`<label class="find"><ld-icon name="search"></ld-icon><input class="ld-input" id="histSearch" type="search" placeholder="${t('searchHistory')}" autocomplete="off" spellcheck="false"></label>`}</header>${jobs(all)}</section>
+        <div class="tip" data-key="guide"><ld-icon name="walk"></ld-icon><div><b>${t('guideTitle')}</b><p>${t('guideText')}</p></div><button type="button" class="ld-btn" data-act="guide">${t('guideStart')}</button></div>
         <div class="tip" data-key="tip"><ld-icon name="wave"></ld-icon><div><b>${t('buddyTitle')}</b><p>${t('buddyText')}</p></div></div>`;
     },
     input: el => { if (el.id === 'histSearch') { query = el.value.trim(); W.draw(); } },
+    acts: { guide: () => W.get({ kind: 'demo', id: 'guide' }) },
     leave: () => { query = ''; },
     start: () => AI.load(), // the red dots in the menu
-    find: () => [{ key: 'history', title: t('history'), icon: 'clock', sub: t('searchHistory') }]
+    find: () => [{ key: 'guide', title: t('guideTitle'), icon: 'walk', sub: t('guideText') }, { key: 'history', title: t('history'), icon: 'clock', sub: t('searchHistory') }]
   });
 })(window);

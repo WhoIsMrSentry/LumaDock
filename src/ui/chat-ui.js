@@ -11,6 +11,7 @@
   const style = document.createElement('style'); style.textContent = `
 #lumadock-chat{position:absolute;z-index:60;display:none;color:#f2f2f4;font:12.5px/1.5 "Inter Variable","Segoe UI Variable Text","Segoe UI",sans-serif;pointer-events:auto}
 #lumadock-chat *{box-sizing:border-box}
+#lumadock-chat .cr-back{position:absolute;left:12px;top:8px;z-index:1}
 #lumadock-chat .cr-top{position:absolute;left:92px;right:14px;top:10px;height:26px;display:flex;align-items:center;gap:8px}
 #lumadock-chat .cr-ctx{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:7px;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.08);font-size:11.5px;font-weight:600;color:#e8e8ef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lumadock-chat .cr-ctx i{width:7px;height:7px;border-radius:50%;background:#5ee07a;box-shadow:0 0 6px #5ee07a;flex:none}
@@ -65,6 +66,8 @@
 #lumadock-chat .cr-input input::placeholder{color:#8a8a96}
 #lumadock-chat .cr-input button{width:26px;height:26px;margin-right:5px;border:0;border-radius:50%;background:#fff;color:#111;font:700 14px "Inter Variable","Segoe UI",sans-serif;cursor:pointer;flex:none}
 #lumadock-chat .cr-input button:disabled{opacity:.4;cursor:default}
+#lumadock-chat .cr-square{display:block;width:9px;height:9px;margin:auto;border-radius:2px;background:#111}
+#lumadock-chat .cr-part:empty{display:none}
 #lumadock-chat .cr-shot{position:absolute;inset:40px 14px 12px 92px;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(10,10,18,.94);border-radius:14px;cursor:zoom-out}
 #lumadock-chat .cr-shot img{max-width:100%;max-height:calc(100% - 24px);border-radius:8px;box-shadow:0 0 0 1px rgba(255,255,255,.2)}
 #lumadock-chat .cr-shot small{color:#a9a9b6;font-size:11px}`;
@@ -91,11 +94,12 @@
 
   // context: what Robo looked at ({ app, title, word, picture }) or null; messages: { who: 'me' | 'ai', ... }
   let waitingFix = false, waitingType = '';
+  let turn = 0, part = ''; // which question we wait for; the answer so far (a model on this computer tells it bit by bit)
   let context = null, messages = [], waiting = false, visible = false, holdUntil = 0, zoom = false, readFrom = false, toEnd = false;
   // Which AI answers: the ones connected in LumaDock → Connections (Claude Code → Claude, Codex → Codex).
-  // { agents: [{ id, name }], current } — null until asked. Two connected: a little switch in the top bar.
+  // { agents: [{ id, name, model }], current, fixer } — null until asked. Two connected: a little switch in the top bar.
   let aiState = null;
-  const AI_DOT = { claudecode: '#d97757', codex: '#3b82f6' };
+  const AI_DOT = { claudecode: '#d97757', codex: '#3b82f6', ollama: '#e6e9ef', api: '#b983ff' };
   const refreshAi = () => api.buddyAi?.().then(n => { if (JSON.stringify(n) !== JSON.stringify(aiState)) { aiState = n; render(); } }).catch(() => {});
   const ct = (key, params) => (window.__lumadockT ? window.__lumadockT('buddy.chat.' + key, params) : key);
   const CHIP_IDS = ['explain', 'explain_error', 'translate', 'summary', 'spelling'];
@@ -119,11 +123,13 @@
     const pill = context ? `<div class="cr-ctx"><i></i>${photo}<span>${esc(context.app || ct('part'))}</span><button type="button" data-do="forget" title="${esc(ct('forget'))}">×</button></div>` : '';
     const agents = aiState?.agents || [];
     const via = !aiState ? '' : agents.length > 1
-      ? `<div class="cr-pick" title="${esc(ct('which'))}">${agents.map(a => `<button type="button" data-ai="${a.id}" class="${a.id === aiState.current ? 'on' : ''}" style="--c:${AI_DOT[a.id]}"><i></i>${esc(a.name)}</button>`).join('')}</div>`
-      : agents.length ? `<span class="cr-via" title="${esc(ct('gives'))}">via ${esc(agents[0].name)}</span>`
+      ? `<div class="cr-pick" title="${esc(ct('which'))}">${agents.map(a => `<button type="button" data-ai="${a.id}" class="${a.id === aiState.current ? 'on' : ''}" style="--c:${AI_DOT[a.id]}" title="${esc(a.model || a.name)}"><i></i>${esc(a.name)}</button>`).join('')}</div>`
+      : agents.length ? `<span class="cr-via" title="${esc(ct('gives'))}">${esc([agents[0].name, agents[0].model].filter(Boolean).join(' · '))}</span>`
       : `<button type="button" class="cr-via off" data-do="setup">${esc(ct('connect'))}</button>`;
-    const ctx = `<div class="cr-top">${pill}${via}${messages.length ? `<button type="button" class="cr-new" data-do="new">${esc(ct('fresh'))}</button>` : ''}</div>`;
+    const ctx = `<button type="button" class="ld-btn ld-btn--ghost ld-btn--sm ld-btn--icon cr-back" data-back aria-label="${esc(window.__lumadockT?.('common.back') || '')}"><ld-icon name="back"></ld-icon></button><div class="cr-top">${pill}${via}${messages.length ? `<button type="button" class="cr-new" data-do="new">${esc(ct('fresh'))}</button>` : ''}</div>`;
     const shot = zoom && context?.picture ? `<div class="cr-shot" data-do="zoom"><img src="${esc(context.picture)}" alt=""><small>${esc(ct('sent'))}</small></div>` : '';
+    // Changing files of your project is for Claude or Codex. Another AI answers here? Then the button says who does it.
+    const fixer = aiState?.fixer, canFix = context?.project && (fixer || !agents.length), byFixer = fixer && fixer.id !== aiState.current ? ' · ' + esc(fixer.name) : '';
     const lastAnswer = [...messages].reverse().find(m => m.who === 'ai' && !m.error);
     const msgs = messages.map(m => {
       const fresh = m.fresh ? ' cr-in' : ''; m.fresh = false;
@@ -145,16 +151,16 @@
         if (!m.decided) html += `<div class="cr-ask">${esc(ct('mayI', { files: [...new Set(m.plan.changes.map(c => c.file.split('/').pop()))].join(', ') }))}</div><div class="cr-yn"><button type="button" class="cr-act" data-do="fix-yes">${esc(ct('yes'))}</button><button type="button" class="cr-no" data-do="fix-no">${esc(ct('no'))}</button></div>`;
       }
       if (m.fixed) html = `<div class="cr-done">${esc(ct('fixed', { project: m.project || '' }))}</div>` + html + (m.changes?.length ? diff(m.changes) : '');
-      if (m === lastAnswer && context?.project && !m.fixed && !m.fixes && !m.plan && !waiting) html += `<button type="button" class="cr-act" data-kind="fix">${chipIco('fixMore')}${ct('chips.fixMore')}</button>`;
+      if (m === lastAnswer && canFix && !m.fixed && !m.fixes && !m.plan && !waiting) html += `<button type="button" class="cr-act" data-kind="fix">${chipIco('fixMore')}${ct('chips.fixMore')}${byFixer}</button>`;
       return `<div class="cr-ai${fresh}">${html}</div>`;
-    }).join('') + (waiting ? `<div class="cr-wait"><i></i><i></i><i></i><span>${esc(waitingType ? ct('typing', { file: waitingType }) : waitingFix ? ct('fixing', { project: context?.project || '' }) : ct('thinking'))}</span></div>` : '');
+    }).join('') + (waiting ? `<div class="cr-ai cr-part">${md(part)}</div><div class="cr-wait"><i></i><i></i><i></i><span>${esc(waitingType ? ct('typing', { file: waitingType }) : waitingFix ? ct('fixing', { project: context?.project || '' }) : ct('thinking'))}</span></div>` : '');
     const chipsArr = CHIP_IDS.map(k => [k, ct('chips.' + k)]);
-    const chipList = context?.project ? [chipsArr[0], ['fix', ct('chips.fix')], ...chipsArr.slice(1, 4)] : chipsArr;
+    const chipList = canFix ? [chipsArr[0], ['fix', ct('chips.fix') + byFixer], ...chipsArr.slice(1, 4)] : chipsArr;
     const ocrChip = context?.picture ? `<button type="button" data-do="ocr">${chipIco('ocr')}${ct('chips.ocr')}</button>` : '';
     const chips = !messages.length && !waiting ? `<div class="cr-chips">${chipList.map(([k, label]) => `<button type="button" data-kind="${k}" class="${k === 'fix' ? 'cr-hot' : ''}">${chipIco(k)}${label}</button>`).join('')}${ocrChip}</div>` : '';
     const placeholder = messages.length ? ct('more') : context ? ct('about') : ct('any');
     root.innerHTML = `${ctx}${shot}<div class="cr-msgs">${msgs}</div>${chips}
-      <div class="cr-input"><input type="text" maxlength="2000" placeholder="${esc(placeholder)}" aria-label="${esc(ct('label'))}"><button type="button" data-do="send" ${waiting ? 'disabled' : ''} aria-label="${esc(ct('send'))}">↑</button></div>`;
+      <div class="cr-input"><input type="text" maxlength="2000" placeholder="${esc(placeholder)}" aria-label="${esc(ct('label'))}">${waiting && !waitingFix && !waitingType ? `<button type="button" data-do="stop" aria-label="${esc(ct('stop'))}" title="${esc(ct('stop'))}"><i class="cr-square"></i></button>` : `<button type="button" data-do="send" ${waiting ? 'disabled' : ''} aria-label="${esc(ct('send'))}">↑</button>`}</div>`;
     const input = root.querySelector('input'); input.value = keep; if (focused) input.focus();
     // a new answer: show it from its start (with your question above it), not its end
     const list = root.querySelector('.cr-msgs'), mine = [...list.querySelectorAll('.cr-me')].pop();
@@ -168,13 +174,15 @@
     if (waiting) return;
     const label = text || ct('chips.' + kind) || '';
     const history = messages.filter(m => !m.error).map(m => ({ who: m.who, text: String(m.text || '').slice(0, 2000) })).slice(-8);
+    const mine = ++turn; part = '';
     messages.push({ who: 'me', text: label, fresh: true }); waiting = true; waitingFix = kind === 'fix'; render();
     window.__lumadockChime?.('send');
     window.__lumadockFeel?.('focus', 60000);
     let r;
     const curLang = window.__lumadockLang ? window.__lumadockLang() : 'en';
     try { r = await api.buddyAsk(kind, text, history, curLang); } catch (e) { r = { ok: false, error: String(e?.message || e) }; }
-    waiting = false; readFrom = true; holdUntil = performance.now() + 10000; shineUntil = performance.now() + 4000; // stay open a moment so you see the answer
+    if (mine !== turn) return; // stopped, or a new chat: nobody waits for this one
+    waiting = false; part = ''; readFrom = true; holdUntil = performance.now() + 10000; shineUntil = performance.now() + 4000; // stay open a moment so you see the answer
     if (r?.ok && r.plan) { toEnd = true; holdUntil = performance.now() + 30000; } // waiting for your yes
     messages.push(r?.ok ? { who: 'ai', text: r.answer || '', fixes: r.word ? r.fixes || [] : null, fixed: !!r.fixed, project: r.project || '', plan: r.plan || null, fresh: true } : { who: 'ai', error: r?.error || ct('wrong'), fix: r?.fix || '', fresh: true });
     waitingFix = false;
@@ -183,7 +191,20 @@
     render();
   }
 
+  /** Nobody waits for the answer any more. What is there already stays. */
+  function letGo(keepPart) {
+    if (!waiting) return;
+    turn++; api.buddyStop?.(); waiting = waitingFix = false; window.__lumadockFeel?.('neutral', 1);
+    if (keepPart) messages.push({ who: 'ai', text: part ? part + ' …' : ct('stopped'), fresh: !part }); part = '';
+  }
+  api.onBuddyPart?.(text => { // only this piece: what you are typing below is left alone
+    if (!waiting || typeof text !== 'string') return; part = text; holdUntil = performance.now() + 10000;
+    const list = root.querySelector('.cr-msgs'), el = root.querySelector('.cr-part'); if (!el) return;
+    const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40; el.innerHTML = md(text); if (atEnd) list.scrollTop = list.scrollHeight;
+  });
+
   root.addEventListener('click', async e => {
+    if (e.target.closest('[data-back]')) { ld.goBack('chat', 'ai'); return; }
     if (e.target.closest('[data-do="zoom"]')) { zoom = !zoom; render(); return; }
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.kind) return ask(b.dataset.kind, '');
@@ -198,7 +219,8 @@
       window.__lumadockChime?.(r?.ok ? 'reply' : 'error');
       render(); return;
     }
-    if (act === 'new') { messages = []; render(); input?.focus(); }
+    if (act === 'stop') { letGo(true); render(); root.querySelector('input')?.focus(); }
+    if (act === 'new') { letGo(false); messages = []; render(); root.querySelector('input')?.focus(); }
     if (act === 'forget') { context = null; zoom = false; api.buddyForget?.(); render(); }
     if (act === 'setup') api.settingsOpen?.('connect');
     if (b.dataset.ai) { aiState = await api.buddyUseAi?.(b.dataset.ai) || aiState; render(); }
@@ -236,7 +258,7 @@
 
   // Robo dropped on something: the island opens here with what he saw (buddy-main.cjs).
   api.onBuddyChat?.(ctx => {
-    context = ctx && ctx.app !== undefined ? ctx : null; messages = []; waiting = false; zoom = false; holdUntil = performance.now() + 15000;
+    letGo(false); context = ctx && ctx.app !== undefined ? ctx : null; messages = []; waiting = false; zoom = false; holdUntil = performance.now() + 15000;
     if (ctx?.ai && typeof ctx.ai === 'object') aiState = ctx.ai;
     setView('chat'); setMode('expanded'); render();
     setTimeout(() => root.querySelector('input')?.focus(), 350);
@@ -247,7 +269,7 @@
   // ---- Robo's stage: the whole island under the header is his ----
   // No box: a soft glow that runs from the black island into warm orange (Claude) or violet (Codex).
   // Shared with the Claude Code page (ai-monitor-ui.js). [r, g, b] of the glow and of the light.
-  const STAGES = { claude: [[196, 92, 40], [255, 178, 120]], codex: [[44, 120, 236], [130, 190, 255]] };
+  const STAGES = { claude: [[196, 92, 40], [255, 178, 120]], codex: [[44, 120, 236], [130, 190, 255]], ollama: [[96, 112, 140], [214, 224, 240]], api: [[124, 84, 210], [200, 170, 255]] };
   function stageRect(area) { const x = islandBounds.x + 8, y = area.y - 6; return { x, y, width: islandBounds.width - 16, height: Math.max(80, islandBounds.height - y - 8) }; }
   window.__lumadockStageRect = stageRect;
   // Places a DOM page on the stage (the page helper adds its own margin, so take that off again).
@@ -293,7 +315,7 @@
   window.__lumadockDrawChat = area => {
     const last = messages[messages.length - 1], colour = s => window.__lumadockStateColour?.(s) || null;
     const tint = waiting ? colour('running') : last?.who === 'ai' && last.error ? colour('error') : last?.who === 'ai' && performance.now() < shineUntil ? colour('done') : null;
-    window.__lumadockRoboStage(area, aiState?.current === 'codex' ? 'codex' : 'claude', waiting, tint);
+    window.__lumadockRoboStage(area, aiState?.current || 'claude', waiting, tint);
   };
 
   function loop() {

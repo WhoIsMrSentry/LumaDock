@@ -104,7 +104,7 @@
     },
     set(req) { set(req.key, req.value); return { options: options() }; },
     reset() { reset(); return { options: options() }; },
-    demo(req) { if (req.id === 'peek') { window.ld.live.news.sample(wanted().peekTime); return; } window.__lumadockPreviewDemo(req.id, OPTIONS.check('lightBusy', req.value)); },
+    demo(req) { if (req.id === 'guide') { window.ld.guide.start(); return; } if (req.id === 'peek') { window.ld.live.news.sample(wanted().peekTime); return; } window.__lumadockPreviewDemo(req.id, OPTIONS.check('lightBusy', req.value)); },
     test(req) { if (OPTIONS.TESTS.includes(req.id)) island.test(req.id); },
     async shortcut(req) { // works at once: the system has to agree with it
       const r = await window.lumadock.shortcutsSet(req.id === 'reset' ? { reset: true } : { shortcuts: { [req.id]: String(req.value ?? '') } });

@@ -356,7 +356,8 @@
       "optOrangeDesc": "Sıcak ve samimi",
       "planDefault": "## Karanlık mod\n1. Başlığa tema anahtarı ekle\n2. Tercihi localStorage içine kaydet\n3. Tüm renkler için CSS değişkenleri kullan\n4. Her iki temayı test et"
     },
-    "stepNow": "{doing}: {what}"
+    "stepNow": "{doing}: {what}",
+    "onlyPicture": "Gönderilen bir resim"
   },
   "checkWindows": {
     "unavailable": "Windows bağlantısı kullanılamıyor.",
@@ -557,7 +558,7 @@
       "forget": "Buna bakmayı bırak",
       "which": "Hangi YZ yanıtlasın",
       "gives": "Yanıtları bu YZ veriyor",
-      "connect": "Claude Code veya Codex bağla",
+      "connect": "Bir yapay zeka bağla",
       "fresh": "Yeni sohbet",
       "sent": "Robo bunu gördü ve yapay zekaya gönderdi · kapatmak için tıklayın",
       "login": "ChatGPT ile giriş yap",
@@ -586,7 +587,9 @@
       "line": "satır {line}",
       "inWord": "Word'de çalışıyor…",
       "applied": "{total} düzeltmeden {applied} tanesi Word'e değişiklik olarak eklendi.",
-      "failed": "Bu işlem başarısız oldu."
+      "failed": "Bu işlem başarısız oldu.",
+      "stop": "Durdur",
+      "stopped": "Durduruldu."
     },
     "apps": {
       "explorer": "Dosya Gezgini",
@@ -598,7 +601,7 @@
       "pagesThinking": "{pages} sayfa okundu. Düşünüyor…"
     },
     "errors": {
-      "connectFirst": "Önce Claude Code veya Codex bağlayın, ardından yanıtlayabilirim.",
+      "connectFirst": "Önce bir yapay zeka bağlayın (Claude, Codex veya Ollama), ardından yanıtlayabilirim.",
       "signInChatGptFirst": "Codex'in yanıtlayabilmesi için bir kez ChatGPT ile giriş yapın.",
       "claudeTimeout": "Claude yanıt vermekte çok gecikti. Lütfen tekrar deneyin.",
       "claudeMissing": "Bu bilgisayarda Claude Code bulunamadı.",
@@ -614,7 +617,20 @@
       "pairingDenied": "Eşleştirme reddedildi.",
       "pairingExpired": "Eşleştirme süresi doldu.",
       "pairingTimeout": "Eşleştirme zaman aşımına uğradı.",
-      "wordBusy": "Word şu anda meşgul. Kısa süre sonra tekrar deneyin."
+      "wordBusy": "Word şu anda meşgul. Kısa süre sonra tekrar deneyin.",
+      "connectCoder": "Bir projenin dosyalarını yalnızca Claude Code veya Codex değiştirebilir. Önce birini bağlayın.",
+      "apiSilent": "API'niz boş bir yanıt verdi.",
+      "ollamaOff": "Ollama çalışmıyor. Başlatın, sonra tekrar sorun.",
+      "ollamaMissing": "Ollama bu bilgisayarda kurulu değil.",
+      "ollamaGone": "Seçtiğiniz model artık Ollama'da yok. Başka birini seçin.",
+      "ollamaEmpty": "Ollama'da henüz model yok. Önce bir tane indirin.",
+      "ollamaSlow": "Model çok uzun sürdü. Daha küçük bir model daha hızlıdır.",
+      "ollamaStopped": "Durduruldu.",
+      "ollamaSilent": "Model boş bir yanıt verdi. Tekrar sorun ya da başka bir model seçin.",
+      "ollamaSays": "Ollama diyor ki: {why}",
+      "ollamaAddress": "Bu adres kullanılamaz. Bu bilgisayarı, kendi ağınızdaki bir bilgisayarı veya https ile başlayan bir adresi yazın.",
+      "ollamaName": "Bu bir model adı değil. Örnek: gemma3:4b",
+      "ollamaBusy": "Zaten bir model indiriliyor."
     }
   },
   "project": {
@@ -972,7 +988,7 @@
     "spSaveConnect": "Kaydet ve bağla",
     "spPinnedTitle": "Sabitlenen çalma listeleri",
     "spPinnedDesc": "Spotify'da Paylaş, Bağlantıyı kopyala deyin. Buraya yapıştırın.",
-    "aiHow": "{name}, Bağlantılar'da açtığınız yapay zekayı kullanır. İkisi de açıksa sohbette seçersiniz.",
+    "aiHow": "{name}, Bağlantılar'da açtığınız yapay zekayı kullanır. Birden fazlası açıksa sohbette seçersiniz.",
     "aiClaude": "Claude Code üzerinden kendi Claude hesabınızı kullanır.",
     "aiCodexOut": "ChatGPT hesabınızla bir kez giriş yapın. API anahtarı gerekmez.",
     "aiOff": "Henüz bağlı değil",
@@ -1073,10 +1089,10 @@
     "ghRefreshed": "GitHub güncellendi",
     "aiOwn": "Kendi hesabınızla",
     "aiApi": "Bir API ile",
-    "aiApiSub": "OpenAI, OpenRouter, Gemini veya bu bilgisayarda Ollama ile çalışan bir model",
+    "aiApiSub": "OpenAI, OpenRouter, Gemini veya OpenAI gibi çalışan başka bir adres",
     "aiAddress": "Adres",
     "aiModel": "Model",
-    "aiKey": "API anahtarı (Ollama için gerekmez)",
+    "aiKey": "API anahtarı (bu bilgisayardaki bir adres için gerekmez)",
     "aiSaveUse": "Kaydet ve kullan",
     "aiWorks": "Bağlantı başarılı.",
     "appsMore": "Adanın dışında",
@@ -1111,7 +1127,45 @@
     "buddyAbout": "Karakterinizi adadan çıkarın: altındakini sorun ya da görev çubuğunda yaşasın.",
     "unsavedHelp": "Burada hemen görürsünüz. Ada, kaydettiğinizde alır.",
     "noHistoryYet": "Henüz bir şey yok",
-    "cxToolsNote": "Yeni oturumlarda çalışır. Yapay zekanız ilk seferde bu araçları kullanıp kullanamayacağını sorar."
+    "cxToolsNote": "Yeni oturumlarda çalışır. Yapay zekanız ilk seferde bu araçları kullanıp kullanamayacağını sorar.",
+    "ollama": {
+      "title": "Bu bilgisayardaki yapay zeka",
+      "sub": "Karakteriniz, kendi bilgisayarınızda çalışan bir modelle yanıt verebilir: ücretsiz ve hesap gerektirmez.",
+      "starting": "Ollama başlatılıyor…",
+      "gone": "{model} artık Ollama'da yok. Başka bir model seçin.",
+      "sleeps": "{model} · Ollama uyuyor, soru sorduğunuzda başlar.",
+      "noAnswer": "{url} adresinden yanıt yok",
+      "uses": "{model} ile yanıt veriyor.",
+      "found": "Bu bilgisayarda bulundu, {count} model var.",
+      "empty": "Ollama çalışıyor ama henüz modeli yok. Aşağıdan bir tane indirin.",
+      "off": "Kurulu ama çalışmıyor.",
+      "missing": "Henüz kurulu değil. Ücretsizdir ve hesap gerektirmez.",
+      "disconnect": "Bağlantıyı kes",
+      "start": "Başlat",
+      "get": "Ollama'yı indir",
+      "cloud": "Bu model Ollama'nın sunucularında çalışır: sorularınız ve ekran görüntüleri oraya gider.",
+      "private": "Sorularınız ve ekran görüntüleri bu bilgisayardan çıkmaz.",
+      "elsewhere": "Sorularınız ve ekran görüntüleri {url} adresine gider.",
+      "model": "Model",
+      "modelSub": "Görebilen bir model ekran görüntülerini de anlar.",
+      "blind": "Bu model göremez. Ekran görüntüsünün kendisi yerine içindeki yazıyı alır.",
+      "pick": "Bir model seçin…",
+      "isCloud": "bulut",
+      "sees": "görebilir",
+      "pulling": "{model} indiriliyor",
+      "pulled": "%{percent} · {done} / {all}",
+      "more": "Model indir",
+      "moreSub": "Birini seçin ya da Ollama kütüphanesindeki herhangi bir modelin adını yazın.",
+      "pullFailed": "İndirme olmadı: {why}",
+      "pullLost": "İndirme yarıda kaldı. Tekrar deneyin: kaldığı yerden sürer.",
+      "namePh": "Model adı, örneğin gemma3:4b",
+      "pull": "İndir",
+      "library": "Tüm modeller",
+      "addressSub": "Bunu yalnızca Ollama ağınızdaki başka bir bilgisayarda çalışıyorsa değiştirin."
+    },
+    "guideTitle": "Tanıtım turu",
+    "guideText": "Adada neyin nerede olduğunu bir dakikada görün. Parlayan yere basmanız yeterli.",
+    "guideStart": "Turu başlat"
   },
   "snip": {
     "hint": "Sürükleyerek alan seçin · Esc iptal",
@@ -2217,7 +2271,8 @@
         "snip": "Ekrandan parça kes",
         "ruler": "Ekranda ölç",
         "sticky": "Yeni yapışkan not",
-        "hide": "Adayı bir süre gizle"
+        "hide": "Adayı bir süre gizle",
+        "guide": "Tanıtım turu"
       },
       "action": "Eylem",
       "kind": {
@@ -2616,5 +2671,59 @@
     "stay": "Burada dursun",
     "studio": "Karakter Stüdyosu",
     "home": "Adaya dönsün"
+  },
+  "guide": {
+    "yes": "Göster",
+    "no": "Gerek yok",
+    "skip": "Turu geç",
+    "next": "İleri",
+    "open": "Aç",
+    "press": "Parlayan yere basın",
+    "finish": "Bitir",
+    "connect": "Hesaplarımı bağla",
+    "count": "{total} adımdan {step}.",
+    "space": "Boşluk",
+    "steps": {
+      "hello": {
+        "title": "Merhaba, ben {name}!",
+        "text": "Ekranınızın üst kenarında yaşıyorum. Neyin nerede olduğunu göstereyim mi? Bir dakika sürer."
+      },
+      "now": {
+        "title": "Burası ana sayfanız",
+        "text": "Saat, hava, müzik, sıradaki randevunuz: görmek istediğiniz kartlar burada. + ile kart ekler, taşır ve kaldırırsınız."
+      },
+      "character": {
+        "title": "Bu da benim",
+        "text": "Beni tutup masaüstünüze taşıyın, görev çubuğunuzda yaşarım. Bir pencerenin üstüne bırakırsanız içindekini bana sorabilirsiniz."
+      },
+      "media": {
+        "title": "Medya",
+        "text": "Çalan şarkı, sözleri, sesi ve hoparlörü. Spotify, YouTube veya başka bir oynatıcı, hepsi olur."
+      },
+      "ai": {
+        "title": "Yapay zeka",
+        "text": "Claude Code, Codex ve diğerlerinin o an ne yaptığını gösterir. İzin istediklerinde buradan yanıtlarsınız. Benimle sohbet de burada."
+      },
+      "shelf": {
+        "title": "Raf",
+        "text": "Dosyaları adanın üstüne bırakın, işiniz düşene kadar burada beklesinler. Kopyaladıklarınız ve notlarınız da burada."
+      },
+      "tools": {
+        "title": "Araçlar",
+        "text": "Zamanlayıcı, ekran görüntüsü, çeviri, renk seçici, uygulama başına ses ve daha fazlası tek yerde."
+      },
+      "search": {
+        "title": "Her şeyi bulun",
+        "text": "Bu tuşlar aramayı her yerden açar: uygulamalar, projeler, hesap işlemleri, döviz. İsterseniz şimdi deneyin."
+      },
+      "settings": {
+        "title": "Ayarlar",
+        "text": "Yapay zekanızı ve Spotify'ı buradan bağlarsınız. Nasıl göründüğümü ve size neyi haber vereceğimi de burada seçersiniz."
+      },
+      "end": {
+        "title": "Hepsi bu!",
+        "text": "Fareyi çekince küçülürüm, üzerime gelince yeniden açılırım. Turu tekrar görmek isterseniz Ayarlar'da bulursunuz."
+      }
+    }
   }
 }

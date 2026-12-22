@@ -356,7 +356,8 @@
       "optOrangeDesc": "Warm and friendly",
       "planDefault": "## Dark mode\n1. Add a theme switch to the header\n2. Save the choice in localStorage\n3. Use CSS variables for every colour\n4. Test both themes"
     },
-    "stepNow": "{doing} {what}"
+    "stepNow": "{doing} {what}",
+    "onlyPicture": "A picture"
   },
   "checkWindows": {
     "unavailable": "Windows integration unavailable.",
@@ -557,7 +558,7 @@
       "forget": "Stop looking at this",
       "which": "Which AI answers",
       "gives": "This AI gives the answers",
-      "connect": "Connect Claude Code or Codex",
+      "connect": "Connect an AI",
       "fresh": "New chat",
       "sent": "Robo saw this and sent it to the AI · click to close",
       "login": "Sign in with ChatGPT",
@@ -586,7 +587,9 @@
       "line": "line {line}",
       "inWord": "Working in Word…",
       "applied": "{applied} of {total} fixes are in Word, as changes. Click Accept or Reject in Word.",
-      "failed": "That did not work."
+      "failed": "That did not work.",
+      "stop": "Stop",
+      "stopped": "Stopped."
     },
     "apps": {
       "explorer": "Explorer",
@@ -598,7 +601,7 @@
       "pagesThinking": "Read {pages} pages. Thinking…"
     },
     "errors": {
-      "connectFirst": "Connect Claude Code or Codex first, then I can answer.",
+      "connectFirst": "Connect an AI first (Claude, Codex or Ollama), then I can answer.",
       "signInChatGptFirst": "Sign in with ChatGPT once, then Codex can answer.",
       "claudeTimeout": "Claude took too long. Try again.",
       "claudeMissing": "Could not find Claude Code on this PC.",
@@ -614,7 +617,20 @@
       "pairingDenied": "Pairing denied.",
       "pairingExpired": "Pairing expired.",
       "pairingTimeout": "Pairing timed out.",
-      "wordBusy": "Word is busy. Try again in a moment."
+      "wordBusy": "Word is busy. Try again in a moment.",
+      "connectCoder": "Only Claude Code or Codex can change the files of a project. Connect one of them first.",
+      "apiSilent": "Your API gave an empty answer.",
+      "ollamaOff": "Ollama is not running. Start it, then ask again.",
+      "ollamaMissing": "Ollama is not installed on this computer.",
+      "ollamaGone": "The model you chose is no longer in Ollama. Pick another one.",
+      "ollamaEmpty": "Ollama has no model yet. Download one first.",
+      "ollamaSlow": "The model took too long. A smaller model is faster.",
+      "ollamaStopped": "Stopped.",
+      "ollamaSilent": "The model gave an empty answer. Ask again, or pick another model.",
+      "ollamaSays": "Ollama says: {why}",
+      "ollamaAddress": "This address will not work. Use this computer, a computer in your own network, or an https address.",
+      "ollamaName": "That is not a model name. For example: gemma3:4b",
+      "ollamaBusy": "A model is already being downloaded."
     }
   },
   "project": {
@@ -972,7 +988,7 @@
     "spSaveConnect": "Save and connect",
     "spPinnedTitle": "Pinned playlists",
     "spPinnedDesc": "In Spotify: Share, Copy link. Paste it here.",
-    "aiHow": "{name} uses the AI you turned on in Connections. If both are on, you choose in the chat.",
+    "aiHow": "{name} uses the AI you turned on in Connections. If more than one is on, you choose in the chat.",
     "aiClaude": "Uses your own Claude account, through Claude Code.",
     "aiCodexOut": "Sign in once with your ChatGPT account. No API key needed.",
     "aiOff": "Not connected yet",
@@ -1073,10 +1089,10 @@
     "ghRefreshed": "GitHub is up to date",
     "aiOwn": "With your own account",
     "aiApi": "With an API",
-    "aiApiSub": "OpenAI, OpenRouter, Gemini, or a model on this computer with Ollama",
+    "aiApiSub": "OpenAI, OpenRouter, Gemini, or any other address that works like OpenAI",
     "aiAddress": "Address",
     "aiModel": "Model",
-    "aiKey": "API key (not needed for Ollama)",
+    "aiKey": "API key (not needed for an address on this computer)",
     "aiSaveUse": "Save and use",
     "aiWorks": "Connection successful.",
     "appsMore": "Outside the island",
@@ -1111,7 +1127,45 @@
     "buddyAbout": "Drag your character out of the island: ask about what is under it, or let it live on your taskbar.",
     "unsavedHelp": "You already see it here. The island gets it when you save.",
     "noHistoryYet": "Nothing yet",
-    "cxToolsNote": "Works in new sessions. The first time, your AI asks whether it may use these tools."
+    "cxToolsNote": "Works in new sessions. The first time, your AI asks whether it may use these tools.",
+    "ollama": {
+      "title": "AI on this computer",
+      "sub": "Your character can answer with a model that runs on your own computer: free, without an account.",
+      "starting": "Ollama is starting…",
+      "gone": "{model} is no longer in Ollama. Pick another model.",
+      "sleeps": "{model} · Ollama is asleep and starts when you ask something.",
+      "noAnswer": "No answer from {url}",
+      "uses": "Answers with {model}.",
+      "found": "Found on this computer, with {count} models.",
+      "empty": "Ollama is running, but has no model yet. Download one below.",
+      "off": "Installed, but not running.",
+      "missing": "Not installed yet. It is free and needs no account.",
+      "disconnect": "Disconnect",
+      "start": "Start",
+      "get": "Get Ollama",
+      "cloud": "This model runs on the servers of Ollama: your questions and screenshots go there.",
+      "private": "Your questions and screenshots stay on this computer.",
+      "elsewhere": "Your questions and screenshots go to {url}.",
+      "model": "Model",
+      "modelSub": "A model that can see also understands screenshots.",
+      "blind": "This model cannot see. It gets the text of a screenshot instead of the picture.",
+      "pick": "Pick a model…",
+      "isCloud": "cloud",
+      "sees": "can see",
+      "pulling": "Downloading {model}",
+      "pulled": "{percent}% · {done} of {all}",
+      "more": "Download a model",
+      "moreSub": "Pick one, or type the name of any model in the Ollama library.",
+      "pullFailed": "The download did not work: {why}",
+      "pullLost": "The download stopped. Try again: it goes on where it was.",
+      "namePh": "Model name, for example gemma3:4b",
+      "pull": "Download",
+      "library": "All models",
+      "addressSub": "Only change this when Ollama runs on another computer in your network."
+    },
+    "guideTitle": "Take the tour",
+    "guideText": "What is where in the island, in one minute. You press what lights up.",
+    "guideStart": "Start the tour"
   },
   "snip": {
     "hint": "Drag to select region · Esc cancel",
@@ -2217,7 +2271,8 @@
         "snip": "Cut out part of the screen",
         "ruler": "Measure on the screen",
         "sticky": "New sticky note",
-        "hide": "Hide the island for a while"
+        "hide": "Hide the island for a while",
+        "guide": "Take the tour"
       },
       "action": "Action",
       "kind": {
@@ -2616,5 +2671,59 @@
     "stay": "Stay here",
     "studio": "Character Studio",
     "home": "Back to the island"
+  },
+  "guide": {
+    "yes": "Show me",
+    "no": "No, thanks",
+    "skip": "Skip the tour",
+    "next": "Next",
+    "open": "Open",
+    "press": "Press the glowing place",
+    "finish": "Done",
+    "connect": "Connect my accounts",
+    "count": "Step {step} of {total}",
+    "space": "Space",
+    "steps": {
+      "hello": {
+        "title": "Hi, I'm {name}!",
+        "text": "I live at the top of your screen. Shall I show you what is where? It takes a minute."
+      },
+      "now": {
+        "title": "This is your home",
+        "text": "Clock, weather, music, your next appointment: the cards you want to see. With + you add, move and remove them."
+      },
+      "character": {
+        "title": "And this is me",
+        "text": "Grab me and carry me to your desktop: I will live on your taskbar. Drop me on a window and you can ask me about what is in it."
+      },
+      "media": {
+        "title": "Media",
+        "text": "What is playing, with its lyrics, volume and speakers. From Spotify, YouTube or any other player."
+      },
+      "ai": {
+        "title": "AI",
+        "text": "What Claude Code, Codex and the others are doing right now. When they need your permission, you answer here. You chat with me here too."
+      },
+      "shelf": {
+        "title": "Shelf",
+        "text": "Drop files on the island and they wait here until you need them. What you copied and your notes are here as well."
+      },
+      "tools": {
+        "title": "Tools",
+        "text": "Timer, screenshot, translation, colour picker, volume per app and much more, all in one place."
+      },
+      "search": {
+        "title": "Find anything",
+        "text": "These keys open the search from anywhere: apps, projects, sums, currencies. Try them now if you like."
+      },
+      "settings": {
+        "title": "Settings",
+        "text": "Here you connect your AI and Spotify, and choose how I look and what I tell you."
+      },
+      "end": {
+        "title": "That's it!",
+        "text": "Move the mouse away and I become small. Move it over me and I open again. You find this tour in Settings if you want to see it again."
+      }
+    }
   }
 }

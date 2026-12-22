@@ -138,7 +138,8 @@ async function connections() {
   const view = m.view(), auto = (await m.handlers['ai-monitor:auto-get']()).auto;
   const by = id => view.providers.find(p => p.provider === id) || {};
   const item = (id, on, available, p) => ({ id, on: !!on, available, soon: !!p.soon, state: p.connected ? (p.permission ? 'question' : p.state) : 'off', detail: p.detail || '', project: p.source?.title || '' });
-  return { ok: true, webMonitor: !view.chatSoon, agentTools: (await m.handlers['ai-monitor:tools-get']()).on, list: [
+  const local = ollama.config();
+  return { ok: true, webMonitor: !view.chatSoon, ollama: { on: local.on && Boolean(local.model), model: local.model }, agentTools: (await m.handlers['ai-monitor:tools-get']()).on, list: [
     item('claudecode', by('claudecode').hooksInstalled, fs.existsSync(path.join(os.homedir(), '.claude')), by('claudecode')),
     item('codex', by('codex').hooksInstalled, by('codex').available !== false, by('codex')),
     item('gemini', by('gemini').hooksInstalled, by('gemini').available !== false, by('gemini')),
@@ -155,6 +156,19 @@ async function connect(id, on) {
   else if (id === 'claude' || id === 'chatgpt') { const r = await h['ai-monitor:auto-set']({ provider: id, on }); if (on && !r.found) return { ...(await connections()), waiting: id }; }
   return connections();
 }
+// Models on this computer (ollama-main.cjs).
+const { ollama, words: ollamaWords } = require('./ollama-main.cjs');
+const OLLAMA = {
+  look: () => ollama.look(), start: () => ollama.start(), stop: () => { ollama.cancelPull(); return ollama.look(); },
+  use: async req => { const r = await ollama.connect({ model: word(req.model, 120) }); app.emit('lumadock-ai-chosen', 'ollama'); return r; },
+  off: () => ollama.connect({ on: false }),
+  pull: req => { ollama.pull(word(req.model, 120)); return ollama.look(); },
+  address: async req => { try { return await ollama.connect({ url: word(req.url, 200) || '', on: ollama.config().on }); } catch (error) { if (['off', 'empty'].includes(error.code)) return ollama.look(); throw error; } }
+};
+handleIpc('settings-app:ollama', async (e, req) => {
+  if (!fromApp(e) || !Object.hasOwn(OLLAMA, req?.do)) return null;
+  try { return await OLLAMA[req.do](req); } catch (error) { return { ok: false, error: ollamaWords(error) }; }
+});
 handleIpc('settings-app:home', e => fromApp(e) ? { ok: true, user: userName(), history: app.lumadockMonitor?.history() || [] } : null);
 handleIpc('settings-app:connections', e => fromApp(e) ? connections() : null);
 handleIpc('settings-app:connect', async (e, req) => {
@@ -396,7 +410,8 @@ async function checkAndApplyUpdate(silent = false) {
 // settings-app:update-check / update-state, the 30 s and 4 h checks: updater.cjs (it calls this on macOS)
 const legacyMacUpdater = { check: silent => checkAndApplyUpdate(silent), state: () => updateState };
 // only our own pages (GitHub releases/commits, download, site)
-onIpc('settings-app:open-url', (e, url) => { if (fromApp(e) && isAllowedExternalUrl(url)) shell.openExternal(url); });
+const OLLAMA_PAGES = ['https://ollama.com/download', 'https://ollama.com/library'];
+onIpc('settings-app:open-url', (e, url) => { if (fromApp(e) && (isAllowedExternalUrl(url) || OLLAMA_PAGES.includes(url))) shell.openExternal(url); });
 
 module.exports = { open, isAllowedExternalUrl, compareVersions, verifyInstallerChecksum, legacyMacUpdater };
 
