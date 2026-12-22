@@ -93,7 +93,7 @@ test('every text a tool page asks for exists in both languages', () => {
 test('no text of the tool pages is left over', () => {
   const code = pages.map(p => p.code).concat(['src/ui/tools-ui.js', 'src/ui/dock-studio-ui.js', 'src/ui/focus-ui.js', 'src/ui/pages/tool-kit.js', 'src/ui/pages/tool-logic.js', 'src/ui/apps.js'].map(read)).join('\n');
   const unused = [];
-  const walk = (node, trail) => { for (const [k, v] of Object.entries(node)) if (typeof v === 'object') walk(v, [...trail, k]); else if (!new RegExp(`\\b${k}\\b`).test(code)) unused.push([...trail, k].join('.')); };
+  const walk = (node, trail) => { for (const [k, v] of Object.entries(node)) if (typeof v === "object") walk(v, [...trail, k]); else if (!new RegExp(`\\b${k.replace(/_one$/, "")}\\b`).test(code)) unused.push([...trail, k].join('.')); };
   walk(locales[0].toolPages, []); walk(locales[0].appStatus, ['appStatus']);
   assert.deepEqual(unused, []);
 });

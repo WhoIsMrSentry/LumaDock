@@ -1,6 +1,6 @@
 {
   "name": "lumadock-assistant-electron",
-  "version": "1.3.0-beta.3",
+  "version": "2.0.0-beta.1",
   "description": "LumaDock: Dynamic Island for Windows, macOS, and Linux with native AI monitoring.",
   "main": "main.js",
   "scripts": {
@@ -8,6 +8,7 @@
     "check:names": "node --expose-internals scripts/dev/check-names.cjs",
     "test:pictures": "node --test tests/ui/pictures.ui.cjs",
     "pictures:approve": "node scripts/dev/approve-pictures.cjs",
+    "pictures:readme": "node scripts/dev/pictures.cjs",
     "test:ui": "node --test --test-concurrency=1 \"tests/ui/*.ui.cjs\"",
     "start": "electron .",
     "check:windows": "node src/main/check-windows.cjs",

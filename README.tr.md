@@ -1,166 +1,155 @@
-<p align="center"><img src="assets/icon-256.png" width="120" alt="Robo"></p>
+<p align="center"><img src="assets/icon-256.png" width="112" alt="Robo"></p>
 
 <h1 align="center">LumaDock</h1>
-<p align="center"><b>Windows için yerel yapay zeka monitörüne ve masaüstü asistanına sahip Dynamic Island.</b><br>
-Robo; Claude Code, ChatGPT, Claude ve Codex oturumlarını izler, tek tıkla onay ister ve işlemler bittiğinde size haber verir.</p>
+<p align="center"><b>Masaüstünüz için bir Dynamic Island ve kodlama yapay zekânızı kollayan bir yol arkadaşı.</b><br>
+Claude Code, Codex, Gemini CLI ve Cursor'un ne yaptığını görün, sorularını tek tıkla yanıtlayın. Müzik, dosyalar ve araçlar da hep elinizin altında.</p>
 
 <p align="center">
-  <b>🧪 Açık Beta</b> · Windows 10 & 11 · macOS (Apple Silicon & Intel) · Ücretsiz ve Açık Kaynak<br>
-  <a href="README.md">🇬🇧 English Documentation</a>
+  <b>Açık beta</b> · Windows 10 ve 11 · Linux · macOS · Ücretsiz ve açık kaynak<br>
+  <a href="README.md">English</a>
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/tr/island-home.png" width="840" alt="LumaDock Dynamic Island Ana Ekran">
-</p>
+<p align="center"><img src="docs/screenshots/tr/now.webp" width="880" alt="Şimdi sayfası: karakter, müzik, yapay zekâ, odak, hava, raf ve sistem"></p>
 
 ---
 
-## Arayüz Önizlemesi
+## Bir şey olana kadar küçük
+
+Ada ekranınızın üstünde durur. Şarkı değişince, bir asistan sizi bekleyince veya zamanlayıcı bitince size söyleyecek kadar açılır, sonra yeniden küçülür.
+
+<p align="center"><img src="docs/screenshots/tr/small.webp" width="880" alt="Küçük ada: şarkı sözü, izin sorusu ve biten bir görev"></p>
+
+## Beş sayfa
+
+| | |
+| --- | --- |
+| **Şimdi** | Karakteriniz sahnede, yanında kendi dizdiğiniz kartlar: müzik, yapay zekâ, odak, hava, sıradaki toplantı, raf, sistem. |
+| **Medya** | Akan sözleriyle Spotify, listeler, cihazlar ve her program için ayrı ses ayarı. |
+| **AI** | Kodlama asistanlarınızın bütün oturumları, soruları, maliyeti ve kalan kullanım hakkınız. Karakterinizle de burada sohbet edersiniz. |
+| **Raf** | Dosyaları adaya bırakın, ada küçükken de olur. Siz başka yere sürükleyene, ZIP yapana, dönüştürene veya telefonunuza gönderene kadar orada bekler. Pano geçmişi ve notlar da burada. |
+| **Araçlar** | Geri kalan her şey, gruplar hâlinde. `Ctrl + Alt + Space` hepsini bulur. |
 
 <table>
   <tr>
-    <td width="50%" align="center">
-      <b>Kompakt Ada & Canlı Bölünmüş Durum</b><br><br>
-      <img src="docs/screenshots/tr/island-pill.png" alt="Kompakt Ada Kapsülü">
-    </td>
-    <td width="50%" align="center">
-      <b>Uygulamalar Dizini</b><br><br>
-      <img src="docs/screenshots/tr/island-apps.png" alt="Uygulamalar Dizini">
-    </td>
+    <td width="50%"><img src="docs/screenshots/tr/ai.webp" alt="AI sayfası: Claude Code komut çalıştırmadan önce soruyor"></td>
+    <td width="50%"><img src="docs/screenshots/tr/media.webp" alt="Akan sözleriyle Medya sayfası"></td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <b>GitHub Merkezi, Seriler & Yerel Git</b><br><br>
-      <img src="docs/screenshots/tr/island-github.png" alt="GitHub Merkezi">
-    </td>
-    <td width="50%" align="center">
-      <b>Şifreli 2FA Kasası & QR Tarayıcı</b><br><br>
-      <img src="docs/screenshots/tr/island-vault.png" alt="2FA Kasası">
-    </td>
+    <td width="50%"><img src="docs/screenshots/tr/shelf.webp" alt="Dört dosyalı Raf"></td>
+    <td width="50%"><img src="docs/screenshots/tr/tools.webp" alt="Araçlar sayfası"></td>
+  </tr>
+</table>
+
+### Kodlama yapay zekânız
+
+- **Ayarlar → Bağlantılar** sayfasındaki tek bir anahtarla bağlanır. Şifre veya kod gerekmez.
+- Hangi adımda olduğunu gösterir, izin gerekince adada sorar. Zarar verebilecek komutlara (`rm -rf`, `git push --force`…) izin vermek için düğmeyi basılı tutmanız gerekir.
+- Birden fazla zararsız isteğe birlikte izin verebilirsiniz. Maliyeti ve Claude'un 5 saatlik ve haftalık sınırlarını da görürsünüz.
+- İsterseniz asistanınız karakterin yüzünü değiştirebilir veya adaya kısa bir not bırakabilir (MCP).
+
+### Araçlar
+
+| Grup | İçinde ne var |
+| --- | --- |
+| **Geliştirici** | **GitHub**: seri, pull request'ler, issue'lar, derlemeler, kendi siteleriniz. **Portlar**: bu bilgisayarda dinleyen programlar, Docker, kilitli dosyalar, SSH tünelleri. **Geliştirici Kiti**: HTTP isteği, webhook yakalama, JSON, JWT, Regex, Cron ve dahası. **Kasa**: iki adımlı giriş kodları, anahtarlar, şifreler, şifreli yedek. |
+| **Ekran** | **Stüdyo**: ekrandan parça kesip üzerine çizme, ekran kaydı, renk seçme, ölçme, pencereyi üstte tutma. **Ayna**: görüşmeden önce kameranız. |
+| **Sistem** | **Sistem** ve ağ, **Hava** ve dünya saatleri, **Piyasa**, sesleriyle **Odak** zamanlayıcısı, **Çeviri**. |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/tr/github.webp" alt="GitHub özeti"></td>
+    <td width="50%"><img src="docs/screenshots/tr/vault.webp" alt="İki adımlı giriş kodlarıyla Kasa"></td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <b>Pencere Stüdyosu, Kesit & Profiller</b><br><br>
-      <img src="docs/screenshots/tr/island-studio.png" alt="Pencere Stüdyosu">
-    </td>
-    <td width="50%" align="center">
-      <b>Geliştirici Araçları (API, Cron & Regex)</b><br><br>
-      <img src="docs/screenshots/tr/island-devtools.png" alt="Geliştirici Araçları">
-    </td>
+    <td width="50%"><img src="docs/screenshots/tr/studio.webp" alt="Stüdyo: ekran araçları"></td>
+    <td width="50%"><img src="docs/screenshots/tr/net.webp" alt="Sistem sayfası"></td>
   </tr>
+</table>
+
+## Altı karakter, 110 ifade
+
+<p align="center"><img src="docs/screenshots/tr/characters.webp" width="880" alt="Robo, Baykuş, Kedi, Tilki, Penguen ve Slime"></p>
+
+Yüzü ne olduğunu gösterir: düşünüyor, arıyor, düzenliyor, sizi bekliyor, bitti. Kim olduğunu, renklerini, kıyafetlerini, boyutunu ve sesini **Karakter Stüdyosu**'nda seçin. İsterseniz masaüstünüzde de dolaşır.
+
+<table>
   <tr>
-    <td width="50%" align="center">
-      <b>Ayarlar & Canlı Siber-Bot Gardırobu</b><br><br>
-      <img src="docs/screenshots/tr/settings-wardrobe.png" alt="Ayarlar Gardırop">
-    </td>
-    <td width="50%" align="center">
-      <b>Yapay Zeka Asistan Bağlantıları</b><br><br>
-      <img src="docs/screenshots/tr/settings-connections.png" alt="Yapay Zeka Bağlantıları">
-    </td>
+    <td width="50%"><img src="docs/screenshots/tr/settings-studio.webp" alt="Karakter Stüdyosu"></td>
+    <td width="50%"><img src="docs/screenshots/tr/settings-connections.webp" alt="Bağlantılar"></td>
   </tr>
 </table>
 
 ---
 
-## Genel Bakış
+## Kurulum
 
-LumaDock, Apple'ın popüler "Dynamic Island" (Dinamik Ada) deneyimini Windows 10 ve 11 masaüstünüze getirir. Yerel Windows UI Otomasyonu ve sistem kancalarıyla (hooks) güçlendirilen LumaDock, dikkatinizi dağıtmadan ve karmaşık API anahtarlarına gerek kalmadan arka plandaki yapay zeka ajanlarınızı ve sohbetlerinizi yönetmenizi sağlar.
+En yeni sürümü [Releases](../../releases) sayfasından indirin.
 
-### Öne Çıkan Özellikler
+| Sistem | Dosya | Güncelleme |
+| --- | --- | --- |
+| **Windows 10, 11** | `LumaDock-Setup-…-x64.exe` | Kendiliğinden: yalnızca değişen kısmı indirir, siz kapatınca kurar |
+| Windows, kurulumsuz | `LumaDock-Portable-…-x64.exe` veya `LumaDock-…-win-x64.zip` | Haber verir, siz indirirsiniz |
+| **Linux** | `LumaDock-…-linux-….AppImage` | Kendiliğinden |
+| Linux paketleri | `.deb`, `.rpm`, `.pacman`, `.tar.gz` | Haber verir, siz indirirsiniz |
+| **macOS** | `LumaDock-…-mac-arm64.dmg` (Apple Silicon) veya `…-x64.dmg` (Intel) | Haber verir, siz indirirsiniz |
 
-| Özellik | Açıklama |
+- Beta imzalı olmadığı için **Windows** SmartScreen uyarısı gösterebilir: **Ek bilgi → Yine de çalıştır**.
+- **macOS** sürümleri Apple tarafından imzalı değildir. İlk açılışta **Sistem Ayarları → Gizlilik ve Güvenlik** sayfasında **Yine de Aç**'ı seçin. macOS, 2.0 tamamlanmadan önce ayrıca ele alınacak.
+- Windows 11, dosya sürüklerken ekranın üstünde kendi kutusunu açar. Rafın önüne geçerse LumaDock nereden kapatacağınızı gösterir.
+
+## Tuşlar
+
+| Tuşlar | |
 | --- | --- |
-| **Canlı Yapay Zeka Takibi** | Terminalde çalışan Claude Code ve Codex işlemlerini (okunan dosyalar, yapılan düzenlemeler, çalıştırılan komutlar) anlık olarak adada gösterir. Ada; meşgul, tamamlandı ve hata durumlarına göre parlar. |
-| **Sıfır Yapılandırma ile Web AI Monitörü** | ChatGPT ve Claude sekmelerini yerel Windows UI Otomasyonu ile izler. Tarayıcı eklentisi veya API anahtarı gerekmez. Trafik ışığı göstergesi üretim durumunu ve soruları bildirir. |
-| **Tek Tıkla Komut Onayı** | Claude Code CLI bir komut çalıştırmak istediğinde (`npm install` vb.) doğrudan Dynamic Island üzerinden "Onayla" veya "Reddet" diyebilirsiniz. |
-| **Robo Buddy & "Benim İçin Düzelt"** | Robo maskotunu ekrandaki herhangi bir pencerenin veya hata mesajının üzerine sürükleyin. Robo ekran bağlamını inceler, bağlı AI ile hatayı tespit eder ve onayınızla kodu doğrudan dosyaya yazar. |
-| **Kota Göstergesi** | Anthropic Claude 5 saatlik kullanım kotasını dairesel bir ilerleme halkası olarak canlı takip eder. |
-| **Dahili Masaüstü Araçları** | Spotify kontrolcüsü ve canlı LRC sözleri, Pomodoro + çoklu sayaçlar & ortam sesleri, akıllı pano (JWT/JSON/TS/Tailwind/QR/OCR), notlar ve To-Do. |
-| **GitHub Merkezi & CI Analizi** | Canlı katkı haritası ve seriler (PAT, `gh` CLI veya herkese açık profil), inceleme bekleyen PR'lar, son yıldızlar, hatalı Actions CI logu -> AI aktarım ve Uptime izleyici. |
-| **2FA Kasası & Dev Araçları** | Çevrimdışı şifreli TOTP (ekrandan QR okuma ve AES-256-GCM `.lumavault` yedekleme), API istemcisi, Webhook dinleyici, Cron/Regex test, Port/Docker/SSH Tünelleri ve Dosya Kilitleri. |
-| **Pencere Stüdyosu, Kesit & Ses** | Çizim/Sansür destekli Ekran Kesiti (Kutu, Ok, Adım `1,2,3`, Bulanıklaştırma, Sabitleme, OCR/AI), Renk Seçici & Cetvel, Mikrofonlu Ekran Kaydedici ve Uygulama Bazlı Ses Mikseri. |
-| **Özel Ayarlar Uygulaması** | Canlı maskot önizlemesi, açık/koyu tema, özel HEX Buddy renkleri, ses paketleri ve arka planda otomatik güncelleme (yalnızca değişen bloklar, kapanışta kurulum; beta kanalı). |
+| `Ctrl + Alt + T` | Adayı aç veya kapat |
+| `Ctrl + Alt + Space` | Ara: uygulama, proje, SSH, hesap, döviz, komut |
+| `Ctrl + Alt + 1` … `8` | Şimdi, Medya, AI, Odak, Pano, Notlar, GitHub, Hava |
+| `Ctrl + Alt + S` | Ekrandan parça kes |
+| `Ctrl + Alt + P` | Öndeki pencereyi üstte tut |
+| `Ctrl + Alt + H` | Ekran paylaşımı için gizlilik kalkanı |
+
+Hepsini **Ayarlar → Genel** sayfasında değiştirebilirsiniz.
+
+**Fare olmadan:** Bir sayfanın tuşlarına iki kez basın, klavye adaya geçsin. `Tab` ve oklar gezdirir, `Enter` açar, `Ctrl + 1` … `5` sayfa değiştirir, `Alt + ←` geri döner, `Esc` klavyeyi önceki programa geri verir.
+
+## Gizlilik
+
+- Telemetri ve hesap yoktur. Dosyalarınız, notlarınız, pano geçmişiniz ve yapay zekâ oturumlarınız bu bilgisayarda kalır.
+- Kodlama asistanları LumaDock ile `127.0.0.1` üzerinden, bilgisayarınızda üretilen gizli bir anahtarla konuşur.
+- Kasadaki kodlar ve anahtarlar, sisteminizin kendi anahtar deposuyla şifrelenir.
+- Bazı sayfalar yalnızca gösterdikleri şey için herkese açık bir servise sorar: Spotify ve LRCLIB (müzik, sözler), GitHub, Open-Meteo (hava), ER-API, Coinbase ve CoinGecko (kurlar), Google ve MyMemory (çeviri), Cloudflare ve ipify (hız testi, dış adresiniz) ve sohbet için bağladığınız yapay zekâ.
 
 ---
 
-## Hızlı Başlangıç
+## Geliştirme
 
-### Windows
-1. [Releases](../../releases/latest) sayfasından **`LumaDock-Setup-1.3.0-beta.1-x64.exe`** (kurulum) veya **`LumaDock-1.3.0-beta.1-win-x64.zip`** (taşınabilir) dosyasını indirin.
-2. Kurulumu çalıştırın ya da arşivi çıkartıp **`LumaDock.exe`** dosyasını başlatın.
-3. *(Windows SmartScreen uyarısı çıkarsa **Ek bilgi → Yine de çalıştır** seçeneğine tıklayın).*
-
-### macOS
-1. [Releases](../../releases/latest) sayfasından **`LumaDock-1.3.0-beta.1-mac-arm64.dmg`** (Apple Silicon) veya **`LumaDock-1.3.0-beta.1-mac-x64.dmg`** (Intel) dosyasını indirin.
-2. **`LumaDock`** uygulamasını **Applications (Uygulamalar)** klasörüne sürükleyin.
-3. *(İmzasız derleme olduğu için ilk açılışta sağ tık → **Aç** yapın veya **Sistem Ayarları → Gizlilik ve Güvenlik** altından izin verin).*
-
-### Kısayollar ve Kontroller
-
-* **`Ctrl + Alt + T`**: Dynamic Island'ı açar / kapatır.
-* **`Ctrl + Alt + Space`**: Hızlı Komut Paleti (Uygulamalar, SSH, Projeler, Hesaplama, Döviz & Renkler).
-* **`Ctrl + Alt + 1..8`**: Hızlı uygulama kısayolları (Ana Ekran, Spotify, AI Monitör, Odak, Pano/QR/OCR, Notlar, GitHub, Hava).
-* **`Ctrl + Alt + S`**: Ekran Kesiti (Çizim, Sansürleme, Ekrana Sabitleme, Çerçeveli kopya, OCR veya AI'ya sor).
-* **`Ctrl + Alt + P`**: Aktif pencereyi her zaman üstte sabitler / çözer.
-* **`Ctrl + Alt + H`**: Gizlilik Paylaşım Kalkanını açar / kapatır.
-* **Sistem Tepsisi (Tray)**: Görev çubuğunun sağ altındaki Robo simgesine sağ tıklayarak başlangıçta çalıştırma ayarını yapabilirsiniz.
-* **`CHECK-WINDOWS.cmd`**: Açık olan yapay zeka pencerelerinin Windows UI Otomasyon erişilebilirliğini doğrular.
-
----
-
-## Geliştirme ve Kaynak Koddan Çalıştırma
-
-### Gereksinimler
-
-* [Node.js](https://nodejs.org) (v18 veya üzeri önerilir)
-* Windows 10 veya 11 (PowerShell 5.1+)
-
-### Yerel Kurulum
+[Node.js](https://nodejs.org) 22 veya üzeri gerekir.
 
 ```powershell
-# Depoyu klonlayın
 git clone https://github.com/WhoIsMrSentry/LumaDock.git
 cd LumaDock
-
-# Bağımlılıkları yükleyin
 npm ci
-
-# Testleri çalıştırın (58 adet birim ve entegrasyon testi)
-npm test
-
-# LumaDock'u geliştirici modunda başlatın
 npm start
 ```
 
-### İsteğe Bağlı Codex Desteği
+| Komut | |
+| --- | --- |
+| `npm test` | Birim testleri: hızlı, pencere açmaz |
+| `npm run test:ui` | Gerçek uygulamayı ayrı ve geçici bir profilde kullanır |
+| `npm run test:pictures` | Her durumu ve sayfayı iki dilde açar, `tests/pictures` ile karşılaştırır |
+| `npm run pictures:approve` | Bilerek yaptığınız bir değişiklikten sonra yeni görünümü onaylar |
+| `npm run pictures:readme` | Bu sayfadaki görselleri yeniden çeker |
+| `npm run check:windows` | ChatGPT ve Claude pencerelerinin okunup okunamadığını denetler (Windows) |
+| `npm run dist` | Windows dosyalarını üretir; diğerleri için `dist:linux` ve `dist:mac` |
 
-OpenAI Codex entegrasyonunu etkinleştirmek için:
+Arayüzün derleme adımı yoktur: düz JavaScript, `src/ui/ds` içinde Web Components, `src/ui/pages` içinde her sayfa için bir dosya, `src/ui/character` içinde karakter, `src/main` içinde ana süreç. Metinler `src/locales` içindedir; testler İngilizce ile Türkçenin aynı şeyi söylediğini denetler.
+
+API anahtarı yerine Codex ile sohbet etmek isteğe bağlıdır:
+
 ```powershell
 npm install @openai/codex --include=optional
 ```
 
-### Testleri Çalıştırma
-
-```powershell
-npm test
-```
-
-Windows UI Otomasyon köprüsünü doğrudan test etmek için:
-```powershell
-npm run check:windows
-```
-
----
-
-## Gizlilik Odaklı Mimari
-
-LumaDock tamamen yerel bilgisayarınızda çalışır:
-* Harici bir sunucuya telemetri veya hesap verisi gönderilmez.
-* Claude Code ve terminal izleme mekanizmaları yalnızca yerel `localhost` soketleri üzerinden haberleşir.
-* Tarayıcı monitörü, tarayıcı şifrelerinize veya çerezlerinize dokunmadan doğrudan Microsoft Windows UI Automation (`System.Windows.Automation`) üzerinden yerel pencere öğelerini okur.
-
----
-
 ## Lisans
 
-MIT Lisansı. [SentryCoderDev](https://github.com/WhoIsMrSentry) tarafından geliştirilmekte ve sürdürülmektedir.
+MIT. [SentryCoderDev](https://github.com/WhoIsMrSentry) tarafından geliştirilir.

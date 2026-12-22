@@ -52,6 +52,12 @@ test('English and Turkish have the same texts', () => {
   for (const [lang, all] of [['en', EN], ['tr', TR]]) for (const [key, text] of all) assert.ok(typeof text === 'string' && (text.trim() || !EN.get(key)), `${lang}: ${key} is empty`);
 });
 
+test('one is not many: "1 file", "2 files"', () => {
+  const { t } = require('../src/shared/i18n.cjs');
+  assert.deepEqual([0, 1, 2].map(count => t('toolPages.github.days', { count }, 'en')), ['0 days', '1 day', '2 days']);
+  assert.deepEqual([...EN.keys()].filter(k => k.endsWith('_one') && !EN.has(k.slice(0, -4)) && !EN.has(k.slice(0, -4) + '_other')), []);
+});
+
 test('a translation fills in the same names and numbers', () => {
   const blanks = text => [...new Set([...text.matchAll(/\{\s*(\w+)\s*\}/g)].map(m => m[1]))].sort().join();
   assert.deepEqual([...EN].filter(([k, text]) => blanks(text) !== blanks(TR.get(k) || '')).map(([k]) => k), []);
@@ -77,5 +83,5 @@ test('every text the code asks for is there', () => {
 });
 
 test('no text is left over that nothing shows', () => {
-  assert.deepEqual([...EN.keys()].filter(k => !named.has(k) && ![...begun].some(b => k.startsWith(b))), []);
+  assert.deepEqual([...EN.keys()].filter(k => !named.has(k) && !named.has(k.replace(/_(one|other)$/, '')) && ![...begun].some(b => k.startsWith(b))), []);
 });

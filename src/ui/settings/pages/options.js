@@ -152,7 +152,7 @@
   // ---------------------------------------------------------------- your character next to its options (Behaviour)
   const stage = () => {
     const i = W.info(), won = state.badges.filter(b => b.on).length;
-    return h`<aside class="stage" data-key="stage"><div class="stage__show"><img class="face" alt=""></div><b>${i.name}</b><small>${W.t('stats', { done: i.done ?? 0 })}</small>
+    return h`<aside class="stage" data-key="stage"><div class="stage__show"><img class="face" alt=""></div><b>${i.name}</b><small>${W.t('stats', { count: i.done ?? 0 })}</small>
       <div class="stage__bar"><ld-progress value="${won}" max="${state.badges.length || 1}"></ld-progress><small>${W.t('badges', { badges: won, total: state.badges.length })}</small></div>
       <button type="button" class="ld-btn ld-btn--sm" data-goto="studio"><ld-icon name="shirt"></ld-icon>${o('toStudio')}</button></aside>`;
   };
