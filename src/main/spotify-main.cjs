@@ -895,20 +895,21 @@ async function getSpotifyState() {
   // 1. Instant local Windows GSMTC session (0ms latency, zero rate limits, no hangs)
   if (localMedia) {
     const clean = normalizeTrackMeta(localMedia.title, localMedia.artist);
-    const cover = media.coverOf(localMedia.title, localMedia.artist);
     return {
       ok: true,
       connected: true,
       active: true,
       is_playing: Boolean(localMedia.is_playing),
-      progress_ms: Number(localMedia.position || 0),
+      progress_ms: media.positionNow(),
       duration_ms: Number(localMedia.duration || 0),
+      rate: localMedia.rate ?? 1,
       track: {
         id: 'local-' + Buffer.from(localMedia.title).toString('hex').slice(0, 12),
         uri: '',
+        video: Boolean(localMedia.video),
         name: clean.title || localMedia.title,
         artist: clean.artist || localMedia.artist || i18n.t('spotify.fallbackArtist'),
-        image_url: cover || localMedia.thumb || '',
+        image_url: media.imageOf(localMedia),
         source: localMedia.appLabel || localMedia.source || 'Spotify'
       },
       device: {
@@ -1106,8 +1107,7 @@ async function spotifyControl(action) {
   }
 
   const playing = media.latest();
-  if (playing && action === 'play') playing.is_playing = true;
-  else if (playing && action === 'pause') playing.is_playing = false;
+  if (playing && (action === 'play' || action === 'pause')) Object.assign(playing, { position: media.positionNow(), at: Date.now(), is_playing: action === 'play' });
 
   // 1. Instant local Windows session control via command file
   media.command(action);
@@ -1121,21 +1121,24 @@ async function spotifyControl(action) {
   };
 
   const command = commands[action];
-  if (command) {
+  if (command && !videoHere()) {
     spotifyApi(command[0], { method: command[1] }).catch(() => {});
   }
 
   return { ok: true };
 }
 
+/** A video on this computer is what the buttons are for: Spotify on your phone does not start with it. */
+const videoHere = () => Boolean(media.latest()?.active && media.latest().video);
+
 async function spotifySeek(positionMs) {
   const safePosition = Math.max(0, Math.round(Number(positionMs) || 0));
   const playing = media.latest();
-  if (playing) playing.position = safePosition;
+  if (playing) Object.assign(playing, { position: safePosition, at: Date.now() });
   // 1. Instant local Windows session seek
   media.command('seek ' + safePosition);
   // 2. Background sync to Spotify Web API
-  spotifyApi(`/v1/me/player/seek?position_ms=${safePosition}`, { method: 'PUT' }).catch(() => {});
+  if (!videoHere()) spotifyApi(`/v1/me/player/seek?position_ms=${safePosition}`, { method: 'PUT' }).catch(() => {});
   return { ok: true };
 }
 

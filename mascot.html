@@ -66,6 +66,7 @@ canvas {
 <script src="./src/ui/apps.js"></script>
 <script src="./src/ui/frame.js"></script>
 <script src="./src/ui/num.js"></script>
+<script src="./src/ui/song-clock.js"></script>
 <script src="./src/ui/character/core.js"></script>
 <script src="./src/ui/character/engine.js"></script>
 <script src="./src/ui/character/draw.js"></script>
@@ -1643,6 +1644,12 @@ function setAlbum(
 }
 
 
+const songClock = LumaSong.createClock(); // src/ui/song-clock.js
+const settledPosition = (name, playing, told) => songClock.settle(
+  LumaSong.position(spotifyState, spotifySyncAt, performance.now()), told,
+  Boolean(name && spotifyState?.track?.name === name && spotifyState.is_playing && playing));
+
+
 async function refreshSpotify() {
   if (window.__lumadockLicense?.().locked.includes('spotify')) return; // the Music pack (license-main.cjs)
   try {
@@ -1665,16 +1672,7 @@ async function refreshSpotify() {
     if (
       result.connected
     ) {
-      const incomingPos = Number(result.progress_ms || 0);
-      const sameTrack = Boolean(spotifyState?.track?.name && result.track?.name && spotifyState.track.name === result.track.name);
-      let finalPos = incomingPos;
-      if (sameTrack && spotifyState?.is_playing && result.is_playing) {
-        const curPos = (spotifyState.progress_ms || 0) + (performance.now() - spotifySyncAt);
-        // Prevent backward jitter/rewind that causes lyrics to jump back to earlier lines
-        if (incomingPos < curPos && (curPos - incomingPos) < 3500) {
-          finalPos = curPos;
-        }
-      }
+      const finalPos = settledPosition(result.track?.name, result.is_playing, Number(result.progress_ms || 0));
 
       spotifyState = {
         active:
@@ -1695,6 +1693,9 @@ async function refreshSpotify() {
             result.duration_ms ||
             0
           ),
+
+        rate:
+          result.rate ?? 1,
 
         track:
           result.track ||
@@ -1728,27 +1729,21 @@ window.lumadock?.onMediaStateChanged?.(data => {
     spotifyConnected = true;
     const trackName = data.cleanTitle || data.title;
     const trackArtist = data.cleanArtist || data.artist || __t('spotify.fallbackArtist');
-    const incomingPos = Number(data.position || 0);
-    const sameTrack = Boolean(spotifyState?.track?.name && trackName && spotifyState.track.name === trackName);
-    let finalPos = incomingPos;
-    if (sameTrack && spotifyState?.is_playing && data.is_playing) {
-      const curPos = (spotifyState.progress_ms || 0) + (performance.now() - spotifySyncAt);
-      // Prevent backward jitter/rewind so lyrics never hop back to previous lines
-      if (incomingPos < curPos && (curPos - incomingPos) < 3500) {
-        finalPos = curPos;
-      }
-    }
+    const sameTrack = spotifyState?.track?.name === trackName;
+    const finalPos = settledPosition(trackName, data.is_playing, Number(data.position || 0));
 
     spotifyState = {
       active: true,
       is_playing: Boolean(data.is_playing),
       progress_ms: finalPos,
       duration_ms: Number(data.duration || 0),
+      rate: data.rate ?? 1,
       track: {
         id: 'local-' + String(trackName).slice(0, 12),
         name: trackName,
         artist: trackArtist,
-        image_url: data.image_url || albumUrl || ''
+        video: Boolean(data.video),
+        image_url: data.image_url || (sameTrack && albumUrl) || ''
       },
       device: { id: 'local', name: 'Bu Bilgisayar', type: 'Computer', active: true, here: true }
     };

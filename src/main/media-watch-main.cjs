@@ -10,13 +10,18 @@ const { app } = require('electron');
 const { readLinuxMedia, sendLinuxMediaCommand } = require('./linux-helpers.cjs');
 const { readDarwinMedia, sendDarwinMediaCommand } = require('./darwin-helpers.cjs');
 const { normalizeTrackMeta } = require('./spotify-helpers.cjs');
+const { sameSong } = require('./song-match.cjs');
 const { toIsland } = require('./mascot-window.cjs');
 const { nativeFile } = require('./bundled-runtime.cjs');
 
 const SCRIPT = nativeFile('media-watch.ps1');
 const COMMAND_FILE = path.join(os.tmpdir(), 'lumadock-media-cmd.txt');
 
-let latest = null; // the last thing the player told us
+let latest = null; // the last thing the player told us; at: when
+let picture = ''; // what the player itself shows for it (Windows)
+// Programs that play music and name it exactly. Everything else (browsers, video players) plays videos with a title someone typed.
+const MUSIC_APPS = /spotify|apple.?music|itunes|tidal|deezer|amazon.?music|qobuz|foobar|musicbee|aimp|winamp|zunemusic|rhythmbox|clementine|strawberry|audacious|^music$/i;
+const isVideo = media => { const who = `${media.source || ''}`; return Boolean(who) && !MUSIC_APPS.test(who); };
 let child = null, timer = null;
 
 
@@ -35,8 +40,9 @@ async function fetchCover(title, artist) {
   try {
     const shortTitle = clean.title.replace(/\s*[\(\[].*$/, '').trim() || clean.title;
     const term = encodeURIComponent(`${shortTitle} ${clean.artist || ''}`.trim());
-    const res = await fetch(`https://itunes.apple.com/search?term=${term}&entity=song&limit=1`, { signal: AbortSignal.timeout(3000) });
-    if (res.ok) cover = (await res.json()).results?.[0]?.artworkUrl100?.replace('100x100bb', '600x600bb') || '';
+    const res = await fetch(`https://itunes.apple.com/search?term=${term}&entity=song&limit=5`, { signal: AbortSignal.timeout(3000) });
+    const playing = { title: clean.title, artist: clean.artist, video: true };
+    if (res.ok) cover = ((await res.json()).results || []).find(x => sameSong({ title: x.trackName, artist: x.artistName }, playing))?.artworkUrl100?.replace('100x100bb', '600x600bb') || '';
   } catch {}
   if (!cover) { try { cover = await findElsewhere(clean); } catch {} }
   coversOnTheWay.delete(key);
@@ -56,12 +62,16 @@ function coverOf(title, artist) {
 
 // ---------- watching ----------
 
+/** A video shows its own picture; a song the big cover when it is found. */
+const imageOf = media => (media.video && process.platform === 'win32' ? media.thumb : coverOf(media.title, media.artist) || media.thumb) || '';
+
 function addDetails(media) {
   if (!media.title) return media;
   const clean = normalizeTrackMeta(media.title, media.artist);
   media.cleanTitle = clean.title || media.title;
   media.cleanArtist = clean.artist || media.artist || '';
-  media.image_url = coverOf(media.title, media.artist) || media.thumb || '';
+  media.video = isVideo(media);
+  media.image_url = imageOf(media);
   return media;
 }
 
@@ -74,7 +84,7 @@ function watchByAsking(read, every) {
     try {
       const media = await read();
       if (media.active) addDetails(media);
-      latest = media;
+      latest = { ...media, at: Date.now() };
       const key = JSON.stringify([media.active, media.is_playing, media.title, media.artist, Math.round((media.position || 0) / 1000)]);
       if (key === lastKey) return;
       lastKey = key;
@@ -101,9 +111,11 @@ function watchWindows() {
       while ((end = buffer.indexOf('\n')) >= 0) {
         const line = buffer.slice(0, end).trim();
         buffer = buffer.slice(end + 1);
+        if (/^T( |$)/.test(line)) { picture = line.slice(2).trim(); continue; } // (the state it belongs to is the next line)
+        if (line.startsWith('paused ')) { answerPaused(Number(line.slice(7)) || 0); continue; }
         if (!line.startsWith('{')) continue;
         try {
-          latest = addDetails(JSON.parse(line));
+          latest = addDetails({ ...JSON.parse(line), thumb: picture, at: Date.now() });
           toIsland('media:state-changed', latest);
         } catch {}
       }
@@ -131,10 +143,29 @@ app.on('before-quit', () => { clearInterval(timer); timer = null; });
 
 /** 'play', 'pause', 'next', 'previous' or 'seek <ms>' */
 function command(cmd) {
+  if (app.lumadockIsolated && !process.env.LUMADOCK_REAL_MEDIA) return; // a test run: not the player of whoever runs it
   if (process.platform === 'linux') { sendLinuxMediaCommand(cmd).catch(() => {}); return; }
   if (process.platform === 'darwin') { sendDarwinMediaCommand(cmd).catch(() => {}); return; }
   try { fs.writeFileSync(COMMAND_FILE, String(cmd).trim(), 'utf8'); } catch {}
   if (child?.stdin && !child.stdin.destroyed) { try { child.stdin.write(cmd + '\n'); } catch {} }
 }
 
-module.exports = { start, command, coverOf, latest: () => latest, setCoverSearch: search => { findElsewhere = search; } };
+/** Where it is at this moment (ms): the player told us a while ago. */
+function positionNow(now = Date.now()) {
+  if (!latest?.active) return 0;
+  const at = (Number(latest.position) || 0) + (latest.is_playing ? Math.max(0, now - (latest.at || now)) * (latest.rate ?? 1) : 0);
+  return latest.duration > 0 ? Math.min(latest.duration, at) : at;
+}
+
+let answerPaused = () => {};
+/** Everything that plays stops. → how many players there were */
+function pauseAll() {
+  if (process.platform !== 'win32') { const played = latest?.is_playing ? 1 : 0; command('pause'); return Promise.resolve(played); }
+  if (!child) return Promise.resolve(0);
+  return new Promise(resolve => {
+    const done = n => { clearTimeout(late); answerPaused = () => {}; resolve(n); }, late = setTimeout(done, 1500, 0);
+    answerPaused = done; command('pause-all');
+  });
+}
+
+module.exports = { start, command, pauseAll, positionNow, coverOf, imageOf, latest: () => latest, setCoverSearch: search => { findElsewhere = search; } };

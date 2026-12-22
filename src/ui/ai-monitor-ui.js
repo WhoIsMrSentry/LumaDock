@@ -305,7 +305,7 @@
   }
   function songLine() {
     if (!showsMusic() || !spotifyState.duration_ms) return;
-    const pos = Math.min(spotifyState.duration_ms, (spotifyState.progress_ms || 0) + (spotifyState.is_playing ? performance.now() - spotifySyncAt : 0));
+    const pos = Math.min(spotifyState.duration_ms, window.LumaSong.position(spotifyState, spotifySyncAt, performance.now()));
     const ib = islandBounds;
     const nz = window.__lumadockNotchZones?.();
     const inset = Math.min(16, ib.width * 0.16);
