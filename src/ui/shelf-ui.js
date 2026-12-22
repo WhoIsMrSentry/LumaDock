@@ -11,6 +11,7 @@
   const isImage = p => /\.(?:png|jpe?g|webp|bmp)$/i.test(p);
   const S = {
     files: [], keepHours: 24, share: null,              // share: files offered to a phone on this Wi-Fi
+    folders: [], moving: false, tip: '',                // folders you put files into, and whether that moves or copies them
     clips: [], vault: { pinned: [], prompts: [], todos: [] }, note: null,
     ocr: { text: '', busy: 0 }, qr: { text: '', image: '' },
     isImage, picked: new Set(), notice: null, outgoing: false, version: 0
@@ -19,10 +20,10 @@
   window.__lumadockTrayCount = () => S.files.length;
   const changed = () => { S.version++; S.onChange?.(); };
 
-  /** A line in the page's action bar for a few seconds; undo: true adds the Undo button. */
+  /** A line in the page's action bar for a few seconds. undo: 'undo' or 'put-undo' (what the Undo button does); actions: [[act, label]]. */
   let noticeTimer = null;
-  S.say = (text, { bad = false, undo = false, ms = 5000 } = {}) => {
-    S.notice = text ? { text, bad, undo } : null; clearTimeout(noticeTimer);
+  S.say = (text, { bad = false, undo = '', actions = [], ms = 5000 } = {}) => {
+    S.notice = text ? { text, bad, undo, actions } : null; clearTimeout(noticeTimer);
     if (text) noticeTimer = setTimeout(() => { S.notice = null; changed(); }, ms);
     changed();
   };
@@ -39,6 +40,7 @@
   function take(r) {
     if (!Array.isArray(r?.files)) return;
     S.files = r.files; S.keepHours = r.keepHours ?? S.keepHours;
+    S.folders = r.folders || S.folders; S.moving = r.moving ?? S.moving; S.tip = r.tip ?? S.tip;
     const there = new Set(S.files.map(f => f.path));
     for (const p of S.picked) if (!there.has(p)) S.picked.delete(p);
     changed();
@@ -56,20 +58,51 @@
     return r.added || [];
   };
   S.pickFiles = async () => { const r = await call(api.trayPickFiles()); if (!r || r.cancelled) return; S.picked = new Set(r.added || []); take(r); window.__lumadockCheer?.(); badge('tray:' + S.files.length); };
-  S.remove = async paths => { const r = await call(api.trayRemove(paths)); if (r) { take(r); if (r.removed) S.say(t('shelfPage.removed', { count: r.removed }), { undo: true, ms: 7000 }); } };
+  S.remove = async paths => { const r = await call(api.trayRemove(paths)); if (r) { take(r); if (r.removed) S.say(t('shelfPage.removed', { count: r.removed }), { undo: 'undo', ms: 7000 }); } };
   S.undo = async () => { take(await call(api.trayUndo())); S.say(''); };
   S.pin = async (paths, on) => take(await call(api.trayPin(paths, on)));
   S.nextKeep = async () => { const steps = [24, 168, 0]; take(await call(api.trayKeep(steps[(steps.indexOf(S.keepHours) + 1) % steps.length]))); };
   S.open = path => call(api.trayOpen(path));
   S.reveal = path => call(api.trayReveal(path));
   S.copyPath = async paths => { if (await call(api.trayCopyPath(paths))) S.say(t('shelfPage.pathCopied')); };
-  S.copyTo = async paths => { const r = await call(api.trayCopyTo(paths)); if (r && !r.cancelled) S.say(t('shelfPage.copiedTo', { count: r.copied, folder: r.folder })); };
+  /** Into a folder: one of yours, or (without one) a folder you choose now. move: true or false, otherwise as you set it. */
+  S.put = async (paths, { folder = '', move, passing = false } = {}) => {
+    S.say(t('shelfPage.working'), { ms: 60000 });
+    const r = await call(api.trayPut(paths, { folder, move, passing })); if (!r) return;
+    take(r); if (r.cancelled) { S.say(''); return; }
+    const { put } = r, said = [t(put.move ? 'shelfPage.movedTo' : 'shelfPage.copiedTo', { count: put.count, folder: put.folder })];
+    if (put.kept) said.push(t('shelfPage.keptOriginal'));
+    if (put.failed.length) said.push(t('shelfPage.putFailed', { names: put.failed.join(', ') }));
+    S.say(said.join(' '), { bad: put.failed.length > 0, undo: put.canUndo ? 'put-undo' : '', ms: 8000 });
+  };
+  S.putUndo = async () => { const r = await call(api.trayPutUndo()); if (r) { take(r); S.say(r.back ? t('shelfPage.movedBack', { count: r.back }) : t('shelfPage.notBack'), { bad: !r.back }); } };
+  S.forgetFolder = async folder => take(await call(api.trayFolderForget(folder)));
+  S.setMoving = async on => take(await call(api.trayMoving(on)));
+  /** Once, after the first files: where to turn off the box Windows itself opens over the island. */
+  S.showTip = async () => { if (!S.tip) return; S.tip = ''; await api.trayTip(false); S.say(t('shelfPage.windowsTray'), { ms: 20000, actions: [['tip-open', t('shelfPage.openSetting')], ['tip-ok', t('shelfPage.okay')]] }); };
   S.zip = async paths => { S.say(t('shelfPage.working'), { ms: 60000 }); const r = await call(api.mediaZip(paths)); if (r) { S.say(t('shelfPage.zipDone', { name: r.outPath.split(/[\\/]/).pop() })); S.picked = new Set([r.outPath]); changed(); } };
-  /** how: 'webp' | 'compress' | 'strip'. The result is a new file next to the original, and on the shelf. */
+  /**
+   * Draws a picture anew. how: 'webp' | 'png' | 'small' (a light JPG) | 'clean' (the same, without place and camera) |
+   * '1920' | '1280' | '640' (longest side) | 'half'. A new file next to the original, and on the shelf.
+   */
+  async function redraw(file, how) {
+    const read = await api.mediaRead(file); if (!read?.ok) return read;
+    let picture; try { picture = await createImageBitmap(new Blob([read.bytes])); } catch { return { ok: false, error: t('shelfPage.badImage', { name: file.split(/[\\/]/).pop() }) }; }
+    const longest = Math.max(picture.width, picture.height), limit = how === 'half' ? longest / 2 : how === 'small' ? 1920 : Number(how) || longest, k = Math.min(1, limit / longest);
+    if (Number(how) && k === 1) { picture.close(); return { ok: true, same: true }; } // it is smaller already
+    const own = /\.jpe?g$/i.test(file) ? 'jpg' : /\.webp$/i.test(file) ? 'webp' : 'png', format = how === 'webp' || how === 'png' ? how : how === 'small' ? 'jpg' : own;
+    const sheet = new OffscreenCanvas(Math.max(1, Math.round(picture.width * k)), Math.max(1, Math.round(picture.height * k))), pen = sheet.getContext('2d');
+    if (format === 'jpg') { pen.fillStyle = '#fff'; pen.fillRect(0, 0, sheet.width, sheet.height); } // a JPG has no see-through parts
+    pen.imageSmoothingQuality = 'high'; pen.drawImage(picture, 0, 0, sheet.width, sheet.height); picture.close();
+    const blob = await sheet.convertToBlob({ type: { jpg: 'image/jpeg', webp: 'image/webp', png: 'image/png' }[format], quality: how === 'small' ? 0.82 : how === 'webp' ? 0.84 : 0.92 });
+    const tag = Number(how) ? how + 'px' : { half: 'half', small: 'small', clean: 'clean' }[how] || '';
+    return api.mediaSave(file, { bytes: new Uint8Array(await blob.arrayBuffer()), format, tag });
+  }
   S.convert = async (paths, how) => {
-    S.say(t('shelfPage.working'), { ms: 60000 }); let done = 0;
-    for (const p of paths.filter(isImage)) if (await call(how === 'webp' ? window.__lumadockConvertWebp(p) : api.mediaConvert(p, how))) done++; else return;
-    S.say(t('shelfPage.converted', { count: done }));
+    S.say(t('shelfPage.working'), { ms: 60000 }); const made = []; let same = 0;
+    for (const p of paths.filter(isImage)) { const r = await call(redraw(p, how)); if (!r) return; if (r.same) same++; else made.push(r.outPath); }
+    if (made.length) S.picked = new Set(made);
+    S.say(made.length ? t('shelfPage.converted', { count: made.length }) : same ? t('shelfPage.smallAlready') : '');
   };
   S.toPhone = async paths => { const r = await call(api.lanShareStart(paths)); if (r) { S.share = r.share; changed(); } };
   S.stopShare = async () => { await call(api.lanShareStop()); S.share = null; changed(); };
@@ -116,6 +149,11 @@
   // ---- text in pictures ----
   const readDone = text => { S.ocr.text = text || ''; if (text) badge('snip_ocr'); changed(); };
   S.readClip = async id => { S.ocr.busy = id; changed(); const r = await call(api.clipsOcr(id, true)); S.ocr.busy = 0; if (r) { takeClips(r); S.ocr.text = r.text || ''; flash(r.text ? t('toolsPage.ocrCopied') : t('toolsPage.ocrEmpty'), 2000); } changed(); };
+  S.readPicture = async file => { // one on the shelf
+    S.say(t('shelfPage.working'), { ms: 30000 }); const r = await call(api.trayOcr(file)); if (!r) return;
+    S.say(r.text ? '' : t('toolsPage.ocrEmpty')); if (!r.text) return;
+    readDone(r.text); flash(t('toolsPage.ocrCopied'), 2000); S.show('clips', 'ocr');
+  };
   S.readFile = async () => { const r = await call(api.ocrFilePick()); if (r && !r.cancelled) readDone(r.text); };
   S.readScreen = () => { setMode('rest'); setTimeout(() => api.snipStart?.({ autoAction: 'ocr' }), 90); };
   api.onOcrResult?.(r => { if (!r) return; readDone(r.text); if (r.text) flash(t('toolsPage.ocrCopied'), 2200); S.show('clips', 'ocr'); });

@@ -60,16 +60,6 @@
   window.__lumadockOpenRelayWithText = relayWith;
   window.__lumadockStudioOpen = (view, tab) => ld.tools.open(view, tab);
 
-  // ---------------------------------------------------------------- pictures to WebP (the canvas does what the main process can't)
-  window.__lumadockConvertWebp = async file => {
-    const r = await api.mediaConvert?.(file, 'webp');
-    if (!r?.needsCanvasWebp) return r;
-    const img = new Image(); img.src = r.dataUrl; await img.decode();
-    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
-    c.getContext('2d').drawImage(img, 0, 0);
-    return api.mediaWriteWebp?.(r.filePath, c.toDataURL('image/webp', 0.84));
-  };
-
   // ---------------------------------------------------------------- recording the screen
   let recorder = null, chunks = [], streams = [];
   const rec = data.recorder = {
@@ -154,7 +144,7 @@
     const picture = /\.(?:png|jpe?g|webp|bmp)$/i.test(paths[0]), name = paths.length > 1 ? t('trayApp.processingFiles', { count: paths.length }).replace(/…$/, '') : paths[0].split(/[\\/]/).pop();
     window.__lumadockBuddyBurst?.('surprised', '', 3000);
     showStrip({ badge: name.slice(0, 16), text: t('studio.dropReady'), buttons: [
-      ...(picture ? [{ label: 'WebP', pri: true, run: () => window.__lumadockConvertWebp(paths[0]) }, { label: t('studio.actCompress'), run: () => api.mediaConvert?.(paths[0], 'compress') }, { label: t('studio.actStripExif'), run: () => api.mediaConvert?.(paths[0], 'strip') }] : []),
+      ...(picture ? [['WebP', 'webp', true], [t('studio.actCompress'), 'small'], [t('studio.actStripExif'), 'clean']].map(([label, how, pri]) => ({ label, pri, run: () => window.__lumadockShelf.convert([paths[0]], how) })) : []),
       { label: 'ZIP', pri: !picture, run: () => api.mediaZip?.(paths) },
       { label: 'QR', run: async () => { await api.lanShareStart?.(paths); setMode('expanded'); setView('tray'); } }] });
   };

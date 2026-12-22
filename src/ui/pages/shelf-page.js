@@ -11,9 +11,9 @@
   const VIEWS = ['tray', 'clips', 'note'];
   const size = n => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(1)} GB`);
   const span = ms => { const f = new Intl.RelativeTimeFormat(window.__lumadockLocale?.() || 'en', { numeric: 'auto', style: 'short' }), m = Math.round(ms / 60000), a = Math.abs(m); return a < 60 ? f.format(m, 'minute') : a < 1440 ? f.format(Math.round(m / 60), 'hour') : f.format(Math.round(m / 1440), 'day'); };
-  const btn = (act, icon, label, { text = false, id = '', on, cls = '', off = false } = {}) => raw(html`<button type="button" class="ld-btn ld-btn--sm ${text ? '' : 'ld-btn--icon'} ${cls || 'ld-btn--ghost'}${on ? ' is-on' : ''}" data-act="${act}" data-id="${id}" ${off ? raw('disabled') : ''} ${on === undefined ? '' : raw(`aria-pressed="${on}"`)} title="${label}" aria-label="${label}"><ld-icon name="${icon}"></ld-icon>${text ? label : ''}</button>`);
+  const btn = (act, icon, label, { text = false, id = '', on, cls = '', off = false } = {}) => raw(html`<button type="button" class="ld-btn ld-btn--sm ${text ? '' : 'ld-btn--icon'} ${cls || 'ld-btn--ghost'}${on ? ' is-on' : ''}" data-act="${act}" data-id="${id}" ${off ? raw('disabled') : ''} ${on === undefined ? '' : raw(`aria-pressed="${on}"`)} title="${label}" aria-label="${label}"><ld-icon name="${icon}"></ld-icon>${text ? raw(html`<span class="ld-ellipsis">${label}</span>`) : ''}</button>`);
 
-  let el = null, copied = '', imageMenu = false;
+  let el = null, copied = '', menu = ''; // menu: what the action bar shows instead: 'image' | 'size' | 'folder'
   const last = new Map();
   function patch(name, markup) {
     if (last.get(name) === markup || !el[name]) return false;
@@ -43,13 +43,17 @@
   function bar() {
     if (currentView !== 'tray' || S.share || (!S.files.length && !S.notice)) return '';
     const list = picked(), n = S.notice;
-    const note = n ? raw(html`<span class="sh-note${n.bad ? ' is-bad' : ''}" title="${n.text}">${n.text}</span>${n.undo ? btn('undo', 'undo', p$('undo'), { text: true, cls: ' ' }) : ''}`) : '';
+    const note = n ? raw(html`<span class="sh-note${n.bad ? ' is-bad' : ''}" title="${n.text}">${n.text}</span>${n.undo ? btn(n.undo, 'undo', p$('undo'), { text: true, cls: ' ' }) : ''}${n.actions.map(([act, label]) => btn(act, act === 'tip-ok' ? 'check' : 'settings', label, { text: true, cls: ' ' }))}`) : '';
+    if (n?.actions.length) return html`${note}`;
     if (!list.length) return n?.undo || !S.files.length ? html`${note}` : html`${note || raw(html`<span class="sh-note">${p$('hint')}</span>`)}${btn('all', 'check', p$('selectAll'), { text: true })}${btn('keep', 'timer', p$('keep.' + S.keepHours), { text: true })}`;
+    const pick = (act, icon, label, id = '') => btn(act, icon, label, { text: true, cls: ' ', id });
+    if (menu === 'folder') return html`${btn('menu', 'back', t('common.back'))}<ld-segmented value="${S.moving ? 'move' : 'copy'}" data-pick="moving"><button type="button" value="copy">${p$('copy')}</button><button type="button" value="move">${p$('move')}</button></ld-segmented><span class="sh-dirs">${S.folders.map(f => raw(html`<span class="sh-dir">${btn('put', 'folder', f.missing ? `${f.name}: ${p$('folderGone')}` : f.name, { text: true, cls: ' ', id: f.path, off: f.missing })}<button type="button" class="sh-dir__x" data-act="forget" data-id="${f.path}" title="${p$('forgetFolder')}" aria-label="${p$('forgetFolder')}: ${f.name}"><ld-icon name="close" size="10"></ld-icon></button></span>`))}${pick('put', 'plus', p$(S.folders.length ? 'other' : 'chooseFolder'))}</span>`;
     const one = list.length === 1, images = list.filter(S.isImage), pinned = S.files.filter(f => S.picked.has(f.path)).every(f => f.pinned);
-    if (imageMenu && images.length) return html`${btn('image-back', 'back', t('common.back'))}<span class="sh-note">${p$('imageHint')}</span>${btn('webp', 'image', 'WebP', { text: true, cls: ' ' })}${btn('compress', 'image', p$('smaller'), { text: true, cls: ' ' })}${btn('strip', 'eye', p$('strip'), { text: true, cls: ' ' })}`;
+    if (menu === 'size' && images.length) return html`${btn('menu', 'back', t('common.back'), { id: 'image' })}<span class="sh-note">${p$('sizeHint')}</span>${['1920', '1280', '640'].map(px => pick('redraw', 'image', px + ' px', px))}${pick('redraw', 'image', p$('half'), 'half')}`;
+    if (menu === 'image' && images.length) return html`${btn('menu', 'back', t('common.back'))}<span class="sh-note">${p$('imageHint')}</span>${pick('redraw', 'image', 'WebP', 'webp')}${pick('redraw', 'image', 'PNG', 'png')}${pick('redraw', 'image', p$('smaller'), 'small')}${pick('menu', 'expand', p$('size'), 'size')}${pick('redraw', 'eye', p$('strip'), 'clean')}${one ? pick('read-picture', 'scanText', p$('readText')) : ''}`;
     return html`${btn('none', 'close', p$('selectNone'))}${note || raw(html`<b class="sh-count">${p$('selected', { count: list.length })}</b><span class="ld-grow"></span>`)}
-      ${one ? btn('open', 'external', p$('open')) : ''}${one ? btn('reveal', 'folder', p$('reveal')) : ''}${btn('copy-path', 'link', p$('copyPath'))}${btn('pin', 'pin', p$(pinned ? 'unpin' : 'pin'), { on: pinned })}${images.length ? btn('image', 'image', p$('imageTools')) : ''}${btn('ai', 'bot', p$('toAi'))}${btn('remove', 'trash', p$('remove'))}
-      <span class="sh-line"></span>${btn('zip', 'archive', 'ZIP', { text: true, cls: ' ' })}${btn('phone', 'phone', p$('phone'), { text: true, cls: ' ' })}${btn('copy-to', 'copy', p$('copyTo'), { text: true, cls: ' ' })}`;
+      ${one ? btn('open', 'external', p$('open')) : ''}${one ? btn('reveal', 'folder', p$('reveal')) : ''}${btn('copy-path', 'link', p$('copyPath'))}${btn('pin', 'pin', p$(pinned ? 'unpin' : 'pin'), { on: pinned })}${images.length ? btn('menu', 'image', p$('imageTools'), { id: 'image' }) : ''}${btn('ai', 'bot', p$('toAi'))}${btn('remove', 'trash', p$('remove'))}
+      <span class="sh-line"></span>${btn('zip', 'archive', 'ZIP', { text: true, cls: ' ' })}${btn('phone', 'phone', p$('phone'), { text: true, cls: ' ' })}${btn('menu', 'folder', p$('toFolder'), { text: true, cls: ' ', id: 'folder' })}`;
   }
 
   // ---------------------------------------------------------------- clipboard
@@ -104,6 +108,7 @@
     el = { root, tabs: q('tabs'), subs: q('subs'), tools: q('tools'), field: q('field'), panel: q('panel'), bar: q('bar') };
     root.addEventListener('change', e => {
       if (e.target.dataset.pick === 'view') setView(e.target.value);
+      else if (e.target.dataset.pick === 'moving') S.setMoving(e.target.value === 'move');
       else if (e.target.dataset.pick === 'sub') { S.tabs[currentView] = e.target.value; update(); ld.motion.enter(el.panel); }
     });
     root.addEventListener('click', onClick);
@@ -121,13 +126,15 @@
     root.addEventListener('focusout', () => setTimeout(() => { if (!root.contains(document.activeElement)) projectInputFocused = false; }, 0));
   }
 
-  function toggle(path) { if (S.picked.has(path)) S.picked.delete(path); else S.picked.add(path); imageMenu = false; update(); }
+  function toggle(path) { if (S.picked.has(path)) S.picked.delete(path); else S.picked.add(path); menu = ''; if (S.notice?.actions.length) S.say(''); update(); }
   function flashCopied(id) { copied = id; update(); setTimeout(() => { if (copied === id) { copied = ''; update(); } }, 1400); }
   const acts = {
     pick: () => S.pickFiles(), all: () => { S.picked = new Set(S.files.map(f => f.path)); }, none: () => S.picked.clear(), keep: () => S.nextKeep(), undo: () => S.undo(),
-    'remove-one': id => S.remove([id]), remove: () => S.remove(picked()), open: () => S.open(picked()[0]), reveal: () => S.reveal(picked()[0]), 'copy-path': () => S.copyPath(picked()), 'copy-to': () => S.copyTo(picked()),
+    'remove-one': id => S.remove([id]), remove: () => S.remove(picked()), open: () => S.open(picked()[0]), reveal: () => S.reveal(picked()[0]), 'copy-path': () => S.copyPath(picked()),
+    menu: id => { menu = id; }, put: folder => { menu = ''; return S.put(picked(), { folder }); }, 'put-undo': () => S.putUndo(), forget: folder => S.forgetFolder(folder),
+    redraw: how => { menu = ''; return S.convert(picked(), how); }, 'read-picture': () => { menu = ''; return S.readPicture(picked()[0]); },
+    'tip-open': () => { S.say(''); window.lumadock.trayTip(true); }, 'tip-ok': () => S.say(''),
     pin: () => S.pin(picked(), !S.files.filter(f => S.picked.has(f.path)).every(f => f.pinned)), zip: () => S.zip(picked()), phone: () => S.toPhone(picked()), ai: () => S.askAi(picked()),
-    image: () => { imageMenu = true; }, 'image-back': () => { imageMenu = false; }, webp: () => convert('webp'), compress: () => convert('compress'), strip: () => convert('strip'),
     'share-stop': () => S.stopShare(), 'share-copy': async () => { await S.copyText(S.share?.url); window.__lumadockFlash?.(t('common.copiedCheck'), 1400); },
     clip: async id => { if (await S.copyClip(Number(id))) flashCopied('c' + id); }, 'clip-x': id => S.removeClip(Number(id)), 'clip-pin': id => S.pinClip(Number(id)), 'clip-clear': () => S.clearClips(), ocr: id => S.readClip(Number(id)),
     'clip-qr': async id => { const text = S.clips.find(c => c.id === Number(id))?.qrText; if (!text) return; if (S.isLogin(text)) return S.addLogin(text); if (/^https?:\/\//i.test(text)) window.lumadock.openUrl?.(text); await S.copyText(text); window.__lumadockFlash?.('QR: ' + text, 2400); },
@@ -136,7 +143,6 @@
     todo: id => S.toggleTodo(id), 'todo-x': id => S.removeTodo(id), sticky: () => S.sticky(S.tabs.note === 'note' ? S.note : ''),
     prompt: async id => { await S.copyText(S.vault.prompts.find(x => x.id === id)?.body); flashCopied('p' + id); }, 'prompt-x': id => S.removePrompt(id), 'prompt-ai': id => S.sendPrompt(S.vault.prompts.find(x => x.id === id)?.body)
   };
-  function convert(how) { imageMenu = false; return S.convert(picked(), how); }
   function onClick(e) {
     const b = e.target.closest('[data-act]');
     if (b) { acts[b.dataset.act]?.(b.dataset.id); update(); return; }
@@ -199,6 +205,8 @@
 .sh-bar{display:flex;align-items:center;gap:3px;flex:none;min-height:32px;padding:0 4px;border-radius:var(--ld-radius-md)}
 .sh-note{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.3;font-size:var(--ld-fs-xs);color:var(--ld-text-2)}.sh-note.is-bad{color:var(--ld-bad)}.sh-count{font-size:var(--ld-fs-sm);color:var(--ld-text-strong);white-space:nowrap}.sh-line{width:1px;height:18px;margin:0 5px;background:var(--ld-line-strong)}
 .sh .ld-btn.is-on{color:var(--ld-accent)}
+.sh-dirs{flex:1;min-width:0;display:flex;align-items:center;gap:6px;justify-content:flex-end}.sh-dir{position:relative;min-width:0;display:flex}.sh-dir .ld-btn{min-width:0;max-width:150px;padding-right:22px}.sh-dir .ld-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-dir__x{position:absolute;right:4px;top:50%;translate:0 -50%;display:grid;place-items:center;width:16px;height:16px;padding:0;border:0;border-radius:50%;background:none;color:var(--ld-text-3);cursor:pointer}.sh-dir__x:hover,.sh-dir__x:focus-visible{background:var(--ld-surface-3);color:var(--ld-text-strong)}
 .sh-empty{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;height:100%;margin-left:270px;max-width:330px}.sh-empty .ld-btn{margin-top:6px}
 .sh-share{display:flex;align-items:center;gap:22px;height:100%;padding-left:20px}.sh-share img{width:178px;height:178px;border-radius:16px;background:#fff;padding:8px}.sh-share>div{display:flex;flex-direction:column;gap:6px}.sh-share .ld-inline{margin-top:8px}
 .sh-clips{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:86px;gap:8px;overflow:auto;min-height:0;padding:2px 6px 2px 2px}
@@ -217,7 +225,7 @@
   ld.pages.define('tray', {
     views: ['clips', 'note'], height: 330, render,
     shouldShow: view => !(view === 'tray' && S.catching?.()),
-    onEnter: (_root, view) => { imageMenu = false; if (view === 'tray') S.load(); else if (view === 'clips') S.loadClips(); else S.loadVault(); update(); },
+    onEnter: (_root, view) => { menu = ''; if (view === 'tray') S.load(); else if (view === 'clips') S.loadClips(); else S.loadVault(); update(); },
     onLeave: () => { S.flushNote(); S.emptyShown = false; if (el.root.contains(document.activeElement)) document.activeElement.blur(); }
   });
 })();
