@@ -62,5 +62,20 @@ test('no text was left in the other language', () => {
   assert.deepEqual([...EN].filter(([k, text]) => k !== 'options.values.lang.tr' && turkish.test(text)).map(([k, text]) => `${k}: ${text}`), [], 'Turkish in the English file');
   const english = /\b(the|and|with|your|this|is|are|not|from)\b/i; // names and code may stay English
   assert.deepEqual([...TR].filter(([k, text]) => english.test(text) && text === EN.get(k)).map(([k, text]) => `${k}: ${text}`), [], 'English in the Turkish file');
-  assert.deepEqual([...TR].filter(([, text]) => /\b(sen|senin|sana|yapabilirsin|istersen|misin|musun)\b/i.test(text)).map(([k, text]) => `${k}: ${text}`), [], 'Turkish speaks with "siz"');
+  assert.deepEqual([...TR].filter(([, text]) => /(?<!\p{L})(sen|seni|senin|sana|misin|musun|\p{L}+(?:abilirsin|ebilirsin|[dt][ıiuü]klerin|[dt][ıiuü]klar[ıi]n|[dt][ıiuü]ğ[ıiuü]n))(?!\p{L})/iu.test(text)).map(([k, text]) => `${k}: ${text}`), [], 'Turkish speaks with "siz"');
+});
+
+// Everything that can name a text: 'a.b.c' as it stands, or a beginning that something is added to ('a.b.' + x, `a.b.${x}`).
+const code = [...fs.readdirSync(ROOT).filter(f => /\.(js|html)$/.test(f)), ...files('src')].filter(f => /\.(js|cjs|html)$/.test(f)).map(read).join('\n');
+const named = new Set([...code.matchAll(/['"`](\w+(?:\.\w+)+)['"`]/g)].map(m => m[1]));
+const begun = new Set([...code.matchAll(/['"`]((?:\w+\.)+)['"`]\s*\+/g), ...code.matchAll(/['"`]((?:\w+\.)+\w*)\$\{/g)].map(m => m[1]));
+
+test('every text the code asks for is there', () => {
+  const sections = new Set(Object.keys(en)), groups = new Set([...EN.keys()].flatMap(k => k.split('.').map((_, i, all) => all.slice(0, i).join('.'))));
+  const missing = [...named].filter(k => sections.has(k.split('.')[0]) && !EN.has(k) && !EN.has(k + '_other') && !groups.has(k) && !/\.(js|cjs|json|log|html|css|png|exe)$/.test(k));
+  assert.deepEqual(missing, []);
+});
+
+test('no text is left over that nothing shows', () => {
+  assert.deepEqual([...EN.keys()].filter(k => !named.has(k) && ![...begun].some(b => k.startsWith(b))), []);
 });

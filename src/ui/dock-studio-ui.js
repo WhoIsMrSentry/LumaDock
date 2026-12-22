@@ -103,10 +103,10 @@
     data.set('watchdog', { ...data.watchdog, state: st });
     if (st.running) { window.__lumadockBuddyBurst?.('focus', st.name, 5000, '#ffd166'); return; }
     const ask = !st.ok && st.errorTail ? { label: t('studio.askAi'), primary: true, run: () => relayWith(st.errorTail) } : null, open = () => ld.tools.open('relay', 'scripts');
-    const said = ld.live?.news.note({ id: 'command', kind: st.ok ? 'done' : 'error', title: t(st.ok ? 'toolPages.relay.passed' : 'toolPages.relay.failedRun', { name: st.name }), sub: `${((st.durationMs || 0) / 1000).toFixed(1)} s`,
+    const said = ld.live?.news.note({ id: 'command', kind: st.ok ? 'done' : 'error', title: t(st.ok ? 'toolPages.relay.passed' : 'toolPages.relay.failedRun', { name: st.name }), sub: ld.num.seconds((st.durationMs || 0) / 1000),
       icon: st.ok ? 'done' : 'alert', tint: st.ok ? '#22e05a' : '#ff6b6b', feel: st.ok ? 'happy' : 'sad', open, actions: ask ? [ask] : [] });
     if (!said) showStrip({
-      badge: t(st.ok ? 'toolPages.relay.ok' : 'toolPages.relay.bad'), text: `${st.name} · ${((st.durationMs || 0) / 1000).toFixed(1)} s`,
+      badge: t(st.ok ? 'toolPages.relay.ok' : 'toolPages.relay.bad'), text: `${st.name} · ${ld.num.seconds((st.durationMs || 0) / 1000)}`,
       buttons: [...(!st.ok && st.errorTail ? [{ label: t('studio.askAi'), pri: true, run: () => relayWith(st.errorTail) }] : []), { label: t('common.open'), run: () => { setMode('expanded'); ld.tools.open('relay', 'scripts'); } }]
     });
   });

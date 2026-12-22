@@ -212,7 +212,7 @@
         ctx.beginPath(); ctx.roundRect(tx, ty - 3, Math.max(6, tw * v), 6, 3); ctx.fillStyle = g; ctx.shadowColor = '#9fe0c0'; ctx.shadowBlur = 8; ctx.fill(); ctx.shadowBlur = 0;
         const kx = tx + tw * v, kr = dragging ? 8.5 : 7;
         ctx.beginPath(); ctx.arc(kx, ty, kr, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 6; ctx.fill(); ctx.shadowBlur = 0;
-        text(Math.round(volume * 100) + '%', pr - (nz.active ? 34 : 40), ty + 4, 11, '#e8eee4', 700, 'right');
+        text(ld.num.pct(volume * 100), pr - (nz.active ? 34 : 40), ty + 4, 11, '#e8eee4', 700, 'right');
         track = { x: tx, width: tw };
         hit.volumeBar = { x: tx - 14, y: hy, width: tw + 28, height: 34 };
       }
@@ -228,7 +228,7 @@
       hit.collapse = { x: collapseX - 15, y: hy + 2, width: 30, height: 30 };
       hit.power = { x: powerX - 15, y: hy + 2, width: 30, height: 30 };
     }
-    drawQuitAsk(left, right, hy, nz);
+    drawQuitAsk(left, right, hy, nz, (onNow ? editX + 18 : lastBox.x + lastBox.width) + 8);
     ctx.restore();
   };
   // The power button: a click asks "are you sure?" in the header first; Yes closes LumaDock (with the goodbye).
@@ -238,12 +238,12 @@
     ctx.beginPath(); ctx.arc(x, y + 1, 7, -Math.PI / 2 + 0.75, Math.PI * 1.5 - 0.75); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 0.5); ctx.stroke(); ctx.restore();
   }
-  function drawQuitAsk(left, right, hy = 0, nz = null) {
+  function drawQuitAsk(left, right, hy = 0, nz = null, from = 0) { // from: where the tabs end
     const open = quitAsk > 0 && performance.now() - quitAskAt < 7000; // no answer: it goes away by itself
     if (!open) { quitAsk = 0; hit.quitYes = hit.quitNo = null; return; }
     const t = key => (window.__lumadockT ? window.__lumadockT(key) : key);
     const k = Math.min(1, (performance.now() - quitAskAt) / 220), e = 1 - Math.pow(1 - k, 3);
-    const availW = nz?.active ? Math.max(196, (right - 8) - (nz.notchRight + 8)) : 356;
+    const availW = nz?.active ? Math.max(196, (right - 8) - (nz.notchRight + 8)) : Math.min(356, Math.max(280, right - 8 - from));
     const w = Math.min(356, availW) * e, x = right - 8 - w, y = hy + 4, h = 28;
     ctx.save(); ctx.globalAlpha *= Math.min(1, k * 1.5);
     ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.fillStyle = 'rgba(30,22,22,.98)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,138,138,.35)'; ctx.stroke();

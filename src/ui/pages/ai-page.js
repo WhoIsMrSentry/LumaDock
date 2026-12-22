@@ -38,7 +38,7 @@
     const short = (kind, what) => !what ? '' : ['read', 'edit'].includes(kind) ? what.split(/[\\/]/).pop() : what.replace(/\s+/g, ' ');
     const KIND_ICON = { read: 'file', edit: 'note', run: 'terminal', search: 'search', web: 'link', agent: 'bot', other: 'sparkles' };
     const ico = (name, size = 14) => raw(html`<ld-icon name="${name}" size="${size}"></ld-icon>`);
-    const clock = sec => (sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
+    const clock = sec => (sec < 60 ? ld.num.seconds(sec, 0) : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
     const stateOf = p => (p.permission ? 'question' : p.state);
 
     // ---------------------------------------------------------------- left: the agents
@@ -78,7 +78,7 @@
 
     // ---------------------------------------------------------------- what it used: the limits, and the cost of the last seven days
     let useOpen = false;
-    const money = usd => new Intl.NumberFormat(ctl.loc(), { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: usd >= 100 ? 0 : 2, minimumFractionDigits: usd >= 100 ? 0 : 2 }).format(usd);
+    const { money } = ld.num;
     const dateOf = day => new Date(day + 'T12:00:00');
     function resets(w) { // today: the time. Later: also the day.
       if (!w.resetsAt) return '';
@@ -125,7 +125,7 @@
         else if (st === 'error' || st === 'stopped') out.push(claude(html`<b>${p.detail || ctl.stateLabel(st)}</b><br><span class="ld-muted">${t('monitor.checkTerminalError')}</span>`, 'is-bad'));
         else if (ctl.busy(p)) {
           const step = steps.filter(s => s.state === 'running').pop();
-          out.push(claude(html`<span class="ai-dots"><i></i><i></i><i></i></span><span class="ld-muted">${step ? `${t('tools.now.' + (step.kind || 'other'))} ${short(step.kind, step.what)}` : t('monitor.claudeWorkingShort')}</span>`, 'is-typing'));
+          out.push(claude(html`<span class="ai-dots"><i></i><i></i><i></i></span><span class="ld-muted">${step && !short(step.kind, step.what) ? t('tools.now.' + (step.kind || 'other')) : step ? t('monitor.stepNow', { doing: t('tools.now.' + (step.kind || 'other')), what: short(step.kind, step.what) }) : t('monitor.claudeWorkingShort')}</span>`, 'is-typing'));
         }
         if (['done', 'error', 'stopped', 'question'].includes(st)) out.push(raw(summary(p)));
       }
@@ -214,8 +214,8 @@
       if (p.canReply && !waiting) return html`<textarea class="ld-input ld-grow" rows="1" data-reply maxlength="5000" placeholder="${p.state === 'question' ? t('monitor.yourAnswer') : t('monitor.typeForClaude')}" aria-label="${t('monitor.messageToClaude')}"></textarea><button type="button" class="ld-btn ld-btn--primary ld-btn--icon" data-act="reply" aria-label="${t('common.send')}" title="${t('monitor.sendWithEnter')}"><ld-icon name="chevronRight"></ld-icon></button>`;
       if (p.kind !== 'hooks') return '';
       const u = p.usage || {}, at = s => new Date(s * 1000).toLocaleTimeString(ctl.loc(), { hour: '2-digit', minute: '2-digit' });
-      const meter = (label, w) => (w ? raw(html`<span class="ai-meter" title="${w.resetsAt ? t('monitor.resetsAt', { time: at(w.resetsAt) }) : ''}">${label}<ld-progress value="${w.used}" max="100" tint="${ctl.ringColour(w.used)}"></ld-progress><b class="ld-num">${w.used}%</b></span>`) : '');
-      const spent = [p.tokens ? `${p.tokens >= 1000 ? (p.tokens / 1000).toFixed(1) + 'k' : p.tokens} tok` : '', Number.isFinite(p.costUsd) ? `$${p.costUsd.toFixed(2)}` : ''].filter(Boolean).join(' · ');
+      const meter = (label, w) => (w ? raw(html`<span class="ai-meter" title="${w.resetsAt ? t('monitor.resetsAt', { time: at(w.resetsAt) }) : ''}">${label}<ld-progress value="${w.used}" max="100" tint="${ctl.ringColour(w.used)}"></ld-progress><b class="ld-num">${ld.num.pct(w.used)}</b></span>`) : '');
+      const spent = [p.tokens ? `${p.tokens >= 1000 ? ld.num.n(p.tokens / 1000, 1) + 'k' : p.tokens} tok` : '', Number.isFinite(p.costUsd) ? ld.num.money(p.costUsd) : ''].filter(Boolean).join(' · ');
       return html`<span class="ld-grow ld-ellipsis">${waiting ? '' : ctl.busy(p) ? t('monitor.claudeWorkingHint') : p.state === 'done' ? t('monitor.keepGoingTerminal') : ''}</span>${spent ? raw(html`<span class="ld-num">${spent}</span>`) : ''}${meter(t('monitor.fiveHour'), u.fiveHour)}${meter(t('monitor.week'), u.sevenDay)}`;
     }
 

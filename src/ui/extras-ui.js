@@ -67,7 +67,7 @@
   function showLevel(kind, value, muted = false) {
     const from = levels[kind]; levels[kind] = value;
     if (from === undefined || prefs().volumeHud === false) return; // the first report is just the starting value
-    flash(`${value}%`, 1400, { kind, value, muted, from });
+    flash(ld.num.pct(value), 1400, { kind, value, muted, from });
   }
   api.onVolume(({ level, muted }) => showLevel('volume', level, muted));
   // A screen that follows the light in the room changes a little all the time: only what looks like a key or a slider is shown.
@@ -155,7 +155,7 @@
     if (prevBtNames !== null) {
       const joined = list.find(d => !prevBtNames.has(d.name));
       if (joined) {
-        if (!window.ld.live?.news.device(joined)) flash(`${joined.name} · ${joined.battery}%`, 3200);
+        if (!window.ld.live?.news.device(joined)) flash(`${joined.name} · ${ld.num.pct(joined.battery)}`, 3200);
         window.__lumadockHaptic?.('generic');
       }
     }

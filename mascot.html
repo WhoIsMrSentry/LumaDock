@@ -65,6 +65,7 @@ canvas {
 <script src="./src/ui/app-registry.js"></script>
 <script src="./src/ui/apps.js"></script>
 <script src="./src/ui/frame.js"></script>
+<script src="./src/ui/num.js"></script>
 <script src="./src/ui/character/core.js"></script>
 <script src="./src/ui/character/engine.js"></script>
 <script src="./src/ui/character/draw.js"></script>
@@ -2084,10 +2085,10 @@ function drawSmall() {
       ctx.restore();
     } else if (showMiniHud) {
       const st = window.__lumadockLiveStats || {};
-      const cpu = Number.isFinite(st.cpuPct) ? `${Math.round(st.cpuPct)}%` : '--';
-      const ram = Number.isFinite(st.memPct) ? `${Math.round(st.memPct)}%` : '--';
+      const cpu = Number.isFinite(st.cpuPct) ? ld.num.pct(st.cpuPct) : '--';
+      const ram = Number.isFinite(st.memPct) ? ld.num.pct(st.memPct) : '--';
       const rx = Number(st.rxBps || 0);
-      const rxStr = rx >= 1048576 ? `${(rx / 1048576).toFixed(1)}M` : rx >= 1024 ? `${Math.round(rx / 1024)}K` : `${Math.round(rx)}B`;
+      const rxStr = rx >= 1048576 ? `${ld.num.n(rx / 1048576, 1)}M` : rx >= 1024 ? `${Math.round(rx / 1024)}K` : `${Math.round(rx)}B`;
       if (N.active) {
         const priv = window.__lumadockPrivacy?.();
         const privW = ((priv?.mic ? 10 : 0) + (priv?.cam ? 10 : 0));

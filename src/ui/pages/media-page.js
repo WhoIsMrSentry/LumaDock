@@ -89,7 +89,7 @@
     const mixer = icon('mixer', 'mixer', t('appsDir.mixerName'));
     if (panel === 'lyrics') {
       const o = media.offset();
-      return html`${l?.synced ? raw(html`<div class="md-sync" title="${t('mediaPage.syncHelp')}"><button type="button" data-act="offset" data-id="-500">−</button><button type="button" class="ld-num" data-act="offset" data-id="0">${o > 0 ? '+' : ''}${(o / 1000).toFixed(1)}s</button><button type="button" data-act="offset" data-id="500">+</button></div>`) : ''}${icon('pin', 'in-island', t('mediaPage.inIsland'), media.inIsland())}${mixer}`;
+      return html`${l?.synced ? raw(html`<div class="md-sync" title="${t('mediaPage.syncHelp')}"><button type="button" data-act="offset" data-id="-500">−</button><button type="button" class="ld-num" data-act="offset" data-id="0">${o > 0 ? '+' : ''}${ld.num.seconds(o / 1000)}</button><button type="button" data-act="offset" data-id="500">+</button></div>`) : ''}${icon('pin', 'in-island', t('mediaPage.inIsland'), media.inIsland())}${mixer}`;
     }
     if (panel === 'playlists') return html`${media.lists.open ? '' : icon('plus', 'add', st('pasteLinkBtn'))}${icon('refresh', 'refresh', t('common.refresh'))}${mixer}`;
     return html`${icon('refresh', 'refresh', t('common.refresh'))}${mixer}`;

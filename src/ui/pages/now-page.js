@@ -143,8 +143,8 @@
     if (id === 'system') {
       if (!d.st) return html`<div class="now-card__head"><ld-icon name="cpu"></ld-icon><span>${t('nowPage.cards.system')}</span></div><div class="ld-muted now-card__body">…</div>`;
       return html`<div class="now-card__head"><ld-icon name="cpu"></ld-icon><span>${t('nowPage.cards.system')}</span></div>
-        <div class="now-meter"><span>CPU</span><ld-progress value="${d.st.cpuPct}" max="100" tint="#5ef2b6"></ld-progress><b class="ld-num">${d.st.cpuPct}%</b></div>
-        <div class="now-meter"><span>RAM</span><ld-progress value="${d.st.memPct}" max="100" tint="#7fb2ff"></ld-progress><b class="ld-num">${d.st.memPct}%</b></div>`;
+        <div class="now-meter"><span>CPU</span><ld-progress value="${d.st.cpuPct}" max="100" tint="#5ef2b6"></ld-progress><b class="ld-num">${ld.num.pct(d.st.cpuPct)}</b></div>
+        <div class="now-meter"><span>RAM</span><ld-progress value="${d.st.memPct}" max="100" tint="#7fb2ff"></ld-progress><b class="ld-num">${ld.num.pct(d.st.memPct)}</b></div>`;
     }
     return '';
   }

@@ -161,7 +161,7 @@
     },
     eyes: () => peek({ id: 'eyes', kind: 'timer', title: t('live.eyes'), sub: t('live.eyesSub'), icon: 'eye', tint: '#7fd8ff', feel: 'curious', chime: 'pop', open: page('focus', 'timers') }),
     battery: pct => peek({ id: 'battery', kind: 'battery', title: t('live.battery', { pct }), sub: t('live.batterySub'), icon: 'battery', tint: '#ff8a8a', feel: 'surprised' }),
-    charging: (pct, mins) => peek({ id: 'battery', kind: 'device', title: t('live.charging'), sub: mins > 0 ? t('live.fullIn', { pct, mins }) : `${pct}%`, icon: 'battery', tint: '#7ddc8a', feel: 'happy', chime: 'pop' }),
+    charging: (pct, mins) => peek({ id: 'battery', kind: 'device', title: t('live.charging'), sub: mins > 0 ? t('live.fullIn', { pct, mins }) : ld.num.pct(pct), icon: 'battery', tint: '#7ddc8a', feel: 'happy', chime: 'pop' }),
     full: () => peek({ id: 'battery', kind: 'device', title: t('live.full'), sub: t('live.fullSub'), icon: 'battery', tint: '#7ddc8a', feel: 'happy' }),
     device: d => peek({ id: 'device', kind: 'device', title: d.name, sub: t('live.device', { pct: d.battery }), icon: 'headphones', tint: '#7ab8ff', feel: 'happy', chime: 'pop' }),
     deviceLow: d => peek({ id: 'device-low', kind: 'battery', title: d.name, sub: t('live.deviceLow', { pct: d.battery }), icon: 'battery', tint: '#ff8a8a' }),

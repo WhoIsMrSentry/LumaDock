@@ -17,13 +17,13 @@
   const lines = new Map(), lane = (key, send) => { if (!lines.has(key)) lines.set(key, latest(send)); return lines.get(key); };
   const app = id => data.audio?.sessions?.find(s => String(s.pid) === id), screen = id => data.monitors?.find(m => String(m.id) === id);
   const level = m => Number(m.value ?? m.brightness ?? 50);
-  const show = (el, v) => { const n = el.closest('.mx-line,.mx-screen')?.querySelector('b.ld-num'); if (n) n.textContent = `${Math.round(v)}%`; };
+  const show = (el, v) => { const n = el.closest('.mx-line,.mx-screen')?.querySelector('b.ld-num'); if (n) n.textContent = ld.num.pct(v); };
 
   function apps() {
     const a = data.audio; if (!a) return P.loading();
     if (a.unsupported) return P.empty('mixer', P.$('notHere'), P.$('notHereText'));
     if (!a.sessions?.length) return P.empty('music', P.$('quiet'), P.$('quietText'));
-    return P.list(a.sessions.map(s => raw(html`<div class="mx-line${s.muted ? ' is-muted' : ''}">${P.btn('mute', s.muted ? 'mute' : 'speaker', P.$(s.muted ? 'unmute' : 'mute', { name: s.name || s.process }), { id: s.pid })}<span class="ld-ellipsis" title="${s.name || s.process}">${s.name || s.process}</span><ld-slider data-on="volume" data-id="${s.pid}" min="0" max="100" value="${s.volume}" label="${P.$('volumeOf', { name: s.name || s.process })}"></ld-slider><b class="ld-num">${s.volume}%</b></div>`)));
+    return P.list(a.sessions.map(s => raw(html`<div class="mx-line${s.muted ? ' is-muted' : ''}">${P.btn('mute', s.muted ? 'mute' : 'speaker', P.$(s.muted ? 'unmute' : 'mute', { name: s.name || s.process }), { id: s.pid })}<span class="ld-ellipsis" title="${s.name || s.process}">${s.name || s.process}</span><ld-slider data-on="volume" data-id="${s.pid}" min="0" max="100" value="${s.volume}" label="${P.$('volumeOf', { name: s.name || s.process })}"></ld-slider><b class="ld-num">${ld.num.pct(s.volume)}</b></div>`)));
   }
   const outputs = () => (data.audio?.devices || []).map(d => raw(html`<button type="button" class="mx-out${d.active ? ' is-on' : ''}" data-act="device" data-id="${d.id}" aria-pressed="${Boolean(d.active)}" title="${d.name}"><ld-icon name="${/head|kulak|buds|phone|airpod/i.test(d.name) ? 'headphones' : 'speaker'}" size="15"></ld-icon><span class="ld-ellipsis">${d.name}</span>${d.active ? raw('<ld-icon name="check" size="14"></ld-icon>') : ''}</button>`));
 
@@ -32,7 +32,7 @@
     tools: () => P.btn('refresh', 'refresh', P.t('common.refresh')),
     panel: () => {
       const out = outputs(), screens = data.monitors || [];
-      return html`<div class="tk-cols" style="--cols:1fr 250px"><section>${apps()}</section><section class="mx-side" data-scroll>${out.length ? raw(html`${P.caps(P.$('outputs'))}${out}`) : ''}${screens.length ? raw(html`${P.caps(P.$('brightness'))}${screens.map(m => raw(html`<div class="mx-screen"><span class="ld-ellipsis" title="${m.name}">${m.name || P.$('screen')}</span><b class="ld-num">${level(m)}%</b><ld-slider data-on="brightness" data-id="${m.id}" min="0" max="100" value="${level(m)}" label="${P.$('brightnessOf', { name: m.name || P.$('screen') })}"></ld-slider></div>`))}`) : ''}</section></div>`;
+      return html`<div class="tk-cols" style="--cols:1fr 250px"><section>${apps()}</section><section class="mx-side" data-scroll>${out.length ? raw(html`${P.caps(P.$('outputs'))}${out}`) : ''}${screens.length ? raw(html`${P.caps(P.$('brightness'))}${screens.map(m => raw(html`<div class="mx-screen"><span class="ld-ellipsis" title="${m.name}">${m.name || P.$('screen')}</span><b class="ld-num">${ld.num.pct(level(m))}</b><ld-slider data-on="brightness" data-id="${m.id}" min="0" max="100" value="${level(m)}" label="${P.$('brightnessOf', { name: m.name || P.$('screen') })}"></ld-slider></div>`))}`) : ''}</section></div>`;
     },
     bar: () => {
       const c = data.context;

@@ -62,8 +62,6 @@ test('the kit tells a mistake from an answer', async () => {
 test('numbers for people', () => {
   assert.equal(L.clock(65000), '1:05');
   assert.equal(L.clock(3661000), '1:01:01');
-  assert.equal(L.memory(2140), '2.1 GB');
-  assert.equal(L.memory(402), '402 MB');
   assert.equal(L.strength(L.bits({ length: 8, symbols: false })), 'weak');
   assert.equal(L.strength(L.bits({ length: 24, symbols: true })), 'strong');
   for (const code of [0, 2, 3, 61, 71, 95]) assert.ok(L.sky(code, false), `weather code ${code}`);

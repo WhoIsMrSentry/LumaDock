@@ -79,7 +79,7 @@
       status: () => { const wx = window.__lumadockWeather?.(); return wx ? `${wx.temp}° ${wx.place}` : t('appStatus.weatherOff'); } },
     { id: 'market', order: 40, group: 'everyday', view: 'market', icon: 'market',
       name: () => t('toolPages.market.title'), tint: '#a8ff78',
-      status: () => { const m = window.__lumadockMarket?.()?.items?.[0]; return m ? `${m.pair} ${m.symbol}${m.price}` : t('appStatus.marketOff'); } },
+      status: () => { const m = window.__lumadockMarket?.()?.items?.[0]; return m ? `${m.pair} ${m.symbol}${window.ld.num.price(m.price)}` : t('appStatus.marketOff'); } },
     { id: 'translate', order: 50, group: 'everyday', view: 'translate', icon: 'translate',
       name: () => t('toolPages.translate.title'), tint: '#7fb2ff', status: () => t('appStatus.translate') },
     { id: 'clock', order: 60, group: 'everyday', run: () => window.ld.tools.open('focus', 'timers'), icon: 'clock',

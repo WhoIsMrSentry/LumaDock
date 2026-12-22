@@ -414,10 +414,10 @@
   }
   /** A file on its way: the shelf copies it, or a browser downloads it. */
   function fileJob() {
-    const mb = bytes => (bytes >= 1073741824 ? `${(bytes / 1073741824).toFixed(1)} GB` : `${(bytes / 1048576).toFixed(1)} MB`), copy = window.__lumadockCopying?.();
+    const mb = ld.num.size, copy = window.__lumadockCopying?.();
     if (copy) return { title: t(copy.move ? 'live.moving' : 'live.copying', { folder: copy.folder }), note: copy.bytes ? mb(copy.bytes) : `${copy.count}` };
     const d = window.__lumadockDownloads?.()?.active?.[0]; if (!d) return null;
-    const speed = d.speedBps > 1048576 ? `${(d.speedBps / 1048576).toFixed(1)} MB/s` : d.speedBps > 1024 ? `${Math.round(d.speedBps / 1024)} KB/s` : '';
+    const speed = d.speedBps > 1024 ? ld.num.speed(d.speedBps) : '';
     return { title: `${t('live.downloading')} · ${d.name}`, note: [mb(d.size), speed].filter(Boolean).join(' · ') };
   }
   drawSmall = function () {

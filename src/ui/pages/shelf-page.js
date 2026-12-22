@@ -9,7 +9,7 @@
   const t = (key, params) => (window.__lumadockT ? window.__lumadockT(key, params) : key);
   const p$ = (key, params) => t('shelfPage.' + key, params);
   const VIEWS = ['tray', 'clips', 'note'];
-  const size = n => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(1)} GB`);
+  const { size } = ld.num;
   const span = ms => { const f = new Intl.RelativeTimeFormat(window.__lumadockLocale?.() || 'en', { numeric: 'auto', style: 'short' }), m = Math.round(ms / 60000), a = Math.abs(m); return a < 60 ? f.format(m, 'minute') : a < 1440 ? f.format(Math.round(m / 60), 'hour') : f.format(Math.round(m / 1440), 'day'); };
   const btn = (act, icon, label, { text = false, id = '', on, cls = '', off = false } = {}) => raw(html`<button type="button" class="ld-btn ld-btn--sm ${text ? '' : 'ld-btn--icon'} ${cls || 'ld-btn--ghost'}${on ? ' is-on' : ''}" data-act="${act}" data-id="${id}" ${off ? raw('disabled') : ''} ${on === undefined ? '' : raw(`aria-pressed="${on}"`)} title="${label}" aria-label="${label}"><ld-icon name="${icon}"></ld-icon>${text ? raw(html`<span class="ld-ellipsis">${label}</span>`) : ''}</button>`);
 

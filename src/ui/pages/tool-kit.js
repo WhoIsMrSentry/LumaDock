@@ -92,7 +92,7 @@
       },
 
       // ------------------------------------------------------------ moving around
-      open(tab) { if (tab && tabIds().includes(tab)) P.tab = tab; if (P.shown && (spec.views || [spec.view]).includes(currentView)) { refreshTab(); return; } ld.pages.open(spec.view); }, // (a page you just left is still on the screen for a frame)
+      open(tab) { if (tab && tabIds().includes(tab)) P.tab = tab; if (P.shown && [spec.view, ...(spec.views || [])].includes(currentView)) { refreshTab(); return; } ld.pages.open(spec.view); }, // (a page you just left is still on the screen for a frame)
       /** The value of a text field, also when it was never touched. */
       value: name => el?.field.querySelector(`[name="${name}"]`)?.value ?? '',
       setValue(name, value) { const f = el?.field.querySelector(`[name="${name}"]`); if (f && f.value !== value) f.value = value; },
