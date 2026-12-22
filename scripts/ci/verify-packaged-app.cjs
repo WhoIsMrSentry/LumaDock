@@ -5,7 +5,7 @@
 //   node scripts/ci/verify-packaged-app.cjs <resources dir> <platform> <arch>
 //   e.g. dist/linux-arm64-unpacked/resources linux arm64
 //
-// Things outside processes start (the Codex binary behind ChatGPT, the Claude Code hook scripts) must be real
+// Things outside processes start (the Codex binary behind ChatGPT, the Claude Code hook scripts, the PowerShell helpers) must be real
 // files in app.asar.unpacked. Inside app.asar they work from `npm start` and break in every installed copy.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -26,8 +26,12 @@ function verify(resourcesDir, platform, arch) {
   try { others = fs.readdirSync(scope).filter(name => /^codex-[a-z0-9]+-[a-z0-9]+$/.test(name) && name !== `codex-${platformArch}`); } catch {}
   if (others.length) problems.push(`other Codex platform packages were packed too: ${others.join(', ')}`);
 
-  for (const script of ['lumadock-reply.cjs', 'lumadock-statusline.cjs']) {
-    if (!fs.existsSync(path.join(unpacked, 'src', 'main', script))) problems.push(`hook script ${script} is not unpacked`);
+  for (const script of ['lumadock-reply.cjs', 'lumadock-statusline.cjs', 'lumadock-mcp.cjs']) {
+    if (!fs.existsSync(path.join(unpacked, 'src', 'main', script))) problems.push(`script ${script} is not unpacked`);
+  }
+  // PowerShell and the other helpers: sound, brightness, windows, text from pictures, chat windows
+  for (const helper of fs.readdirSync(path.join(__dirname, '../../src/native'))) {
+    if (!fs.existsSync(path.join(unpacked, 'src', 'native', helper))) problems.push(`helper ${helper} is not unpacked`);
   }
   return problems;
 }

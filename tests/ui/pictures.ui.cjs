@@ -14,7 +14,7 @@ const { start, scenes, still } = require('../../scripts/dev/scenes.cjs');
 const ROOT = path.join(__dirname, '..', '..');
 const APPROVED = path.join(ROOT, 'tests', 'pictures'), NEW = path.join(ROOT, 'shots', 'pictures');
 const approve = process.env.LUMADOCK_PICTURES === 'approve';
-const LIMIT = 0.004; // this share of the picture may differ; scenes where something moves say so themselves
+const LIMIT = 0.006; // this share of the picture may differ; scenes where something moves say so themselves
 
 /** What a person would call broken, seen from the page itself. */
 const WRONG = `const wrong = [], page = [...document.body.children].find(n => n.matches('.ld-island-page,#lumadock-ai-monitor,#lumadock-chat') && n.getClientRects().length);

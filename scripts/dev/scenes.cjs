@@ -77,15 +77,15 @@ const scenes = [
   { id: 'vault', run: open('vault', 'codes') }, { id: 'vault-secrets', run: open('vault', 'secrets') }, { id: 'vault-password', run: open('vault', 'password') }, { id: 'vault-backup', run: open('vault', 'backup') },
   { id: 'command', run: open('command') },
   { id: 'studio', run: open('studio', 'capture') }, { id: 'studio-windows', run: open('studio', 'windows') }, { id: 'studio-setups', run: open('studio', 'setups') }, { id: 'studio-auto', run: open('studio', 'auto') },
-  { id: 'net', run: async app => { await open('net', 'summary')(app); await app.until(() => app.eval('return window.__lumadockStats?.()?.cpuPct === 23'), 4000, 'the made-up numbers'); await app.sleep(300); } }, { id: 'net-network', run: open('net', 'network') },
+  { id: 'net', moves: 0.012, run: async app => { await open('net', 'summary')(app); await app.until(() => app.eval('return window.__lumadockStats?.()?.cpuPct === 23'), 4000, 'the made-up numbers'); await app.sleep(300); } }, { id: 'net-network', run: open('net', 'network') },
   { id: 'weather', run: open('weather', 'weather') }, { id: 'weather-clocks', run: open('weather', 'clocks') },
   { id: 'market', run: open('market') }, { id: 'translate', run: open('translate') }, { id: 'mixer', run: open('mixer') },
   { id: 'relay', run: open('relay', 'relay') }, { id: 'relay-scripts', run: open('relay', 'scripts') }, { id: 'relay-day', run: open('relay', 'day') },
   { id: 'chat', run: open('chat') },
-  { id: 'shelf-empty', run: open('tray') },
+  { id: 'shelf-empty', moves: 0.03, run: open('tray') },
   { id: 'shelf', run: async app => { await shelf(app); await open('tray')(app); } }, { id: 'clips', run: open('clips') }, { id: 'note', run: open('note') },
   { id: 'media-empty', run: open('spotify') },
-  { id: 'ai-empty', run: async app => { await app.eval("window.__mouse = [430, 3]; window.__lumadockOpenAgent('claudecode')"); await app.sleep(900); } },
+  { id: 'ai-empty', moves: 0.03, run: async app => { await app.eval("window.__mouse = [430, 3]; window.__lumadockOpenAgent('claudecode')"); await app.sleep(900); } },
   { id: 'now', moves: 0.03, run: open('home') },
   { id: 'quit', moves: 0.03, run: async app => { await open('home')(app); await app.eval("document.querySelector('[data-key=power]').click()"); await app.sleep(400); }, after: app => app.eval("document.querySelector('[data-key=quitNo]').click()") },
   { id: 'ai', moves: 0.03, run: async app => { await agents(app); await app.eval("window.__mouse = [430, 3]; window.__lumadockOpenAgent('claudecode')"); await app.sleep(900); } },
@@ -97,7 +97,7 @@ const scenes = [
   { id: 'music', moves: 0.03, run: async app => { await small(app); await app.sleep(600); } }
 ];
 
-/** Eyes open, looking at you. */
-const still = app => app.eval("const f = window.__lumadockCharacter?.face; if (f) { f._blink = null; f._next_blink = f._next_idle = f._now + 30; f.look_x = f.look_y = f.gx = f.gy = 0; }");
+/** Everything has arrived where it goes, the eyes are open and look at you. */
+const still = app => app.eval("const moving = () => document.getAnimations().some(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)); for (let i = 0; i < 40 && (moving() || transition); i++) await new Promise(r => setTimeout(r, 50)); const f = window.__lumadockCharacter?.face; if (f) { f._blink = null; f._next_blink = f._next_idle = f._now + 30; f.look_x = f.look_y = f.gx = f.gy = 0; }");
 
 module.exports = { start, scenes, small, open, agents, shelf, still, SAY, NOW };

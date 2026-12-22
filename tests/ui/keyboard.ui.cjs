@@ -25,7 +25,7 @@ test('the island with the keyboard alone', { timeout: 120000 }, async t => {
     for (let i = 0; i < 10; i++) { await app.key('Tab'); seen.push(await on()); }
     assert.deepEqual(seen, ['sec_now', 'sec_media', 'sec_ai', 'sec_shelf', 'sec_tools', 'editWidgets', 'sound', 'settings', 'collapse', 'power']);
     assert.equal(await app.eval("return document.activeElement.getAttribute('aria-label')"), 'Quit LumaDock');
-    const over = await app.eval("const b = document.querySelector('[data-key=settings]').getBoundingClientRect(); return [b.x - hit.settings.x, b.y - hit.settings.y, b.width - hit.settings.width].map(Math.round)");
+    let over; await app.until(async () => { over = await app.eval("const b = document.querySelector('[data-key=settings]').getBoundingClientRect(); return [b.x - hit.settings.x, b.y - hit.settings.y, b.width - hit.settings.width].map(Math.round)"); return !over.some(Boolean); }, 1500, 'the island has stopped moving').catch(() => {});
     assert.deepEqual(over, [0, 0, 0], 'the ring is around the drawn button');
     await app.key('Tab'); assert.ok(!(await app.eval("return Boolean(document.activeElement.closest('.ld-keys'))")), 'then comes the page');
   });

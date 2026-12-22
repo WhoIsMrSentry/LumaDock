@@ -41,7 +41,9 @@ async function launch({ boot = 4500, keep = false, prefs = null, files = {} } = 
   const debugPort = await freePort(), hookPort = await freePort(), mainPort = await freePort();
   const env = { ...process.env, LUMADOCK_USER_DATA: userData, LUMADOCK_HOOK_PORT: String(hookPort), USERPROFILE: home, HOME: home, CODEX_HOME: path.join(home, '.codex') };
   for (const key of ['ELECTRON_RUN_AS_NODE', 'GH_TOKEN', 'GITHUB_TOKEN']) delete env[key];
-  const child = spawn(require(path.join(ROOT, 'node_modules', 'electron')), [`--inspect=127.0.0.1:${mainPort}`, ROOT, `--remote-debugging-port=${debugPort}`], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+  // LUMADOCK_APP=<path of a packed LumaDock.exe>: drive that copy, to see that it works installed, too
+  const packed = process.env.LUMADOCK_APP;
+  const child = spawn(packed || require(path.join(ROOT, 'node_modules', 'electron')), [`--inspect=127.0.0.1:${mainPort}`, ...(packed ? [] : [ROOT]), `--remote-debugging-port=${debugPort}`], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   let stderr = ''; child.stderr.on('data', d => { stderr = (stderr + d).slice(-4000); });
   const exited = new Promise(resolve => child.once('exit', resolve));
   const errors = [];

@@ -8,6 +8,7 @@ test('approvals, holding, batches and typing on the AI page', { timeout: 120000 
   const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const app = await launch({ boot: 5500, files: { 'lumadock-usage.json': { days: { [day(2)]: { cost: 4, added: 300, removed: 20, projects: { shop: 3, blog: 1 } } }, last: {} } } });
   t.after(() => app.close());
+  await app.send('Emulation.setFocusEmulationEnabled', { enabled: true }); // a window that opens elsewhere would let go of a held button, as it should
   const decision = p => p.then(r => r.text()).then(x => (x ? JSON.parse(x).hookSpecificOutput.decision.behavior : 'released'), () => 'closed');
   const ask = (id, tool_name, tool_input) => { const a = { done: null }; decision(app.hook({ session_id: id, cwd: '/w/' + id, hook_event_name: 'PermissionRequest', tool_name, tool_input })).then(x => { a.done = x; }); return a; };
   const event = (id, hook_event_name, more = {}) => app.hook({ session_id: id, cwd: '/w/' + id, hook_event_name, ...more });

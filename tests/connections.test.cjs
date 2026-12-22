@@ -186,6 +186,7 @@ test('packed app check catches a missing or foreign Codex and unpacked hook scri
     const problems = verify(res, 'win32', 'x64');
     assert.ok(problems.some(p => /Codex executable/.test(p)));
     assert.ok(problems.some(p => /lumadock-reply/.test(p)));
+    assert.ok(problems.some(p => /volume-watch\.ps1/.test(p)));
 
     const unpacked = path.join(res, 'app.asar.unpacked');
     const bin = path.join(unpacked, 'node_modules', '@openai', 'codex-win32-x64', 'vendor', 'x86_64-pc-windows-msvc', 'bin');
@@ -193,7 +194,8 @@ test('packed app check catches a missing or foreign Codex and unpacked hook scri
     fs.writeFileSync(path.join(bin, 'codex.exe'), '');
     fs.mkdirSync(path.join(unpacked, 'node_modules', '@openai', 'codex-linux-x64'), { recursive: true });
     fs.mkdirSync(path.join(unpacked, 'src', 'main'), { recursive: true });
-    for (const name of ['lumadock-reply.cjs', 'lumadock-statusline.cjs']) fs.writeFileSync(path.join(unpacked, 'src', 'main', name), '');
+    for (const name of ['lumadock-reply.cjs', 'lumadock-statusline.cjs', 'lumadock-mcp.cjs']) fs.writeFileSync(path.join(unpacked, 'src', 'main', name), '');
+    fs.cpSync(path.join(__dirname, '..', 'src', 'native'), path.join(unpacked, 'src', 'native'), { recursive: true });
     assert.deepEqual(verify(res, 'win32', 'x64'), ['other Codex platform packages were packed too: codex-linux-x64']);
     fs.rmSync(path.join(unpacked, 'node_modules', '@openai', 'codex-linux-x64'), { recursive: true });
     assert.deepEqual(verify(res, 'win32', 'x64'), []);
