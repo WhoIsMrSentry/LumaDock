@@ -42,7 +42,7 @@
     if (strip.style.left !== left) strip.style.left = left;
     if (strip.style.top !== top) strip.style.top = top;
   }
-  (function watch() { follow(); requestAnimationFrame(watch); })();
+  ld.frame.each(follow);
   strip.addEventListener('mouseenter', () => clearTimeout(timer));
   strip.addEventListener('mouseleave', () => { if (shown) timer = setTimeout(hideStrip, 4000); });
   strip.addEventListener('click', async e => {

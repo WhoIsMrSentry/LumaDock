@@ -57,7 +57,7 @@
   // Smooth page changes: canvas pages fade in, DOM pages fade + slide in.
   let lastView = null, changedAt = 0;
   const ROOTS = ['lumadock-ai-monitor', 'lumadock-project-v2'];
-  (function watch() {
+  function watch() {
     const view = typeof currentView !== 'undefined' ? currentView : '';
     const m = typeof mode !== 'undefined' ? mode : 'rest';
     if (view !== lastView) {
@@ -92,8 +92,8 @@
       }
       p.onTick?.(wantShow, view);
     }
-    requestAnimationFrame(watch);
-  })();
+  }
+  watch(); ld.frame.each(watch);
   const baseExpanded = drawExpanded;
   drawExpanded = function (alpha) {
     baseExpanded(alpha);

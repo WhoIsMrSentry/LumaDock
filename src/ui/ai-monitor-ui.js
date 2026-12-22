@@ -877,9 +877,8 @@
     if (show) {
       (window.__lumadockPlaceOnStage || window.__lumadockPage.place)(root, contentRect());
     }
-    requestAnimationFrame(position);
   }
   window.addEventListener('lumadock:prefs', () => { lastSignature = ''; render(); });
   window.__lumadockI18n?.onChange?.(() => { if (errorKey) error = t(errorKey); lastSignature = ''; render(); });
-  window.__lumadockMonitor = Object.freeze({ open, small, state: () => state, refresh: () => { lastSignature = ''; update(state); } }); mountPage(); requestAnimationFrame(position);
+  window.__lumadockMonitor = Object.freeze({ open, small, state: () => state, refresh: () => { lastSignature = ''; update(state); } }); mountPage(); ld.frame.each(position);
 })();

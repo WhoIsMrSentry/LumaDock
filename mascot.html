@@ -64,6 +64,7 @@ canvas {
 <script src="./src/ui/ds/components.js"></script>
 <script src="./src/ui/app-registry.js"></script>
 <script src="./src/ui/apps.js"></script>
+<script src="./src/ui/frame.js"></script>
 <script src="./src/ui/character/core.js"></script>
 <script src="./src/ui/character/engine.js"></script>
 <script src="./src/ui/character/draw.js"></script>
@@ -955,6 +956,8 @@ function setMode(
   next,
   playSound = true
 ) {
+  ld.frame.hurry();
+
   const target =
     modeTarget(
       next
@@ -1808,6 +1811,8 @@ function drawSpotify() {}
 function setView(
   next
 ) {
+  ld.frame.hurry(400); // the new page fades in
+
   const leavingProject =
     currentView === 'project' && next !== 'project';
 
@@ -1980,6 +1985,12 @@ window.lumadock.onPointer(
       )
     ) {
       return;
+    }
+
+
+    if (position.x !== pointer.x || position.y !== pointer.y) {
+      mouseMovedAt = performance.now();
+      ld.frame.hurry(position.insideWindow && inside(position.x, position.y, { x: islandBounds.x - 40, y: 0, width: islandBounds.width + 80, height: islandBounds.height + 40 }) ? 300 : 0);
     }
 
 
@@ -2583,7 +2594,7 @@ function drawIslandFrame(
         lastFrame
       ) /
       1000,
-      0.04
+      0.1
     );
 
 
@@ -2755,42 +2766,46 @@ function drawIslandFrame(
 }
 
 
-let lumadockLastFrameError = -Infinity;
-let lumadockLastDraw = -Infinity;
+/** How much is moving right now (src/ui/frame.js). */
+let mouseMovedAt = -Infinity;
 
-function render(now) {
+function islandPace(now) {
+  if (!introFinished || transition || window.__lumadockHelloBusy?.() || window.__lumadockDragging?.()) return 'fast';
+  if (mode === 'expanded') return currentView === 'home' || currentView === 'chat' ? 'smooth' : 'lively'; // the big character
+  const face = window.__lumadockCharacter?.face;
+  const quiet =
+    mode === 'rest' &&
+    now - mouseMovedAt > 500 && // its eyes follow the mouse
+    (!face || face.resting()) &&
+    !window.__lumadockEyes?.()?.blink && // an agent works
+    !spotifyState.is_playing &&
+    !window.__lumadockFocus?.active?.() &&
+    !window.__lumadockCompactMessage?.() &&
+    !window.__lumadockFaceForSettings &&
+    !(buddyBurst.until > now) &&
+    !window.ld.live?.shown;
+  return quiet ? 'calm' : 'lively';
+}
+
+ld.frame.pace(islandPace);
+
+ld.frame.draw(now => {
   try {
-    // Allow full 60Hz+ VSync pacing without skipping frames due to 15.8ms timer jitter; cap ultra-high >120Hz displays at ~120fps
-    if (now - lumadockLastDraw < 7) return;
-    // Resting and the mouse is elsewhere: ~30 frames a second unless 5s Buddy Hero animation is active
-    if (mode === 'rest' && !pointer.known && !(buddyBurst.until > now) && now - lumadockLastDraw < 31) return;
-    lumadockLastDraw = now;
     drawIslandFrame(now);
   } catch (error) {
-    if (now - lumadockLastFrameError >= 1000) {
-      lumadockLastFrameError = now;
-
-      console.error(
-        '[LumaDock frame]',
-        error.stack || error.message || String(error)
-      );
-    }
-
     try { ctx.reset?.(); } catch {} // a half-drawn frame can leave ctx.save() states behind
-    try {
-      resize();
-    } catch {}
+    try { resize(); } catch {}
     // Still decide if the window catches clicks: otherwise one broken frame left the island "click-through"
     // until you hovered or clicked LumaDock again.
     try { sendInteractive(pointer.known && inside(pointer.x, pointer.y, islandBounds)); } catch {}
-  } finally {
-    requestAnimationFrame(render);
+    throw error;
   }
-}
+});
 
-requestAnimationFrame(
-  render
-);
+// Whatever you do in the island is answered at once.
+for (const type of ['pointermove', 'pointerdown', 'pointerup', 'wheel', 'keydown', 'dragover']) {
+  addEventListener(type, () => ld.frame.hurry(300), { capture: true, passive: true });
+}
 
 
 // ============================================================

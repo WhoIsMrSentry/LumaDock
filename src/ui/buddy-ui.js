@@ -49,7 +49,6 @@
   // The screen only updates after this frame, so nobody ever sees it.
   // It is for the Settings window: its own character, drawn from the settings you are trying out (lumadock-fun.js).
   function sendFace(now) {
-    requestAnimationFrame(sendFace);
     const forApp = window.__lumadockFaceForSettings;
     if (!forApp || now - lastFrame < 66) return;
     lastFrame = now; window.lumadock.settingsFrame?.(drawFace());
@@ -67,5 +66,5 @@
     ctx.putImageData(backup, 0, 0);
     return face.toDataURL('image/png');
   }
-  requestAnimationFrame(sendFace);
+  ld.frame.each(sendFace);
 })();

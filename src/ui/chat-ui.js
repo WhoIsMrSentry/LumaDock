@@ -305,8 +305,7 @@
       if (!visible) { render(); refreshAi(); }
     } else if (visible && root.contains(document.activeElement)) document.activeElement.blur();
     visible = show;
-    requestAnimationFrame(loop);
   }
   render();
-  requestAnimationFrame(loop);
+  ld.frame.each(loop);
 })();

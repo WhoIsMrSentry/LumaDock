@@ -322,7 +322,7 @@
   window.__lumadockVoice = { hi: sayHi, bye: sayByeBye };
 
   const kicks = [];
-  const kick = (amp, hz = 2.6, damp = 5.5) => { kicks.push({ at: now(), amp, hz, damp }); if (kicks.length > 6) kicks.shift(); };
+  const kick = (amp, hz = 2.6, damp = 5.5) => { kicks.push({ at: now(), amp, hz, damp }); if (kicks.length > 6) kicks.shift(); ld.frame.hurry(900); };
   window.__lumadockKick = kick;
   const baseDrawIsland = drawIsland;
   const baseDrawGhost = drawGhost;
