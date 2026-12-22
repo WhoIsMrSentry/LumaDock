@@ -188,6 +188,15 @@
       this._next_idle = Math.max(this._next_idle, this._now + 0.7);
     }
 
+    /** An effect as hook-map.js names it: { play, gesture } runs a loop, { mood, gesture } holds a mood. */
+    wear(fx) {
+      if (!fx) return;
+      if (fx.play) { this.play(fx.play, fx.gesture || 'none'); return; }
+      this.clear();
+      if (fx.mood) this.setMood(fx.mood);
+      if (fx.gesture) this.playGesture(fx.gesture);
+    }
+
     /** Stop the looping activity (back to the held mood). */
     clear() { this.setActivity('idle'); }
 

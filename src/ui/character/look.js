@@ -23,10 +23,10 @@
   const SIZES = Object.freeze(['S', 'M', 'L', 'XL']);
   // small: the resting and compact island (it only has so much room); stage: the Now page, in px; buddy: outside the island
   const SIZE = Object.freeze({
-    S: Object.freeze({ small: 0.88, stage: 118, buddy: 94 }),
-    M: Object.freeze({ small: 1, stage: 140, buddy: 112 }),
-    L: Object.freeze({ small: 1.1, stage: 160, buddy: 126 }),
-    XL: Object.freeze({ small: 1.2, stage: 178, buddy: 138 }),
+    S: Object.freeze({ small: 0.88, stage: 118, buddy: 96 }),
+    M: Object.freeze({ small: 1, stage: 140, buddy: 128 }),
+    L: Object.freeze({ small: 1.1, stage: 160, buddy: 160 }),
+    XL: Object.freeze({ small: 1.2, stage: 178, buddy: 192 }),
   });
   const COLOR_KEYS = Object.freeze(['body', 'eye', 'accent', 'glow']);
 

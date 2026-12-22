@@ -35,14 +35,6 @@
   const nowMs = () => performance.now();
   const prefs = () => root.__lumadockPrefs?.() || {};
 
-  function apply(fx) {
-    if (!fx) return;
-    if (fx.play) { face.play(fx.play, fx.gesture || 'none'); return; }
-    face.clear();
-    if (fx.mood) face.setMood(fx.mood);
-    if (fx.gesture) face.playGesture(fx.gesture);
-  }
-
   function agentWanted(t) {
     const p = root.__lumadockStatus?.();
     const fx = p?.characterFx;
@@ -58,9 +50,8 @@
     return t - agent.at < AGENT_MOOD_MS ? { key: 'A:' + agent.seq, fx: agent.fx } : null;
   }
 
-  /** Decide what the face should show now, and switch only when that changes. */
-  function sync() {
-    if (!ready) return;
+  /** What the face should show now: { key, fx }. */
+  function decide() {
     const t = nowMs();
     let want = null;
     if (demo && t < demo.until) want = { key: 'D:' + demo.seq, fx: { play: demo.name, gesture: demo.gesture } };
@@ -77,7 +68,13 @@
       want = { key: 'music', fx: { play: 'listening' } };
     }
     if (!want) want = { key: 'idle', fx: { mood: 'neutral' } };
-    if (want.key !== shownKey) { shownKey = want.key; apply(want.fx); }
+    return want;
+  }
+  /** Switch only when that changes. */
+  function sync() {
+    if (!ready) return;
+    const want = decide();
+    if (want.key !== shownKey) { shownKey = want.key; face.wear(want.fx); }
   }
 
   // The eyes follow the mouse while it moves near the island.
@@ -155,6 +152,8 @@
     },
     stopDemo() { demo = null; },
     catalog: () => (ready ? LC.catalog() : null),
+    /** For the character outside the island, which draws itself (desk-ui.js). */
+    decide,
     /** What the face currently shows (for tests and the speech bubble). */
     showing: () => shownKey
   };
