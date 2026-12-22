@@ -599,6 +599,13 @@ function setupDevTools(electron, deps) {
     }
   });
 
+  // A picture on the shelf
+  handle('extras:tray-ocr', async payload => {
+    const r = await runOcrFromFile(shelf.mine(payload?.path)[0], i18n.getLanguage());
+    if (r.ok && r.text) clipboard.writeText(r.text);
+    return r;
+  });
+
   // ---------- 9. Build / Script Watchdog ----------
   const { spawn } = require('node:child_process');
   let savedJobs = readJson('dev-commands.json', [

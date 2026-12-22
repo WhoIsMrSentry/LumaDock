@@ -8,7 +8,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { analyzeClipboardContent, isSensitiveOwner } = require('../shared/content-detective.cjs');
-const { createZipFromPaths, convertImageFile } = require('./zip-and-media.cjs');
+const { createZipFromPaths } = require('./zip-files.cjs');
+const { freeName } = require('../shared/shelf-store.cjs');
 const { setupSnipAndPin } = require('./snip-pin-main.cjs');
 const { createContextEngine } = require('./context-engine.cjs');
 const { listAudioMixer, controlAudioApp, setAudioDevice } = require('./linux-helpers.cjs');
@@ -44,7 +45,7 @@ const execPsJson = (scriptPath, args, timeout = 5000) => new Promise((resolve, r
 const clipPinId = text => 'clip-' + crypto.createHash('sha1').update(String(text).trim().slice(0, 20000)).digest('hex').slice(0, 10);
 
 function setupStudio(electron, deps) {
-  const { app, clipboard, nativeImage, powerSaveBlocker, shell } = electron;
+  const { app, clipboard, powerSaveBlocker, shell } = electron;
   const { handle, send, readJson, writeJson, devTools, writeVolCmd, shelf } = deps;
 
   // ---------- 1. Persistent Vault (Pinned Clips, Prompt Templates, Mini To-Do) ----------
@@ -253,38 +254,24 @@ function setupStudio(electron, deps) {
     send('extras:toast', { text: i18n.t('studio.zipCreated', { name: path.basename(res.outPath) }) });
     return res;
   });
-  handle('extras:media-convert', async payload => {
-    const [filePath] = shelf.mine(payload?.path);
-    const mode = String(payload?.mode || 'compress');
-    if (mode === 'webp') {
-      // Return clean bitmap data URL for Chromium canvas WebP export, or write pre-encoded dataUrl directly
-      const img = nativeImage.createFromPath(filePath);
-      if (img.isEmpty()) throw new Error(i18n.t('common.notFound'));
-      const sz = img.getSize();
-      const capped = sz.width > 2048 ? img.resize({ width: 2048, quality: 'best' }) : img;
-      return { needsCanvasWebp: true, dataUrl: capped.toDataURL(), filePath, origBytes: fs.statSync(filePath).size };
-    }
-    const res = await convertImageFile(nativeImage, filePath, mode);
-    shelf.add([res.outPath]);
-    send('extras:toast', { text: i18n.t('studio.convertedToast', { name: path.basename(res.outPath), pct: Math.max(0, res.savedPct) }) });
-    return res;
+  // Pictures: the page draws them anew (shelf-ui.js), because the browser engine reads every format and turns photos the
+  // right way up; without anything of the original but its pixels (no place, no camera). Here they are only read and written.
+  handle('extras:media-read', async payload => {
+    const [file] = shelf.mine(payload?.path), name = path.basename(file);
+    if (!/\.(?:png|jpe?g|webp|bmp)$/i.test(file)) throw new Error(i18n.t('shelfPage.badImage', { name }));
+    if (fs.statSync(file).size > 80e6) throw new Error(i18n.t('shelfPage.tooBig', { name }));
+    return { bytes: await fs.promises.readFile(file) };
   });
-  handle('extras:media-write-webp', async payload => {
-    const [filePath] = shelf.mine(payload?.filePath);
-    const dataUrl = String(payload?.dataUrl || '');
-    const m = /^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
-    if (!m) throw new Error(i18n.t('common.error'));
-    const parsed = path.parse(filePath);
-    let outPath = path.join(parsed.dir, `${parsed.name}-lumadock.webp`);
-    let n = 1;
-    while (fs.existsSync(outPath) && n < 200) outPath = path.join(parsed.dir, `${parsed.name}-lumadock-${n++}.webp`);
-    const buf = Buffer.from(m[1], 'base64');
-    fs.writeFileSync(outPath, buf, { flag: 'wx' }); // never over an existing file
+  const starts = { png: b => b.readUInt32BE(0) === 0x89504e47, jpg: b => b.readUIntBE(0, 3) === 0xffd8ff, webp: b => b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' };
+  handle('extras:media-save', async payload => {
+    const [file] = shelf.mine(payload?.path), { format, bytes } = payload, buf = bytes instanceof Uint8Array ? Buffer.from(bytes) : null, tag = String(payload.tag || '').replace(/[^\w-]/g, '').slice(0, 20);
+    if (!Object.hasOwn(starts, format) || !buf || buf.length < 16 || buf.length > 200e6 || !starts[format](buf)) throw new Error(i18n.t('common.error'));
+    const { dir, name } = path.parse(file), outPath = freeName(dir, `${name}${tag && '-' + tag}.${format}`), before = fs.statSync(file).size;
+    await fs.promises.writeFile(outPath, buf, { flag: 'wx' }); // never over an existing file
     shelf.add([outPath]);
-    const origBytes = fs.existsSync(filePath) ? fs.statSync(filePath).size : buf.length;
-    const savedPct = origBytes > 0 ? Math.round((1 - buf.length / origBytes) * 100) : 0;
-    send('extras:toast', { text: i18n.t('studio.convertedToast', { name: path.basename(outPath), pct: Math.max(0, savedPct) }) });
-    return { outPath, outBytes: buf.length, savedPct };
+    const pct = Math.round((1 - buf.length / before) * 100);
+    send('extras:toast', { text: i18n.t(pct > 0 ? 'studio.convertedToast' : 'studio.savedToast', { name: path.basename(outPath), pct }) });
+    return { outPath, outBytes: buf.length };
   });
 
   // ---------- 5. Context Engine, Caffeine, Presentation Shield, Workspaces, Standup ----------

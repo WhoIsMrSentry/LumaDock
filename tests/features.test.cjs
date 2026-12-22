@@ -665,7 +665,7 @@ test('content detective classifies developer/clipboard patterns cleanly & skips 
 });
 
 test('pure Node ZIP builder generates valid PKZIP archives', async () => {
-  const { createZipBuffer, createZipFromPaths } = require(path.join(ROOT, 'src/main/zip-and-media.cjs'));
+  const { createZipBuffer, createZipFromPaths } = require(path.join(ROOT, 'src/main/zip-files.cjs'));
   const rawBuf = createZipBuffer([{ name: 'hello.txt', data: Buffer.from('Merhaba LumaDock!', 'utf8') }]);
   assert.equal(rawBuf.readUInt32LE(0), 0x04034b50);
   assert.ok(rawBuf.includes(Buffer.from('hello.txt', 'utf8')));
@@ -728,7 +728,7 @@ test('Studio, Relay and the shelf can add and delete, avoid emojis, and support 
   for (const call of ['profilesSave', 'profilesDel', 'workspaceDelete', 'watchdogSave', 'watchdogDelete']) assert.ok(studioUi.includes(`'${call}'`), `Studio and Relay must offer ${call}`);
   assert.ok(/vaultPromptSave/.test(shelfUi) && /vaultPromptDel/.test(shelfUi), 'the shelf must support Prompt template add/delete');
   assert.ok(/__lumadockTools = \{ open: \(view, tab, qrText\)/.test(shelfUi), 'the shelf must open directly on one of its tabs');
-  assert.ok(/__lumadockConvertWebp/.test(studioUi) && /__lumadockConvertWebp/.test(shelfUi), 'shelf quick image/EXIF converters must be wired');
+  assert.ok(/__lumadockShelf\.convert\(/.test(studioUi) && /mediaRead/.test(shelfUi) && /mediaSave/.test(shelfUi), 'shelf quick image/EXIF converters must be wired');
 
   const emojiRe = /[\u{1F300}-\u{1FAFF}]/u;
   for (const [name, src] of [['dock-studio-ui', studioUi], ['shelf-ui', shelfUi], ['pages', pages]]) {

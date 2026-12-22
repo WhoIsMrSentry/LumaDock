@@ -1,5 +1,5 @@
 'use strict';
-// Pure-Node ZIP archive builder (zlib deflateRaw + CRC32) & Electron nativeImage media converter / EXIF stripper.
+// ZIP archives without a dependency (zlib deflateRaw + CRC32).
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -153,64 +153,9 @@ async function createZipFromPaths(inputPaths, targetDir) {
   return { outPath, count: entries.length, bytes: buf.length };
 }
 
-/**
- * Converts, compresses, or EXIF-strips an image using Electron nativeImage (and optional renderer WebP encoder).
- */
-async function convertImageFile(nativeImage, filePath, mode = 'compress', opts = {}) {
-  if (!filePath || !fs.existsSync(filePath)) throw new Error('Image file not found.');
-  const origBytes = fs.statSync(filePath).size;
-  let img = nativeImage.createFromPath(filePath);
-  if (img.isEmpty()) throw new Error('Unsupported or empty image.');
-  let size = img.getSize();
-  const maxW = Number(opts.maxWidth) || (mode === 'compress' ? 1920 : 4096);
-  if (size.width > maxW) {
-    img = img.resize({ width: maxW, quality: 'best' });
-    size = img.getSize();
-  }
-  // Rebuilding from raw bitmap discards EXIF/GPS/camera metadata cleanly
-  const cleanBmp = img.toBitmap();
-  const cleanImg = nativeImage.createFromBitmap(cleanBmp, size);
-
-  const parsed = path.parse(filePath);
-  let outBuf, ext, suffix;
-  if (mode === 'webp' && typeof opts.encodeWebp === 'function') {
-    const dataUrl = await opts.encodeWebp(cleanImg.toDataURL(), Number(opts.quality) || 0.84);
-    const b64 = String(dataUrl || '').replace(/^data:image\/webp;base64,/, '');
-    if (!b64) throw new Error('WebP encoding failed.');
-    outBuf = Buffer.from(b64, 'base64');
-    ext = 'webp';
-    suffix = '-lumadock';
-  } else if (mode === 'png') {
-    outBuf = cleanImg.toPNG();
-    ext = 'png';
-    suffix = '-clean';
-  } else if (mode === 'strip') {
-    const origExt = parsed.ext.toLowerCase().replace('.', '');
-    if (origExt === 'jpg' || origExt === 'jpeg') {
-      outBuf = cleanImg.toJPEG(Number(opts.quality) || 90);
-      ext = 'jpg';
-    } else {
-      outBuf = cleanImg.toPNG();
-      ext = 'png';
-    }
-    suffix = '-noexif';
-  } else {
-    // 'jpg' or 'compress'
-    outBuf = cleanImg.toJPEG(Number(opts.quality) || 82);
-    ext = 'jpg';
-    suffix = mode === 'compress' ? '-min' : '-lumadock';
-  }
-
-  const outPath = uniqueOutputPath(parsed.dir, `${parsed.name}${suffix}`, ext);
-  fs.writeFileSync(outPath, outBuf);
-  const savedPct = origBytes > 0 ? Math.round((1 - outBuf.length / origBytes) * 100) : 0;
-  return { outPath, origBytes, outBytes: outBuf.length, savedPct, width: size.width, height: size.height, format: ext };
-}
-
 module.exports = {
   crc32,
   createZipBuffer,
   collectFilesForZip,
-  createZipFromPaths,
-  convertImageFile
+  createZipFromPaths
 };
