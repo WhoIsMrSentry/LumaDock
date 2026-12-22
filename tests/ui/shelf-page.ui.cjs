@@ -193,7 +193,7 @@ test('dropping, using, removing and undoing files; clipboard and notes', { timeo
   await t.test('clipboard: a click copies that entry, also when a new one arrives meanwhile', async () => {
     const clip = (id, text) => ({ id, at: Date.now(), kind: 'text', text, badge: '', pinId: 'x' + id });
     await app.stub({ 'extras:clips-get': { ok: true, clips: [clip(2, 'second'), clip(1, 'first')] }, 'extras:clips-copy': { ok: true } });
-    await app.click('[data-pick=view] button[value=tray]'); await app.click('[data-pick=view] button[value=clips]'); await app.until(() => app.at('.sh-clip__main[data-id="2"]'), 3000, 'the list');
+    await app.click('[data-pick=view] button[value=tray]'); await app.until(() => app.at('.sh-file'), 2000, 'the files'); await app.click('[data-pick=view] button[value=clips]'); await app.until(() => app.at('.sh-clip__main[data-id="2"]'), 3000, 'the list');
     await app.main(`for (const w of require('electron').BrowserWindow.getAllWindows()) w.webContents.send('extras:clips', { clips: ${JSON.stringify([clip(3, 'third'), clip(2, 'second'), clip(1, 'first')])} })`);
     await app.until(() => app.at('.sh-clip__main[data-id="3"]'), 2000, 'the new entry');
     await app.click('.sh-clip__main[data-id="1"]'); await app.until(async () => (await app.calls('extras:clips-copy')).length === 1, 2000, 'copied');
