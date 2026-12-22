@@ -25,7 +25,11 @@ test('messages of the island', { timeout: 150000 }, async t => {
   const gone = () => app.until(async () => !(await shown()), 6000, 'the card gone');
   const button = i => app.at(`.pk-acts button:nth-child(${i})`);
   const press = async i => { await app.sleep(650); const at = await button(i); await app.mouse('click', at.x, at.y); };
-  const away = () => app.eval('pointer.known = false; pointer.x = -1; pointer.y = -1');
+  // The island also hears where the real mouse is. Whoever runs this may be using it, so here it is wherever the test says.
+  const cursor = at => app.main(`const { screen, BrowserWindow } = require('electron'), b = BrowserWindow.getAllWindows().find(w => w.webContents.getURL().includes('/mascot.html')).getBounds();
+    globalThis.__cursor = ${at ? `{ x: b.x + ${at[0]}, y: b.y + ${at[1]} }` : '{ x: b.x - 4000, y: b.y }'}; screen.getCursorScreenPoint = () => ({ ...globalThis.__cursor });`);
+  const away = async () => { await cursor(null); await app.eval('pointer.known = false; pointer.x = -1; pointer.y = -1'); };
+  await cursor(null);
   await app.eval('window.__lumadockStayOpen = false; ld.live.close()');
   await app.until(() => app.eval('return !window.__lumadockHelloBusy() && mode !== "expanded"'), 15000, 'the hello over');
 
@@ -95,10 +99,15 @@ test('messages of the island', { timeout: 150000 }, async t => {
 
   await t.test('the mouse keeps a card open, a click on it opens its page, and the island does not unfold under it', async () => {
     await app.eval("ld.live.peek({ id: 'x', kind: 'note', ms: 1200, title: 'Hold', open: () => { window.__opened = 1; } })"); const c = await card(c => c.title === 'Hold', 'the card');
-    await app.sleep(250); await app.mouse('move', 430, 40); await app.sleep(1800);
+    await app.sleep(250); await cursor([430, 40]); await app.mouse('move', 430, 40); await app.sleep(1800);
     assert.deepEqual([(await shown())?.title, await app.eval('return mode')], ['Hold', 'compact'], JSON.stringify(c));
     await app.mouse('click', 430, 60); await gone(); assert.equal(await app.eval('return window.__opened'), 1);
-    await app.sleep(700); assert.notEqual(await app.eval('return mode'), 'expanded'); await away();
+    // The mouse still rests where the lower half of the card was: the island folds in once, and does not flutter.
+    await app.eval("window.__modes = []; window.__watch = setInterval(() => { if (__modes.at(-1) !== mode) __modes.push(mode); }, 8)"); await app.sleep(900);
+    assert.deepEqual(await app.eval('clearInterval(__watch); return __modes.filter((m, i) => i || m !== "compact")'), ['rest']);
+    // It opens again for a mouse that went away and came back.
+    await cursor([430, 300]); await app.sleep(200); await cursor([430, 18]); await app.until(() => app.eval("return mode !== 'rest'"), 3000, 'the island opens again'); await away();
+    await app.eval("setMode('rest')"); await app.sleep(500);
   });
 
   await t.test('switched off: one line of text; in full screen: nothing', async () => {

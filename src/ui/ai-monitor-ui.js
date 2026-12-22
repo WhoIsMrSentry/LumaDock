@@ -186,8 +186,8 @@
   const wants = kind => { const picked = window.ld?.live?.picked?.() || ''; return !picked || picked === kind; };
   const showsMusic = () => music() && wants('media');
   window.__lumadockAlive = () => { const meeting = Boolean(window.__lumadockNextMeeting?.()); return { media: music(), timer: Boolean(window.__lumadockFocus?.active()), meeting, download: hasActiveDl() && !meeting }; };
-  let holdClosed = false;
-  window.__lumadockHoldClosed = () => { holdClosed = true; };
+  let holdClosed = null; // where the mouse was then
+  window.__lumadockHoldClosed = () => { holdClosed = { x: pointer.x, y: pointer.y }; };
   window.__lumadockPreferSpotifyOnClick = () => showsMusic() && !needsAnswer() && !window.__lumadockCompactMessage?.() && !window.__lumadockNextMeeting?.() && !(top() && performance.now() < attentionUntil);
   // While Claude waits for an answer the small island pops open and gets wider (room for the buttons).
   let wideFor = '', lastRenderedLyric = '', prevRenderedLyric = '', lyricStartedAt = 0, lyricSwitchedAt = 0;
@@ -852,8 +852,12 @@
       else { leaveStartedAt ||= now; if (now - leaveStartedAt > (UI.MONITOR_LEAVE_DELAY || 900)) { small(); leaveStartedAt = null; } }
       return;
     }
-    // Folded in with the collapse button: stay closed until the mouse has left the island once.
-    if (holdClosed) { if (pointer.known && inside(pointer.x, pointer.y, islandBounds)) { hoverStartedAt = null; return; } holdClosed = false; }
+    // Folded in with the collapse button, or a card closed: stay closed until the mouse has left the island once.
+    // The island getting smaller under a mouse that rests does not count as leaving.
+    if (holdClosed) {
+      if (pointer.known && inside(pointer.x, pointer.y, islandBounds)) { hoverStartedAt = null; return; }
+      if (!pointer.known || Math.hypot(pointer.x - holdClosed.x, pointer.y - holdClosed.y) > 3) holdClosed = null;
+    }
     // Playback controls on the right side of the compact music bar NEVER trigger expanded hover; rest of bar triggers after delay
     if (mode === 'compact' && showsMusic() && pointer.known && inside(pointer.x, pointer.y, islandBounds)) {
       const pNow = top();
