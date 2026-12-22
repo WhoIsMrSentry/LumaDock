@@ -274,6 +274,16 @@ function create() {
 // ---------- what the island asks for ----------
 
 ipcMain.on('island:set-interactive', (_event, on) => { heardAt = Date.now(); setInteractive(on); });
+// The keyboard: handed to the island when you ask for it, and back to the app you came from when it closes.
+ipcMain.on('island:focus', () => { if (alive()) { win.show(); win.focus(); } });
+ipcMain.on('island:let-go', () => {
+  if (!alive() || !win.isFocused()) return;
+  // blur() gives it to the window right below. Below everything that is "always on top" that is the app you came from;
+  // from up there it would be the taskbar.
+  if (process.platform === 'win32') win.setAlwaysOnTop(false);
+  win.blur();
+  if (process.platform === 'win32') win.setAlwaysOnTop(true, 'screen-saver');
+});
 ipcMain.on('island:set-shape', (_event, rects) => setShape(rects));
 ipcMain.handle('island:get-notch-info', () => refreshNotch());
 ipcMain.on('island:haptic', (_event, pattern) => { if (prefs.haptics) triggerDarwinHaptic(pattern); });

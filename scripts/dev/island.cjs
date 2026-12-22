@@ -85,7 +85,11 @@ async function launch({ boot = 4500, keep = false, prefs = null, files = {} } = 
       const at = selector => evaluate(`const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null`);
       const click = async selector => { const p = await until(() => at(selector), 5000, `element ${selector}`); await mouse('click', p.x, p.y); };
       return { send, eval: evaluate, mouse, at, click,
-        key: async (key, code = key) => { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: { Escape: 27, Enter: 13, ' ': 32 }[key] || 0, ...(key === 'Enter' && type === 'keyDown' ? { text: '\r' } : {}) }); }, // without the text, Enter sends no form
+        key: async (key, code = key, { ctrl, alt, shift } = {}) => {
+          const text = ctrl || alt ? '' : key === 'Enter' ? '\r' : key === ' ' ? ' ' : '', digit = /^Digit(\d)$/.exec(code);
+          const base = { key, code, modifiers: (alt ? 1 : 0) + (ctrl ? 2 : 0) + (shift ? 8 : 0), windowsVirtualKeyCode: digit ? 48 + Number(digit[1]) : { Tab: 9, Enter: 13, Escape: 27, ' ': 32, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Delete: 46 }[key] || 0 };
+          await send('Input.dispatchKeyEvent', { type: 'keyDown', ...base, ...(text ? { text } : {}) }); await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+        },
         type: text => send('Input.insertText', { text }),
         shot: async file => { const { data } = await send('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(data, 'base64')); return file; } };
     };

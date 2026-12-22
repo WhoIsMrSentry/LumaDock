@@ -432,7 +432,12 @@
     "nowWord": "Şimdi",
     "todayWord": "bugün",
     "inMinutes": "{mins} dk sonra",
-    "meetingDefault": "Toplantı"
+    "meetingDefault": "Toplantı",
+    "editCards": "Kartları gizle veya göster",
+    "volume": "Seslerin düzeyi",
+    "settings": "Ayarlar",
+    "collapse": "Adayı kapat",
+    "quit": "LumaDock’u kapat"
   },
   "home": {
     "noMusic": "Müzik çalmıyor",
@@ -1705,7 +1710,7 @@
       },
       "shortcuts": {
         "title": "Klavye kısayolları",
-        "sub": "LumaDock önde olmasa da her yerde çalışırlar"
+        "sub": "Her yerde çalışırlar. Bir sayfanın tuşlarına iki kez basınca sayfada klavyeyle gezinirsiniz."
       },
       "more": {
         "title": "Sıfırla ve çık"

@@ -152,6 +152,7 @@
   const OPENS = { media: () => ld.apps.open('spotify'), agent: () => ld.apps.open('claude'), focus: () => ld.apps.open('focus'),
     agenda: () => ld.apps.open('weather'), shelf: () => ld.apps.open('tray'), system: () => ld.apps.open('net') };
   const WIDE = new Set(['media']);
+  const NAME = { media: 'nav.media', agent: 'nav.ai', focus: 'nowPage.cards.focus', agenda: 'nowPage.cards.weather', shelf: 'nav.shelf', system: 'nowPage.cards.system' }; // for the keyboard and screen readers
 
   function render(root) {
     pageRoot = root;
@@ -188,7 +189,7 @@
     const grid = root.querySelector('[data-grid]');
     const ids = CARDS.filter(id => editing || !hidden.has(id));
     grid.classList.toggle('is-editing', editing);
-    grid.innerHTML = ids.map(id => html`<article class="ld-card ld-card--interactive now-card${WIDE.has(id) ? ' now-card--wide' : ''}${hidden.has(id) ? ' is-hidden' : ''}" data-card="${id}">
+    grid.innerHTML = ids.map(id => html`<article class="ld-card ld-card--interactive now-card${WIDE.has(id) ? ' now-card--wide' : ''}${hidden.has(id) ? ' is-hidden' : ''}" data-card="${id}"${editing ? '' : html.raw(html` tabindex="0" role="link" aria-label="${t(NAME[id])}"`)}>
       ${editing ? html.raw(html`<button class="now-hide ld-btn ld-btn--icon ld-btn--sm" data-hide="${id}" aria-label="${t(hidden.has(id) ? 'nowPage.show' : 'nowPage.hide')}"><ld-icon name="${hidden.has(id) ? 'plus' : 'close'}"></ld-icon></button>`) : ''}
       <div data-body></div></article>`).join('');
     for (const k of Object.keys(shown)) delete shown[k];

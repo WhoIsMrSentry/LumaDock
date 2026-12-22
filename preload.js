@@ -8,7 +8,7 @@
       return () => {};
     }
 
-    const listener = (_event, data) => callback(data);
+    const listener = (_event, ...data) => callback(...data);
 
     ipcRenderer.on(channel, listener);
 
@@ -208,6 +208,8 @@
 
     setIslandInteractive: interactive =>
       ipcRenderer.send('island:set-interactive', interactive),
+    islandFocus: () => ipcRenderer.send('island:focus'),
+    islandLetGo: () => ipcRenderer.send('island:let-go'),
     setIslandShape: rects =>
       ipcRenderer.send('island:set-shape', rects),
     haptic: pattern =>

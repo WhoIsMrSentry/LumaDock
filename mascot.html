@@ -2317,6 +2317,8 @@ function updateHover(
 
 
 function isTyping() {
+  if (window.ld.keys?.busy()) return true; // walking through it with the keyboard
+
   const element =
     document.activeElement;
 
@@ -3067,6 +3069,7 @@ try {
 <script src="./src/ui/live-ui.js"></script>
 <script src="./src/ui/desk-ui.js"></script>
 <script src="./src/ui/island-window-ui.js"></script>
+<script src="./src/ui/keyboard-ui.js"></script>
 <script src="./src/ui/pages/tools-page.js"></script>
 <script src="./src/ui/pages/now-page.js"></script>
 <script src="./src/ui/pages/media-page.js"></script>

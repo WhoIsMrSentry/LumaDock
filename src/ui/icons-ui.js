@@ -82,6 +82,7 @@
   };
   setVolume(volume);
   window.__lumadockVolume = () => volume;
+  window.__lumadockSetVolume = v => { setVolume(v); barOpen = true; barTouched = performance.now(); };
   // Never two open/close sounds on top of each other (that sounded like a glitch).
   const baseSound = sound;
   let lastUiSound = 0;

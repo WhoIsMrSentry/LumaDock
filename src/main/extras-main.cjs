@@ -50,7 +50,7 @@ function setup(electron) {
     if (!trustedBoth(event)) return { ok: false, error: i18n.t('common.accessDenied') };
     try { return { ok: true, ...(await fn(payload, event)) }; } catch (error) { return { ok: false, error: error.message }; }
   });
-  const send = (channel, data) => { for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed() && trusted({ sender: win.webContents })) win.webContents.send(channel, data); };
+  const send = (channel, ...data) => { for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed() && trusted({ sender: win.webContents })) win.webContents.send(channel, ...data); };
 
   const shelf = setupShelf(electron, { handle, send, trusted, readJson, writeJson });
 
@@ -599,7 +599,7 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
       if (action === 'command') { isl.show(); isl.focus(); }
       else isl.showInactive();
     }
-    send('extras:shortcut', action);
+    send('extras:shortcut', action, true); // true: with the keyboard
   }
 
   function registerAllShortcuts() {

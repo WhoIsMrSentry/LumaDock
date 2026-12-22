@@ -177,7 +177,13 @@
   S.tabs = { clips: 'recent', note: 'note' };
   S.show = (view, tab) => { if (tab && view in S.tabs) S.tabs[view] = tab; setMode('expanded'); setView(view); S.loadVault(); changed(); };
   window.__lumadockTools = { open: (view, tab, qrText) => { S.show(view, tab); if (tab === 'qr' && qrText) S.makeQr(qrText); } };
-  api.onShortcut?.(view => {
+  api.onShortcut?.((view, again) => {
+    // The page is open already. Once more: the keyboard goes there; and once more: away again.
+    if (again && mode === 'expanded' && (view === 'claude' ? ['monitor', 'assistant'].includes(currentView) : currentView === view)) {
+      if (document.hasFocus()) { currentView = 'home'; setMode('rest'); } else window.ld.keys.enter();
+      return;
+    }
+    window.__lumadockKeepOpen?.(6000); // your mouse is somewhere else: time to read it
     if (view === 'claude') { window.__lumadockMonitor?.open('claudecode'); return; }
     setMode('expanded'); setView(view);
   });

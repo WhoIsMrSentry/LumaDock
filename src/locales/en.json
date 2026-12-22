@@ -432,7 +432,12 @@
     "nowWord": "Now",
     "todayWord": "today",
     "inMinutes": "in {mins} min",
-    "meetingDefault": "Meeting"
+    "meetingDefault": "Meeting",
+    "editCards": "Hide or show cards",
+    "volume": "Volume of the sounds",
+    "settings": "Settings",
+    "collapse": "Close the island",
+    "quit": "Quit LumaDock"
   },
   "home": {
     "noMusic": "No music playing",
@@ -1705,7 +1710,7 @@
       },
       "shortcuts": {
         "title": "Keyboard shortcuts",
-        "sub": "They work everywhere, also when LumaDock is not in front"
+        "sub": "They work everywhere. Press a page’s keys twice to walk through it with the keyboard."
       },
       "more": {
         "title": "Reset and quit"
