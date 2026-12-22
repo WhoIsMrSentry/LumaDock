@@ -70,7 +70,7 @@
     field: () => (P.tab === 'sites' && adding ? html`<form class="ld-inline" data-form="site"><input class="ld-input" name="name" maxlength="36" style="width:170px" placeholder="${P.$('siteName')}"><input class="ld-input ld-grow" name="url" maxlength="300" required placeholder="https://"><button class="ld-btn ld-btn--primary">${P.t('common.add')}</button></form>` : ''),
     panel: () => { if (P.tab === 'overview') return overview(); if (P.tab === 'sites') return sites(); const g = gh(); return !g ? missing() : P.tab === 'work' ? work(g) : P.tab === 'activity' ? activity(g) : builds(g); },
     acts: {
-      url: url => { api.openUrl(url); },
+      url: url => { api.openExternalUrl(url); },
       connect: () => { api.settingsOpen('connect'); },
       refresh: async () => { if (!await data.refreshGitHub(true) && gh()) P.say(P.$('offlineTitle'), true); },
       add: () => { adding = !adding; setTimeout(() => P.focus(), 0); },

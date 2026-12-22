@@ -41,6 +41,14 @@ test('developer tools', { timeout: 120000 }, async t => {
     assert.ok((await app.calls('github:run-log')).length, 'the log was asked for');
   });
 
+  await t.test('a port and a pull request open in the browser', async () => {
+    await app.main("globalThis.__opened = []; require('electron').shell.openExternal = async url => { globalThis.__opened.push(url); };");
+    const opened = () => app.main('return globalThis.__opened');
+    await open('ports', 'ports'); await app.click(`${page('ports')} [data-act=url][data-id*="5173"]`); await app.until(async () => (await opened()).length === 1, 2000, 'the port');
+    await open('github', 'work'); await app.click(`${page('github')} [data-act=url][data-id$="/pull/54"]`); await app.until(async () => (await opened()).length === 2, 2000, 'the pull request');
+    assert.deepEqual(await opened(), ['http://localhost:5173', 'https://github.com/team/api/pull/54']);
+  });
+
   await t.test('stopping a program asks again first', async () => {
     await open('ports', 'ports'); const kill = `${page('ports')} [data-sure]`;
     await app.click(kill); await app.sleep(250);

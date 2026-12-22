@@ -20,7 +20,6 @@
   let elapsed = 0;
 
   try {
-    projectInput.style.display = 'none';
     UI.PROJECT_H = 300;
   } catch {}
 
@@ -250,10 +249,7 @@
   let stoppedPrefix = false;
 
   function focused(value) {
-    try {
-      projectInputFocused = value;
-      if (value) sendInteractive(true);
-    } catch {}
+    if (value) try { sendInteractive(true); } catch {}
   }
 
   root.addEventListener('focusin', () => focused(true));
@@ -758,9 +754,6 @@
             if (label) label.textContent = meta();
           }
         }
-        try {
-          if (projectInput.style.display !== 'none') projectInput.style.display = 'none';
-        } catch {}
       }
     });
   }

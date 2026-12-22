@@ -54,7 +54,6 @@
     apply(JSON.parse(last));
     react('look_left');
   }
-  const own = id => LC.species.SPECIES_META[id];
   const colours = (id = look.species) => LOOK.colours(look, id);
   const paletteColours = p => ({ body: p.body, eye: p.eye, accent: p.accent, ...(p.glow !== p.eye && { glow: p.glow }) });
   const setColours = (mine, key) => change({ colors: { ...look.colors, [look.species]: mine } }, key);

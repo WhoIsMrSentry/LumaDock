@@ -9,7 +9,7 @@
   if (isNode) module.exports = def;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (LC) {
   'use strict';
-  const { pmod, frame, TAU } = LC.prim;
+  const { pmod, frame } = LC.prim;
   const XOR = LC.XOR;
 
   // A small stochastic physics sim, seeded fresh on every activation, so no two showers look alike.

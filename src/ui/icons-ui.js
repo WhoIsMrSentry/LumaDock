@@ -64,8 +64,6 @@
     vault(c) { c.beginPath(); c.moveTo(12, 4); c.lineTo(19, 6.8); c.lineTo(19, 12.2); c.quadraticCurveTo(19, 17.5, 12, 20); c.quadraticCurveTo(5, 17.5, 5, 12.2); c.lineTo(5, 6.8); c.closePath(); c.fill(); c.stroke();
       c.beginPath(); c.arc(12, 11.5, 1.8, 0, Math.PI * 2); c.moveTo(12, 13.3); c.lineTo(12, 16); c.stroke(); }
   };
-  // Old glyphs used by pill(...) calls → icon names.
-  const GLYPHS = { '♫': 'music', '›_': 'terminal', '◔': 'timer', '⚙': 'gear', '⌂': 'home', '+': 'plus' };
   function icon(name, x, y, size = 18, colour = LINE, arg, fill = '#000') {
     const draw = ICONS[name]; if (!draw) return false;
     ctx.save(); ctx.translate(x - size / 2, y - size / 2); ctx.scale(size / 24, size / 24);
@@ -73,16 +71,6 @@
     draw(ctx, arg); ctx.restore(); return true;
   }
   window.__lumadockIcon = icon;
-
-  // ---- pills: same box, but a line icon instead of a text glyph ----
-  pill = function (x, y, width, glyph, label, key) {
-    const bounds = { x, y, width, height: 34 }, over = inside(pointer.x, pointer.y, bounds);
-    box(x, y, width, 34, 17, over ? '#1d221d' : '#121512');
-    ctx.save(); ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, width - 1, 33, 16.5); ctx.strokeStyle = over ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.07)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-    if (!icon(GLYPHS[glyph] || glyph, x + 19, y + 17, 17)) text(glyph, x + 19, y + 22, 12, LINE, 600, 'center');
-    text(label, x + 36, y + 21, 11, '#e8eee4', 600, 'left', width - 44);
-    hit[key] = bounds;
-  };
 
   // ---- volume: 0 = silent, 1 = loud (replaces the on/off sound toggle) ----
   const read = () => { try { const v = Number(localStorage.getItem('lumadock:volume')); return Number.isFinite(v) && localStorage.getItem('lumadock:volume') !== null ? v : soundEnabled ? 0.7 : 0; } catch { return 0.7; } };

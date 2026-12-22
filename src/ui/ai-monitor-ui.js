@@ -49,7 +49,6 @@
   const busy = p => ['running', 'sending'].includes(p.state);
   const key = p => p?.provider + ':' + (p?.questionId || '');
   const colourOf = state => paletteColour(state) || colours[state] || colours.disconnected; // paletteColour: defined below, used after init
-  const lamp = p => `<span class="am-dot ${busy(p) ? 'am-blink' : ''}" style="--lamp:${colourOf(p.state)}"></span>`;
   // After you have looked at Claude Code, green/red/question go quiet again (eyes back to normal).
   function markSeen() {
     if (currentView === 'monitor' && ['claudecode', 'codex', 'gemini', 'cursor'].includes(selected) && api.aiMonitorHooksSeen) api.aiMonitorHooksSeen().then(update).catch(() => {});
@@ -95,12 +94,11 @@
       openConnections() { window.lumadock.settingsOpen?.('connect'); small(); }, // connecting lives in the settings window
       openChat: () => setView('chat'),
       draft: () => drafts.get(key(current())) || '', setDraft: text => drafts.set(key(current()), text),
-      typing(on) { projectInputFocused = on; if (on) sendInteractive(true); }
+      typing(on) { if (on) sendInteractive(true); }
     }) || null;
     render();
   }
   const toolNow = k => t('tools.now.' + (k || 'other'));
-  const clock = sec => sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   const shortWhat = (kind, what) => !what ? '' : ['read', 'edit'].includes(kind) ? what.split(/[\\/]/).pop() : what.replace(/\s+/g, ' ');
   async function hooks(method, ...args) {
     if (pending) return; pending = true; setErr(); render();
@@ -256,7 +254,6 @@
     ctx.save(); ctx.globalAlpha = busy(p) ? .6 + .4 * Math.cos(performance.now() / 205) : 1;
     ctx.beginPath(); ctx.arc(x, y, 3.8, 0, Math.PI * 2); ctx.fillStyle = colour; ctx.shadowColor = colour; ctx.shadowBlur = 6; ctx.fill(); ctx.restore();
   }
-  const short = (value, max) => { const s = String(value || ''); return s.length > max ? s.slice(0, max - 1) + '…' : s; };
   // Medium island: music (or status text) on the left, the ghost with traffic-light eyes far right.
   // Medium island, one clear layout: [left: cover or icon] [middle: wave or text] [right: LumaDock].
   // LumaDock's eyes always show Claude's state; a focus timer is the ring around him.
@@ -450,7 +447,6 @@
       const message = window.__lumadockCompactMessage?.(), needsYou = p && (p.state === 'question' || p.permission);
       const overCompact = pointer.known && inside(pointer.x, pointer.y, islandBounds);
       compactControlsAnim += (((overCompact && showsMusic()) ? 1 : 0) - compactControlsAnim) * Math.min(1, dt * 14);
-      const musicOnly = showsMusic() && !message && !(p && (needsYou || now < attentionUntil));
       if (p && p.state !== attentionState) { attentionState = p.state; if (['question', 'done', 'error'].includes(p.state)) attentionUntil = now + 4000; }
       if (!p) attentionState = '';
       const iconL = name => window.__lumadockIcon?.(name, lx + cover / 2, cy, Math.min(16, cover - 2));

@@ -232,8 +232,7 @@
     if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); const text = e.target.value.trim(); if (text) { e.target.value = ''; ask('free', text); } }
   });
   // typing keeps the island open and clickable (like the other pages with a text field)
-  root.addEventListener('focusin', () => { projectInputFocused = true; sendInteractive(true); });
-  root.addEventListener('focusout', () => { setTimeout(() => { projectInputFocused = root.contains(document.activeElement); }, 0); });
+  root.addEventListener('focusin', () => { sendInteractive(true); });
 
   // Robo dropped on something: the island opens here with what he saw (buddy-main.cjs).
   api.onBuddyChat?.(ctx => {
@@ -304,7 +303,7 @@
       window.__lumadockPlaceOnStage(root, contentRect()); // the whole block is Robo's
       if (waiting || performance.now() < holdUntil) leaveStartedAt = null; // the island does not fold away mid-conversation
       if (!visible) { render(); refreshAi(); }
-    } else if (visible && root.contains(document.activeElement)) { document.activeElement.blur(); projectInputFocused = false; }
+    } else if (visible && root.contains(document.activeElement)) document.activeElement.blur();
     visible = show;
     requestAnimationFrame(loop);
   }

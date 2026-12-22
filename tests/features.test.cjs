@@ -797,7 +797,7 @@ test('power-tools-main generates RFC 6238 TOTP, parses otpauth URIs, generates p
 
 test('platform polish: PrintScreen exclusion, dark scrollbars, zero emojis, unlocked custom Buddy, menu clarity and empty-state discoverability', () => {
   const psVol = fs.readFileSync(path.join(ROOT, 'src/native/volume-watch.ps1'), 'utf8');
-  const mainJs = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
+  const mainJs = fs.readFileSync(path.join(ROOT, 'src/main/mascot-window.cjs'), 'utf8');
   const pagesUi = fs.readFileSync(path.join(ROOT, 'src/ui/pages-ui.js'), 'utf8');
   const mascot = fs.readFileSync(path.join(ROOT, 'mascot.html'), 'utf8');
   const buddy = fs.readFileSync(path.join(ROOT, 'buddy.html'), 'utf8');

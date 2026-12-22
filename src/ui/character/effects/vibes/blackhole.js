@@ -9,7 +9,7 @@
   if (isNode) module.exports = def;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (LC) {
   'use strict';
-  const { smoothstep, pmod, pyRound, roundedRect, frame } = LC.prim;
+  const { smoothstep, pmod, pyRound, roundedRect } = LC.prim;
 
   // Everything evolves by real elapsed time.
   // 1. Intro: the eyes round into two neutron stars.

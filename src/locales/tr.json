@@ -795,6 +795,9 @@
       "appClosed": "LumaDock kapatıldı.",
       "editorBusyTask": "LumaDock hâlâ bir isteği yürütüyor.",
       "modelUnsupported": "Bu model desteklenmiyor.",
+      "addressInvalid": "Bu adres kullanılamıyor. https:// ile, hizmet bu bilgisayardaysa http:// ile başlamalı.",
+      "keyInvalid": "Bu bir API anahtarına benzemiyor.",
+      "keyUnknown": "Bilinmeyen anahtar türü.",
       "noApiKey": "Henüz bir API anahtarı ayarlanmadı.",
       "connectionFailed": "Bağlantı başarısız.",
       "providerUnavailable": "Bu sağlayıcı henüz kullanılamıyor.",
@@ -2033,7 +2036,7 @@
     }
   },
   "toolPages": {
-    "sure": "Emin misin?",
+    "sure": "Emin misiniz?",
     "failed": "Olmadı. Tekrar dene.",
     "github": {
       "title": "GitHub",
@@ -2235,7 +2238,7 @@
         "fine": "İyi",
         "strong": "Güçlü"
       },
-      "backupText": "Kodlarını ve anahtarlarını tek bir şifreli dosyaya kaydeder. Parola olmadan dosyayı kimse açamaz, sen de açamazsın; parolayı iyi sakla.",
+      "backupText": "Kodlarınızı ve anahtarlarınızı tek bir şifreli dosyaya kaydeder. Parola olmadan dosyayı kimse açamaz, siz de açamazsınız; parolayı iyi saklayın.",
       "passShort": "Parola en az 6 karakter olmalı.",
       "cancel": "Vazgeç",
       "service": "Servis",
@@ -2368,7 +2371,7 @@
     },
     "mirror": {
       "title": "Ayna",
-      "hint": "Bunu yalnızca sen görürsün. Çıkınca kamera kapanır.",
+      "hint": "Bunu yalnızca siz görürsünüz. Çıkınca kamera kapanır.",
       "noCamera": "Kamera yok",
       "noCameraText": "Bir kamera bağla ya da sistem ayarlarından kamera iznini aç."
     },

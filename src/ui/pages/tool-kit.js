@@ -16,7 +16,7 @@
 (function toolKit() {
   const ld = window.ld;
   if (!ld?.pages) return;
-  /* global setView, currentView, projectInputFocused:writable, sendInteractive */
+  /* global setView, currentView, sendInteractive */
   const { html } = ld, raw = html.raw;
   const t = (key, params) => (window.__lumadockT ? window.__lumadockT(key, params) : key);
   const SECTION_VIEW = { media: 'spotify', ai: 'monitor', shelf: 'tray', tools: 'tools' };
@@ -179,8 +179,7 @@
         form.classList.add('is-busy');
         Promise.resolve(fn(Object.fromEntries(new FormData(form)), form)).catch(err => P.say(err?.message || t('toolPages.failed'), true)).finally(() => { form.classList.remove('is-busy'); update(); });
       });
-      root.addEventListener('focusin', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range') { projectInputFocused = true; sendInteractive(true); } });
-      root.addEventListener('focusout', () => setTimeout(() => { if (!root.contains(document.activeElement)) projectInputFocused = false; }, 0));
+      root.addEventListener('focusin', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range') sendInteractive(true); });
       root.addEventListener('pointerdown', () => { held = true; });
       spec.render?.(P);
     }
@@ -190,7 +189,7 @@
     ld.pages.define(spec.view, {
       views: spec.views, height: spec.height || 330, render, shouldShow: spec.shouldShow,
       onEnter: (_root, view) => { held = false; fieldKey = null; if (!P.tab) P.tab = tabIds()[0] || ''; shownTab = P.tab; spec.enter?.(view); labelBack(); refreshTab(); },
-      onLeave: () => { armed = ''; el.say.classList.remove('is-on'); spec.leave?.(); if (el.root.contains(document.activeElement)) document.activeElement.blur(); projectInputFocused = false; },
+      onLeave: () => { armed = ''; el.say.classList.remove('is-on'); spec.leave?.(); if (el.root.contains(document.activeElement)) document.activeElement.blur(); },
       onTick: spec.tick ? () => spec.tick(P) : undefined
     });
     const labelBack = () => { const b = el.root.querySelector('[data-back]'); b.title = t('common.back'); b.setAttribute('aria-label', t('common.back')); };

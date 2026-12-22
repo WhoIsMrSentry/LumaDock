@@ -7,7 +7,6 @@
   const prefs = () => window.__lumadockPrefs?.() || {};
   const say = (title, body) => window.__lumadockSay?.(title, body);
   const t = (key, params) => (window.__lumadockT ? window.__lumadockT(key, params) : key);
-  const loc = () => (window.__lumadockLocale ? window.__lumadockLocale() : 'en-US');
 
   // ---------- messages in the medium island (volume, battery) ----------
   let hud = null;

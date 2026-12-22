@@ -72,7 +72,6 @@
   }
 
   // ---- cards ----
-  const fmt = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   function cardData(id) {
     if (id === 'media') {
       const s = typeof spotifyState !== 'undefined' ? spotifyState : null, tr = s?.track;

@@ -55,7 +55,7 @@
       else if (tab === 'tunnels') { data.refresh('launcher'); P.get('sshTunnelList').then(r => { tunnels = r?.items || tunnels || []; P.update(); }); }
     },
     acts: {
-      url: url => { api.openUrl(url); },
+      url: url => { api.openExternalUrl(url); },
       copy: id => P.copy(id, 'copy', id),
       kill: async pid => { const r = await P.get('portKill', Number(pid)); if (r) data.set('ports', r.ports || []); },
       refresh: async () => { if (P.tab === 'docker') return loadDocker(); if (P.tab === 'ports') return data.refresh('ports'); const r = await P.get('sshTunnelList'); if (r) tunnels = r.items || []; },

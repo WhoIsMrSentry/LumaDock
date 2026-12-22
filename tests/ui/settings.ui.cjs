@@ -125,6 +125,19 @@ test('the Settings window: options, search, shortcuts, language, connections and
     await win.click('[data-app=weather]'); await app.until(saveBar, 3000, 'the Save bar'); await saved('#sbSave'); assert.equal(await there(), true);
   });
 
+  await t.test('chat: a service on this computer (like Ollama) can be used without a key', async () => {
+    const asked = [], server = require('node:http').createServer((req, res) => { asked.push(req.url); res.setHeader('Content-Type', 'application/json'); res.end('{"data":[]}'); });
+    await new Promise(done => server.listen(0, '127.0.0.1', done));
+    const address = `http://127.0.0.1:${server.address().port}/v1`;
+    try {
+      await go('ai', '#aiBaseUrl');
+      await write('#aiBaseUrl', 'http://example.com/v1'); await win.click('[data-act=save]'); await see("document.body.innerText.includes('http:// when the service runs on this computer')", 'an open address elsewhere is refused');
+      await write('#aiBaseUrl', address); await write('#aiModelIn', 'llama3.2:3b'); await win.click('[data-act=save]');
+      await app.until(async () => { const ai = await win.eval('return window.settingsApp.ai.get()'); return ai.selectedProvider === 'openai' && ai.openai.baseUrl === address && ai.openai.model === 'llama3.2:3b' && ai.openai.ready; }, 4000, 'saved');
+      await see(`!${q('[data-act=test]')}.disabled`, 'ready for the test'); await win.click('[data-act=test]'); await app.until(async () => asked.includes('/v1/models'), 4000, 'the service was asked');
+    } finally { server.close(); server.closeAllConnections(); }
+  });
+
   await t.test('back to the defaults keeps your character and language', async () => {
     await app.eval("__lumadockOptions.save({ name: 'Pati' }, { quiet: true })");
     await go('general', '[data-act=reset]'); await win.click('[data-act=reset]'); await app.until(saveBar, 3000, 'the Save bar'); await saved('#sbSave');

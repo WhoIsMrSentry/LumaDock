@@ -4,7 +4,7 @@
 (function shelfPage() {
   const ld = window.ld, S = window.__lumadockShelf;
   if (!ld?.pages || !S) return;
-  /* global setView, currentView, projectInputFocused:writable, sendInteractive */
+  /* global setView, currentView, sendInteractive */
   const { html } = ld, raw = html.raw;
   const t = (key, params) => (window.__lumadockT ? window.__lumadockT(key, params) : key);
   const p$ = (key, params) => t('shelfPage.' + key, params);
@@ -122,8 +122,7 @@
     });
     root.addEventListener('submit', onSubmit);
     root.addEventListener('input', e => { if (e.target.dataset.note !== undefined) S.setNote(e.target.value); else if (e.target.closest('[data-form=qr]')) S.qr.text = e.target.value; });
-    root.addEventListener('focusin', e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { projectInputFocused = true; sendInteractive(true); } });
-    root.addEventListener('focusout', () => setTimeout(() => { if (!root.contains(document.activeElement)) projectInputFocused = false; }, 0));
+    root.addEventListener('focusin', e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) sendInteractive(true); });
   }
 
   function toggle(path) { if (S.picked.has(path)) S.picked.delete(path); else S.picked.add(path); menu = ''; if (S.notice?.actions.length) S.say(''); update(); }
@@ -137,7 +136,7 @@
     pin: () => S.pin(picked(), !S.files.filter(f => S.picked.has(f.path)).every(f => f.pinned)), zip: () => S.zip(picked()), phone: () => S.toPhone(picked()), ai: () => S.askAi(picked()),
     'share-stop': () => S.stopShare(), 'share-copy': async () => { await S.copyText(S.share?.url); window.__lumadockFlash?.(t('common.copiedCheck'), 1400); },
     clip: async id => { if (await S.copyClip(Number(id))) flashCopied('c' + id); }, 'clip-x': id => S.removeClip(Number(id)), 'clip-pin': id => S.pinClip(Number(id)), 'clip-clear': () => S.clearClips(), ocr: id => S.readClip(Number(id)),
-    'clip-qr': async id => { const text = S.clips.find(c => c.id === Number(id))?.qrText; if (!text) return; if (S.isLogin(text)) return S.addLogin(text); if (/^https?:\/\//i.test(text)) window.lumadock.openUrl?.(text); await S.copyText(text); window.__lumadockFlash?.('QR: ' + text, 2400); },
+    'clip-qr': async id => { const text = S.clips.find(c => c.id === Number(id))?.qrText; if (!text) return; if (S.isLogin(text)) return S.addLogin(text); if (/^https?:\/\//i.test(text)) window.lumadock.openExternalUrl?.(text); await S.copyText(text); window.__lumadockFlash?.('QR: ' + text, 2400); },
     pinned: async id => { await S.copyText(S.vault.pinned.find(x => x.id === id)?.text); flashCopied('v' + id); }, unpin: id => S.unpin(id),
     'ocr-screen': () => S.readScreen(), 'ocr-file': () => S.readFile(), 'ocr-copy': async () => { if (S.ocr.text) { await S.copyText(S.ocr.text); window.__lumadockFlash?.(t('common.copiedCheck'), 1400); } },
     todo: id => S.toggleTodo(id), 'todo-x': id => S.removeTodo(id), sticky: () => S.sticky(S.tabs.note === 'note' ? S.note : ''),
