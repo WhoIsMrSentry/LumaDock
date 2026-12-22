@@ -160,6 +160,16 @@
       return peek({ id: 'timer' + x.id, kind: 'timer', title: t('live.timerDone'), sub: x.label, icon: 'timer', tint: '#ffb35c', feel: 'surprised', chime: 'party', open: page('focus', 'timers'), actions: [{ label: t('live.again'), run: () => ld.clocks.addTimer(x.minutes, x.label) }, { label: t('live.ok'), primary: true, run() {} }] });
     },
     eyes: () => peek({ id: 'eyes', kind: 'timer', title: t('live.eyes'), sub: t('live.eyesSub'), icon: 'eye', tint: '#7fd8ff', feel: 'curious', chime: 'pop', open: page('focus', 'timers') }),
+    /** The last minute of the sleep timer: here you can still say no, also in a film. */
+    sleep() {
+      const s = () => ld.clocks.sleep.state, ask = act => () => ld.clocks.sleep.ask({ act, minutes: 10 });
+      return peek({ id: 'sleep', kind: 'timer', always: true, ms: s().left + 1500, icon: 'moon', tint: '#9db1ff', feel: 'sleep', open: page('focus', 'sleep'), valid: () => s().on && s().fading,
+        view: () => ({ title: t(s().sleep ? 'live.sleepSoon' : 'live.stopSoon'), sub: t('live.inSec', { secs: Math.ceil(s().left / 1000) }), actions: [{ label: t('live.more10'), run: ask('more') }, { label: t('common.cancel'), primary: true, run: ask('stop') }] }) });
+    },
+    headphonesOff: () => peek({ id: 'headphones', kind: 'warn', title: t('live.headphonesOff'), sub: t('live.headphonesSub'), icon: 'headphones', tint: '#7ab8ff', feel: 'surprised', open: page('spotify'),
+      actions: [{ label: t('live.playAnyway'), run: () => { window.__lumadockSpotifyControl?.('play'); } }] }),
+    microphone: () => peek({ id: 'microphone', kind: 'warn', ms: 14000, long: true, title: t('live.micTitle'), sub: t('live.micSub'), icon: 'mic', tint: '#7ab8ff', feel: 'curious', open: page('mixer'),
+      actions: [{ label: t('live.micSwitch'), primary: true, run: () => { api.micSwitch?.().then(r => { if (r?.microphone) window.__lumadockFlash?.(t('live.micNow', { name: r.microphone.name }), 3000); }).catch(() => {}); } }] }),
     battery: pct => peek({ id: 'battery', kind: 'battery', title: t('live.battery', { pct }), sub: t('live.batterySub'), icon: 'battery', tint: '#ff8a8a', feel: 'surprised' }),
     charging: (pct, mins) => peek({ id: 'battery', kind: 'device', title: t('live.charging'), sub: mins > 0 ? t('live.fullIn', { pct, mins }) : ld.num.pct(pct), icon: 'battery', tint: '#7ddc8a', feel: 'happy', chime: 'pop' }),
     full: () => peek({ id: 'battery', kind: 'device', title: t('live.full'), sub: t('live.fullSub'), icon: 'battery', tint: '#7ddc8a', feel: 'happy' }),

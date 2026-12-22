@@ -69,7 +69,7 @@
     // ---- Tools: everyday ----
     { id: 'focus', order: 10, group: 'everyday', view: 'focus', icon: 'timer',
       name: () => t('toolPages.focus.title'), tint: '#ffb35c',
-      status: () => { const f = window.__lumadockFocus; return f?.active() ? f.label() : t('appStatus.focus'); },
+      status: () => { const f = window.__lumadockFocus; const s = window.ld.clocks?.sleep.state; return f?.active() ? f.label() : s?.on ? t('appStatus.sleeps', { mins: Math.ceil(s.left / 60000) }) : t('appStatus.focus'); },
       live: () => { const f = window.__lumadockFocus; return f?.active() ? { kind: 'timer', priority: 70, text: f.label() } : null; } },
     { id: 'net', order: 20, group: 'everyday', view: 'net', icon: 'net', aliases: ['cpu'],
       name: () => t('toolPages.net.title'), tint: '#5ef2b6',

@@ -35,7 +35,8 @@ const cleanPrefs = p => ({
   displayIndex: Number.isInteger(p.displayIndex) ? p.displayIndex : -1,
   alignment: p.alignment === 'left' || p.alignment === 'right' ? p.alignment : 'center',
   topOffset: Math.max(0, Math.min(48, Math.round(Number(p.topOffset) || 0))),
-  focusDnd: p.focusDnd !== false
+  focusDnd: p.focusDnd !== false,
+  headphones: p.headphones !== false
 });
 let prefs = cleanPrefs({});
 
@@ -307,6 +308,7 @@ ipcMain.on('island:window-prefs', (_event, next) => {
   if (!next || typeof next !== 'object') return;
   prefs = cleanPrefs(next);
   try { writeJson(PREFS_FILE(), prefs); } catch {}
+  app.emit('lumadock-window-prefs', prefs);
   place();
   if (!prefs.fullscreenHide && userHiddenUntil <= Date.now() && alive() && !win.isVisible() && !app.isQuitting) win.showInactive();
 });
@@ -351,4 +353,4 @@ app.on('before-quit', event => {
 });
 app.on('before-quit', () => { for (const timer of timers) clearInterval(timer); timers = []; });
 
-module.exports = { start, toIsland, window: () => (alive() ? win : null) };
+module.exports = { start, toIsland, prefs: () => prefs, window: () => (alive() ? win : null) };

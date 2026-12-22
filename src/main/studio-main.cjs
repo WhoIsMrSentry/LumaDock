@@ -174,9 +174,10 @@ function setupStudio(electron, deps) {
     cachedAudio = res; audioFetchedAt = Date.now();
     return res;
   });
-  handle('extras:audio-set-device', async payload => {
-    const id = String(payload?.id || '').trim();
+  /** Speakers, headphones or microphone: from now on this one is used. */
+  async function useSoundDevice(id) {
     if (!id || id.length > 200) throw new Error(i18n.t('common.notFound'));
+    if (app.lumadockIsolated) return cachedAudio;
     const res = process.platform === 'linux'
       ? await setAudioDevice(id)
       : process.platform === 'darwin'
@@ -184,7 +185,8 @@ function setupStudio(electron, deps) {
         : await execPsJson(AUDIO_MIXER_PS, ['-Action', 'set-device', '-Target', id]);
     cachedAudio = res; audioFetchedAt = Date.now();
     return res;
-  });
+  }
+  handle('extras:audio-set-device', payload => useSoundDevice(String(payload?.id || '').trim()));
 
   // ---------- 3. Universal Window Pinner / Opacity / Ghost Mode ----------
   let lastTargetWindow = null;
@@ -362,6 +364,11 @@ function setupStudio(electron, deps) {
     onClipboardText,
     onForegroundWindow,
     onPrivacyChange,
+    useSoundDevice,
+    /** Is a program making sound now? (LumaDock itself does not count.) */
+    sounding: async () => ((await refreshAudioSessions(true)).sessions || []).some(s => s.state === 1 && s.volume > 0 && !s.muted && !/^(?:lumadock|electron)$/i.test(s.process)),
+    /** "Keep awake" ends: the computer may sleep. */
+    letSleep: () => { try { ctxEngine.setCaffeine(false, powerSaveBlocker); } catch {} },
     startSnip: snip.startSnip,
     startEyedropper: snip.startEyedropper,
     togglePinActiveWindow,

@@ -24,7 +24,7 @@ The island rests at the top of your screen. When a song starts, an assistant nee
 | | |
 | --- | --- |
 | **Now** | Your character on stage and cards you arrange yourself: music, AI, focus, weather, next meeting, shelf, system, and one for any tool you add with **+**. |
-| **Media** | Spotify with synced lyrics, playlists and devices, and a volume mixer for every program. |
+| **Media** | Spotify with synced lyrics, playlists and devices, and a volume mixer for every program. Lyrics run along with videos too, when they belong to that very recording. When your headphones come off, the music stops (Windows). |
 | **AI** | Every session of your coding assistants, their questions, what they cost and how much of your limit is left. Chat with your character here, too. |
 | **Shelf** | Drop files on the island, even while it is small. They wait there until you drag them on, zip them, convert them or send them to your phone. Clipboard history and notes live next door. |
 | **Tools** | Everything else, in groups, and `Ctrl + Alt + Space` finds all of it. |
@@ -53,7 +53,7 @@ The island rests at the top of your screen. When a song starts, an assistant nee
 | --- | --- |
 | **Developer** | **GitHub**: streak, pull requests, issues, builds, your own sites. **Ports**: what listens on this computer, Docker, locked files, SSH tunnels. **DevTools**: HTTP requests, a webhook catcher, JSON, JWT, Regex, Cron and more. **Vault**: two-factor codes, keys, passwords, encrypted backup. |
 | **Screen** | **Studio**: cut out and mark up a part of the screen, record it, pick colours, measure, keep windows on top. **Mirror**: your camera before a call. |
-| **System** | **System** and network, **Weather** and world clocks, **Market** rates, **Focus** timer with sounds, **Translate**. |
+| **System** | **System** and network, **Weather** and world clocks, **Market** rates, **Focus** timer with sounds and a **sleep timer** (after some minutes or when the video ends: the sound fades, the computer goes to sleep), **Translate**. |
 
 <table>
   <tr>

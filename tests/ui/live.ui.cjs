@@ -62,6 +62,29 @@ test('messages of the island', { timeout: 150000 }, async t => {
     await app.eval('ld.live.close()'); await gone();
   });
 
+  await t.test('headphones off: the card plays on when you say so; a better microphone is one click away', async () => {
+    const cast = news => app.main(`for (const w of require('electron').BrowserWindow.getAllWindows()) w.webContents.send('extras:sound-guard', ${JSON.stringify(news)})`);
+    await app.stub({ 'extras:mic-switch': { ok: true, microphone: { name: 'Studio Microphone' } } });
+    await cast({ what: 'paused' }); const off = await card(c => c.kind === 'warn', 'headphones'); assert.match(off.title, /Headphones/);
+    await press(1); await gone(); await app.until(async () => (await app.calls('spotify:control')).at(-1)?.[0] === 'play', 2000, 'play anyway');
+    await cast({ what: 'mic' }); await card(c => c.kind === 'warn' && /call/.test(c.title), 'the microphone');
+    await press(1); await app.until(async () => (await app.calls('extras:mic-switch')).length === 1, 2000, 'switched'); await gone();
+  });
+
+  await t.test('the last minute of the sleep timer: more time, no after all, and the end of a video (nothing on this computer sleeps)', async () => {
+    const state = () => app.eval('return ld.clocks.sleep.state'), ask = what => app.eval(`return ld.clocks.sleep.ask(${JSON.stringify(what)})`);
+    await ask({ act: 'start', minutes: 1 }); const c = await card(x => x.kind === 'timer', 'going to sleep'); assert.match(c.sub, /in \d+ s/);
+    await press(1); await gone(); assert.ok((await state()).left > 10 * 60000);
+    await ask({ act: 'start', minutes: 1 }); await card(x => x.kind === 'timer', 'again'); await press(2); await gone(); assert.equal((await state()).on, false);
+    assert.equal((await ask({ act: 'end' })).ok, false, 'nothing plays');
+    const media = JSON.stringify(require('node:path').join(__dirname, '..', '..', 'src', 'main', 'media-watch-main.cjs'));
+    await app.main(`const m = require(${media}); globalThis.__film = Date.now(); globalThis.__stopped = 0; globalThis.__was = [m.latest, m.positionNow, m.pauseAll];
+      m.latest = () => ({ active: true, is_playing: true, title: 'Film', duration: 90000, rate: 1, source: 'chrome.exe', video: true }); m.positionNow = () => 86000 + Date.now() - globalThis.__film; m.pauseAll = async () => ++globalThis.__stopped`);
+    assert.equal((await ask({ act: 'end' })).state.title, 'Film');
+    await app.until(async () => !(await state()).on, 9000, 'the film is over'); assert.equal(await app.main('return globalThis.__stopped'), 1);
+    await app.main(`const m = require(${media}); [m.latest, m.positionNow, m.pauseAll] = globalThis.__was`); await gone();
+  });
+
   await t.test('music and a timer: the second one stands beside the island, a click swaps them', async () => {
     await app.eval('__lumadockFocus.start(600)'); await app.sleep(1500);
     const pill = () => app.eval('return hit.splitPill ? { x: hit.splitPill.x + 10, y: hit.splitPill.y + hit.splitPill.height / 2, pick: hit.splitPill.pick } : null');

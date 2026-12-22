@@ -41,6 +41,17 @@ test('screen and everyday tools', { timeout: 120000 }, async t => {
     await app.until(() => app.at('.fo-lap'), 1500, 'a lap'); await app.click(`${page('focus')} [data-act=watch-reset]`); await app.until(() => app.eval('return ld.clocks.watchMs() === 0'), 1500, 'reset');
   });
 
+  await t.test('Focus: the sleep timer starts, gets longer and stops; the choice to sleep or only to stop is kept', async () => {
+    const S = 'return ld.clocks.sleep.state', F = page('focus');
+    await open('focus', 'sleep'); assert.equal(await app.eval("return document.querySelector('[data-act=sleep-end]').disabled"), true, 'nothing plays');
+    await app.click(`${F} [data-act=sleep][data-id="30"]`); await app.until(() => app.at(`${F} [data-ring]`), 2500, 'running');
+    await app.until(async () => (await app.eval(S)).left < 1799500, 3000, 'it counts'); assert.match(await text('focus'), /29:5\d[\s\S]*Sleeps at/);
+    await app.click(`${F} ld-toggle[data-on=asleep]`); await app.until(async () => /Stops at/.test(await text('focus')), 2500, 'only stop');
+    await app.click('[data-act=sleep-more]'); await app.until(async () => (await app.eval(S)).left > 38 * 60000, 2500, 'ten more');
+    await app.click('[data-act=sleep-stop]'); await app.until(() => app.at(`${F} [data-act=sleep]`), 2500, 'stopped');
+    const { on, sleep } = await app.eval(S); assert.deepEqual([on, sleep], [false, false]);
+  });
+
   await t.test('System: ending a program asks again; the speed test shows its answer', async () => {
     await open('net', 'summary'); await app.until(() => app.at('.ne-proc [data-act=end]'), 3000, 'programs');
     await app.click('.ne-proc [data-act=end]'); await app.sleep(250); assert.equal((await app.calls('power:proc-kill')).length, 0);

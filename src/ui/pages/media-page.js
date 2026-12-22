@@ -63,6 +63,7 @@
     else if (name === 'offset') m.setOffset(id === '0' ? 0 : m.offset() + Number(id));
     else if (name === 'in-island') m.setInIsland(!m.inIsland());
     else if (name === 'mixer') ld.apps.open('mixer');
+    else if (name === 'sleep') ld.tools.open('focus', 'sleep');
     else if (name === 'list') m.openPlaylist(id);
     else if (name === 'back') m.closePlaylist();
     else if (name === 'play-all') m.playPlaylist();
@@ -86,7 +87,7 @@
   }
   function tools() {
     const l = media.lyrics(), icon = (name, act, label, on) => raw(html`<button type="button" class="ld-btn ld-btn--ghost ld-btn--icon ld-btn--sm${on ? ' is-on' : ''}" data-act="${act}" ${on === undefined ? '' : raw(`aria-pressed="${on}"`)} title="${label}" aria-label="${label}"><ld-icon name="${name}"></ld-icon></button>`);
-    const mixer = icon('mixer', 'mixer', t('appsDir.mixerName'));
+    const mixer = raw(html`${ld.clocks?.sleep.state.able ? icon('moon', 'sleep', t('toolPages.focus.sleep'), ld.clocks.sleep.state.on) : ''}${icon('mixer', 'mixer', t('appsDir.mixerName'))}`);
     if (panel === 'lyrics') {
       const o = media.offset();
       return html`${l?.synced ? raw(html`<div class="md-sync" title="${t('mediaPage.syncHelp')}"><button type="button" data-act="offset" data-id="-500">−</button><button type="button" class="ld-num" data-act="offset" data-id="0">${o > 0 ? '+' : ''}${ld.num.seconds(o / 1000)}</button><button type="button" data-act="offset" data-id="500">+</button></div>`) : ''}${icon('pin', 'in-island', t('mediaPage.inIsland'), media.inIsland())}${mixer}`;

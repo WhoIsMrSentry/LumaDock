@@ -4,7 +4,7 @@
   "description": "LumaDock: Dynamic Island for Windows, macOS, and Linux with native AI monitoring.",
   "main": "main.js",
   "scripts": {
-    "test": "node --test tests/monitor.test.cjs tests/windows-check.test.cjs tests/claude-code-hooks.test.cjs tests/extras.test.cjs tests/features.test.cjs tests/linux-helpers.test.cjs tests/darwin-helpers.test.cjs tests/usability.test.cjs tests/connections.test.cjs tests/app-registry.test.cjs tests/character-engine.test.cjs tests/updater.test.cjs tests/character-species.test.cjs tests/character-look.test.cjs tests/command-safety.test.cjs tests/shelf.test.cjs tests/settings.test.cjs tests/tools.test.cjs tests/live.test.cjs tests/desk.test.cjs tests/agent-tools.test.cjs tests/usage-log.test.cjs tests/code.test.cjs tests/frame.test.cjs tests/ducking.test.cjs tests/num.test.cjs",
+    "test": "node --test tests/monitor.test.cjs tests/windows-check.test.cjs tests/claude-code-hooks.test.cjs tests/extras.test.cjs tests/features.test.cjs tests/linux-helpers.test.cjs tests/darwin-helpers.test.cjs tests/usability.test.cjs tests/connections.test.cjs tests/app-registry.test.cjs tests/character-engine.test.cjs tests/updater.test.cjs tests/character-species.test.cjs tests/character-look.test.cjs tests/command-safety.test.cjs tests/shelf.test.cjs tests/settings.test.cjs tests/tools.test.cjs tests/live.test.cjs tests/desk.test.cjs tests/agent-tools.test.cjs tests/usage-log.test.cjs tests/code.test.cjs tests/frame.test.cjs tests/ducking.test.cjs tests/num.test.cjs tests/song.test.cjs tests/sound.test.cjs",
     "check:names": "node --expose-internals scripts/dev/check-names.cjs",
     "test:pictures": "node --test tests/ui/pictures.ui.cjs",
     "pictures:approve": "node scripts/dev/approve-pictures.cjs",

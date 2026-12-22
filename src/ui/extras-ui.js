@@ -64,12 +64,16 @@
 
   // Volume and brightness: a bar in the small island
   const levels = {};
-  function showLevel(kind, value, muted = false) {
+  function showLevel(kind, value, muted = false, quiet = false) {
     const from = levels[kind]; levels[kind] = value;
-    if (from === undefined || prefs().volumeHud === false) return; // the first report is just the starting value
+    if (quiet || from === undefined || prefs().volumeHud === false) return; // the first report is just the starting value
     flash(ld.num.pct(value), 1400, { kind, value, muted, from });
   }
-  api.onVolume(({ level, muted }) => showLevel('volume', level, muted));
+  api.onVolume(({ level, muted, quiet }) => showLevel('volume', level, muted, quiet)); // quiet: the sleep timer turns it down
+  api.onSoundGuard?.(news => { // sound-guard.cjs
+    if (news.what === 'mic') window.ld.live?.news.microphone();
+    else if (!window.ld.live?.news.headphonesOff()) flash(t('live.headphonesOff'), 3200);
+  });
   // A screen that follows the light in the room changes a little all the time: only what looks like a key or a slider is shown.
   api.onBrightness?.(({ level }) => { if (levels.brightness === undefined || Math.abs(level - levels.brightness) >= 5) showLevel('brightness', level); else levels.brightness = level; });
 

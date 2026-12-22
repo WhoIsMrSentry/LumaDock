@@ -24,7 +24,7 @@ Ada ekranınızın üstünde durur. Şarkı değişince, bir asistan sizi bekley
 | | |
 | --- | --- |
 | **Şimdi** | Karakteriniz sahnede, yanında kendi dizdiğiniz kartlar: müzik, yapay zekâ, odak, hava, sıradaki toplantı, raf, sistem ve **+** ile ekleyeceğiniz her araç. |
-| **Medya** | Akan sözleriyle Spotify, listeler, cihazlar ve her program için ayrı ses ayarı. |
+| **Medya** | Akan sözleriyle Spotify, listeler, cihazlar ve her program için ayrı ses ayarı. Sözler videolarda da akar, yeter ki o kayda ait olsunlar. Kulaklık çıkınca müzik durur (Windows). |
 | **AI** | Kodlama asistanlarınızın bütün oturumları, soruları, maliyeti ve kalan kullanım hakkınız. Karakterinizle de burada sohbet edersiniz. |
 | **Raf** | Dosyaları adaya bırakın, ada küçükken de olur. Siz başka yere sürükleyene, ZIP yapana, dönüştürene veya telefonunuza gönderene kadar orada bekler. Pano geçmişi ve notlar da burada. |
 | **Araçlar** | Geri kalan her şey, gruplar hâlinde. `Ctrl + Alt + Space` hepsini bulur. |
@@ -53,7 +53,7 @@ Ada ekranınızın üstünde durur. Şarkı değişince, bir asistan sizi bekley
 | --- | --- |
 | **Geliştirici** | **GitHub**: seri, pull request'ler, issue'lar, derlemeler, kendi siteleriniz. **Portlar**: bu bilgisayarda dinleyen programlar, Docker, kilitli dosyalar, SSH tünelleri. **Geliştirici Kiti**: HTTP isteği, webhook yakalama, JSON, JWT, Regex, Cron ve dahası. **Kasa**: iki adımlı giriş kodları, anahtarlar, şifreler, şifreli yedek. |
 | **Ekran** | **Stüdyo**: ekrandan parça kesip üzerine çizme, ekran kaydı, renk seçme, ölçme, pencereyi üstte tutma. **Ayna**: görüşmeden önce kameranız. |
-| **Sistem** | **Sistem** ve ağ, **Hava** ve dünya saatleri, **Piyasa**, sesleriyle **Odak** zamanlayıcısı, **Çeviri**. |
+| **Sistem** | **Sistem** ve ağ, **Hava** ve dünya saatleri, **Piyasa**, sesleriyle **Odak** zamanlayıcısı ve **uyku zamanlayıcısı** (dakika sonra ya da video bitince: ses kısılır, bilgisayar uyur), **Çeviri**. |
 
 <table>
   <tr>

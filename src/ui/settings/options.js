@@ -31,6 +31,7 @@
       { id: 'app', items: [
         choice('lang', 'translate', ['en', 'tr'], { now: true }), choice('theme', 'sun', ['system', 'light', 'dark'], { store: 'window' }),
         toggle('login', 'power', { store: 'login' })] },
+      { id: 'sound', items: [toggle('headphones', 'headphones', { only: ['win32'] })] },
       { id: 'shortcuts', custom: true, items: [] },
       { id: 'tests', custom: true, items: [toggle('notchSim', 'monitor')] },
       { id: 'more', custom: true, items: [] }

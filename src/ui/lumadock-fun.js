@@ -13,7 +13,7 @@
   const DEFAULTS = { lang: 'en', speed: 'fast', focusMin: 25, focusSec: 1500, palette: 'classic', faces: true, blink: true,
     dance: true, confetti: true, chimes: true, notify: true, startup: true, sleepMin: 10, warnAt: 80,
     pack: 'classic', seasonal: true, hunger: true, volumeHud: true, batteryWarn: true, desk: false, deskWalk: true, deskTalk: true, peek: true, peekSong: true, peekAi: true, peekTime: 'normal', appAnim: true, fullscreenHide: false, fullscreenQuiet: true, menuBarFit: true, haptics: true, displayIndex: -1,
-    alignment: 'center', topOffset: 0, notchSim: false, focusDnd: true,
+    alignment: 'center', topOffset: 0, notchSim: false, focusDnd: true, headphones: true,
     islandStyle: 'aurora', weatherFx: true, miniHud: false,
     species: 'robo', colors: {}, accessories: {}, charSize: 'M', // the look: character/look.js
     name: 'LumaDock', lightBusy: '#ff9a1f', lightDone: '#22e05a', lightError: '#ff3b3b' };
@@ -77,7 +77,8 @@
       displayIndex: Number.isInteger(prefs.displayIndex) ? prefs.displayIndex : -1,
       alignment: prefs.alignment === 'left' || prefs.alignment === 'right' ? prefs.alignment : 'center',
       topOffset: Number(prefs.topOffset) || 0,
-      focusDnd: prefs.focusDnd !== false
+      focusDnd: prefs.focusDnd !== false,
+      headphones: prefs.headphones !== false
     });
     window.dispatchEvent(new Event('lumadock:prefs'));
   }

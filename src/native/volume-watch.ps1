@@ -1,6 +1,8 @@
 # Prints "<volume 0-100> <muted 0/1>" on volume change, "P <mic 0/1> <cam 0/1>" on privacy change,
 # "F <fullscreen 0/1>" when a third-party app enters/exits fullscreen, and "B <0-100>" when the brightness of a laptop screen changes.
-param([int]$Parent = 0)
+# "M <hands-free 0/1>|id|name|id|name" is the microphone calls use and another one that is not Bluetooth.
+# With -Guard 1 (the headphone setting): "G" when headphones came off and the sound would go on from the speakers.
+param([int]$Parent = 0, [int]$Guard = 0)
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch {}
 
@@ -24,9 +26,24 @@ namespace LumaDock {
     int GetPeakValue(out float peak);
   }
   [Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-  interface IMMDevice { int Activate(ref Guid id, int context, int parameters, [MarshalAs(UnmanagedType.IUnknown)] out object iface); }
+  interface IMMDevice {
+    int Activate(ref Guid id, int context, int parameters, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
+    int OpenPropertyStore(int access, out IPropertyStore store);
+    int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
+    int GetState(out int state);
+  }
+  [Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDeviceCollection { int GetCount(out int count); int Item(int index, out IMMDevice device); }
+  [Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IPropertyStore { int GetCount(out int count); int GetAt(int index, out PropertyKey key); int GetValue(ref PropertyKey key, out PropVariant value); }
+  [StructLayout(LayoutKind.Sequential)] struct PropertyKey { public Guid Set; public int Id; public PropertyKey(string set, int id) { Set = new Guid(set); Id = id; } }
+  [StructLayout(LayoutKind.Explicit, Size = 24)] struct PropVariant { [FieldOffset(0)] public short Type; [FieldOffset(8)] public uint Number; [FieldOffset(8)] public IntPtr Text; }
   [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-  interface IMMDeviceEnumerator { int f(); int GetDefaultAudioEndpoint(int flow, int role, out IMMDevice device); }
+  interface IMMDeviceEnumerator {
+    int EnumAudioEndpoints(int flow, int states, out IMMDeviceCollection devices);
+    int GetDefaultAudioEndpoint(int flow, int role, out IMMDevice device);
+    int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
+  }
   [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator { }
 
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
@@ -115,6 +132,95 @@ namespace LumaDock {
         Marshal.ThrowExceptionForHR(v.SetMute(!mute, ref ctx));
       } finally {
         if (v != null) Marshal.ReleaseComObject(v);
+      }
+    }
+
+    // ---- which device: headphones or not, Bluetooth or not
+    [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropVariant value);
+    class Device { public string Id = "", Name = "", Bus = ""; public uint Form; }
+    static Device Describe(IMMDevice device) {
+      var d = new Device(); IPropertyStore store = null;
+      try {
+        device.GetId(out d.Id); device.OpenPropertyStore(0, out store);
+        PropVariant v;
+        var form = new PropertyKey("1da5d803-d492-4edd-8c23-e0c0ffee7f0e", 0); store.GetValue(ref form, out v); d.Form = v.Number;
+        var bus = new PropertyKey("a45c254e-df1c-4efd-8020-67d146a850e0", 24); store.GetValue(ref bus, out v); if (v.Type == 31) d.Bus = (Marshal.PtrToStringUni(v.Text) ?? "").ToUpperInvariant(); PropVariantClear(ref v);
+        var name = new PropertyKey("a45c254e-df1c-4efd-8020-67d146a850e0", 14); store.GetValue(ref name, out v); if (v.Type == 31) d.Name = (Marshal.PtrToStringUni(v.Text) ?? "").Replace('|', ' '); PropVariantClear(ref v);
+      } finally { if (store != null) Marshal.ReleaseComObject(store); }
+      return d;
+    }
+    static Device Current(IMMDeviceEnumerator all, int flow, int role) {
+      IMMDevice device = null;
+      try { all.GetDefaultAudioEndpoint(flow, role, out device); return device == null ? null : Describe(device); }
+      catch { return null; } // there is none at the moment
+      finally { if (device != null) Marshal.ReleaseComObject(device); }
+    }
+    static bool IsThere(IMMDeviceEnumerator all, string id) {
+      IMMDevice device = null;
+      try { int state; all.GetDevice(id, out device); device.GetState(out state); return state == 1; }
+      catch { return false; }
+      finally { if (device != null) Marshal.ReleaseComObject(device); }
+    }
+    /// 3 headphones, 5 headset. What comes over Bluetooth is worn or carried away as well.
+    public static bool IsPersonal(uint form, string bus) { return form == 3 || form == 5 || (bus ?? "").StartsWith("BTH"); }
+    /// Was it taken off? Not when you chose the speakers yourself: then the headphones are still there.
+    public static bool CameOff(bool personalBefore, bool personalNow, bool sameDevice, bool oldIsThere) { return personalBefore && !personalNow && (sameDevice || !oldIsThere); }
+
+    static Device lastOut;
+    public static bool HeadphonesGone() {
+      IMMDeviceEnumerator all = null;
+      try {
+        all = (IMMDeviceEnumerator)(new MMDeviceEnumerator());
+        Device now = Current(all, 0, 1), before = lastOut;
+        if (now == null) return false;
+        lastOut = now;
+        if (before == null || (before.Id == now.Id && before.Form == now.Form)) return false;
+        bool same = before.Id == now.Id;
+        return CameOff(IsPersonal(before.Form, before.Bus), IsPersonal(now.Form, now.Bus), same, same || IsThere(all, before.Id));
+      } finally { if (all != null) Marshal.ReleaseComObject(all); }
+    }
+
+    static string hushed;
+    static bool MuteDevice(string id, bool mute) {
+      IMMDeviceEnumerator all = null; IMMDevice device = null; object volume = null;
+      try {
+        all = (IMMDeviceEnumerator)(new MMDeviceEnumerator()); all.GetDevice(id, out device);
+        Guid iid = typeof(IAudioEndpointVolume).GUID; device.Activate(ref iid, 23, 0, out volume);
+        var v = (IAudioEndpointVolume)volume; bool muted; v.GetMute(out muted);
+        if (muted == mute) return false;
+        v.SetMute(mute, ref ctx); return true;
+      } catch { return false; } finally {
+        if (volume != null) Marshal.ReleaseComObject(volume);
+        if (device != null) Marshal.ReleaseComObject(device);
+        if (all != null) Marshal.ReleaseComObject(all);
+      }
+    }
+    /// The speakers say nothing until the players have stopped.
+    public static void Hush() { if (hushed == null && lastOut != null && MuteDevice(lastOut.Id, true)) hushed = lastOut.Id; }
+    public static void HushOver() { if (hushed != null) { MuteDevice(hushed, false); hushed = null; } }
+
+    /// The microphone calls use. Over Bluetooth (hands-free) also one that is built in or plugged in.
+    public static string Microphone() {
+      IMMDeviceEnumerator all = null; IMMDeviceCollection list = null;
+      try {
+        all = (IMMDeviceEnumerator)(new MMDeviceEnumerator());
+        Device now = Current(all, 1, 2), other = null;
+        if (now == null) return "";
+        bool handsFree = now.Bus.StartsWith("BTHHF");
+        if (handsFree) {
+          int count; all.EnumAudioEndpoints(1, 1, out list); list.GetCount(out count);
+          for (int i = 0; i < count; i++) {
+            IMMDevice device = null;
+            try {
+              list.Item(i, out device); var d = Describe(device);
+              if (d.Form == 4 && !d.Bus.StartsWith("BTH") && (other == null || d.Bus != "USB")) other = d; // (a webcam is the second choice)
+            } catch {} finally { if (device != null) Marshal.ReleaseComObject(device); }
+          }
+        }
+        return "M " + (handsFree ? "1" : "0") + "|" + now.Id + "|" + now.Name + "|" + (other == null ? "|" : other.Id + "|" + other.Name);
+      } finally {
+        if (list != null) Marshal.ReleaseComObject(list);
+        if (all != null) Marshal.ReleaseComObject(all);
       }
     }
 
@@ -232,6 +338,8 @@ $lastFs = ''
 $lastClip = ''
 $lastWin = ''
 $lastPeak = -1
+$lastMic = ''
+$hushUntil = 0
 $tick = 0
 # Windows tells us; a PC without such a screen refuses, then there is nothing to listen to.
 $bright = $false
@@ -241,7 +349,16 @@ if ($bright) { try { [Console]::Out.WriteLine("B $([int]@(Get-CimInstance -Names
 while ($true) {
   $tick++
   # Stop together with LumaDock, also when closed abruptly.
-  if ($Parent -and ($tick % 20 -eq 0) -and -not (Get-Process -Id $Parent -ErrorAction SilentlyContinue)) { exit 0 }
+  if ($Parent -and ($tick % 20 -eq 0) -and -not (Get-Process -Id $Parent -ErrorAction SilentlyContinue)) { [LumaDock.Audio]::HushOver(); exit 0 }
+
+  # Headphones first: every moment counts.
+  try {
+    if ([LumaDock.Audio]::HeadphonesGone() -and $Guard) {
+      [LumaDock.Audio]::Hush(); $hushUntil = $tick + 7
+      [Console]::Out.WriteLine('G'); [Console]::Out.Flush()
+    }
+    if ($hushUntil -and $tick -ge $hushUntil) { [LumaDock.Audio]::HushOver(); $hushUntil = 0 }
+  } catch {}
 
   if (Test-Path $cmdFile) {
     try {
@@ -258,6 +375,8 @@ while ($true) {
             [LumaDock.Audio]::ToggleMute()
           } elseif ($parts[0] -eq 'mic-mute' -and $parts.Length -ge 2) {
             [LumaDock.Audio]::SetMicMute($parts[1] -eq '1')
+          } elseif ($parts[0] -eq 'guard' -and $parts.Length -ge 2) {
+            $Guard = [int]($parts[1] -eq '1')
           }
         }
       }
@@ -275,7 +394,7 @@ while ($true) {
   }
 
   try { $now = [LumaDock.Audio]::Read() } catch { $now = $last }
-  if ($now -ne $last) { [Console]::Out.WriteLine($now); [Console]::Out.Flush(); $last = $now }
+  if ($now -ne $last -and -not $hushUntil) { [Console]::Out.WriteLine($now); [Console]::Out.Flush(); $last = $now }
 
   try {
     $pk = [LumaDock.Audio]::ReadPeak()
@@ -300,6 +419,10 @@ while ($true) {
   }
 
   if ($tick % 7 -eq 0) {
+    try {
+      $mNow = [LumaDock.Audio]::Microphone()
+      if ($mNow -ne $lastMic) { [Console]::Out.WriteLine($mNow); [Console]::Out.Flush(); $lastMic = $mNow }
+    } catch {}
     try {
       $mic = Get-PrivacyActive 'microphone'
       $cam = Get-PrivacyActive 'webcam'

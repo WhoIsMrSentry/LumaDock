@@ -1678,6 +1678,10 @@
       "desk": {
         "title": "On your desktop",
         "sub": "You can also drag it out of the island and let go at the bottom of the screen"
+      },
+      "sound": {
+        "title": "Sound",
+        "sub": ""
       }
     },
     "items": {
@@ -1853,6 +1857,10 @@
       "deskTalk": {
         "title": "Speech bubble",
         "sub": "Says it when your AI needs you or a timer ends"
+      },
+      "headphones": {
+        "title": "Headphone protection",
+        "sub": "Music stops when your headphones come off. Bad sound in a call: another microphone is suggested."
       }
     },
     "values": {
@@ -2323,7 +2331,8 @@
       "tabs": {
         "focus": "Focus",
         "timers": "Timers",
-        "watch": "Stopwatch"
+        "watch": "Stopwatch",
+        "sleep": "Sleep"
       },
       "of": "of {count} min",
       "doneAt": "Done at {time}",
@@ -2358,7 +2367,17 @@
         "brown": "Brown noise",
         "alpha": "Calm tone"
       },
-      "volume": "Volume"
+      "volume": "Volume",
+      "sleep": "Sleep timer",
+      "sleepText": "The sound slowly fades, what plays stops and the computer goes to sleep.",
+      "stopText": "The sound slowly fades and what plays stops.",
+      "sleepAlso": "Put the computer to sleep",
+      "sleepVideo": "When this video ends",
+      "sleepSong": "When this song ends",
+      "sleepNothing": "Nothing is playing right now",
+      "sleepsAt": "Sleeps at {time}",
+      "stopsAt": "Stops at {time}",
+      "sleepLost": "Sleep timer off: the player was closed"
     },
     "net": {
       "title": "System",
@@ -2528,7 +2547,8 @@
     "focus": "Timer, calm sounds",
     "translate": "Six languages",
     "mixer": "Volume per program",
-    "weatherOff": "Add your city"
+    "weatherOff": "Add your city",
+    "sleeps": "Sleep in {mins} min"
   },
   "live": {
     "close": "Dismiss",
@@ -2576,7 +2596,18 @@
     "copying": "Copying to {folder}",
     "moving": "Moving to {folder}",
     "says": "{name} says",
-    "pct": "{n}%"
+    "pct": "{n}%",
+    "more10": "10 min more",
+    "sleepSoon": "Going to sleep soon",
+    "stopSoon": "Stopping soon",
+    "inSec": "in {secs} s",
+    "headphonesOff": "Headphones came off",
+    "headphonesSub": "Paused, so it stays quiet.",
+    "playAnyway": "Play anyway",
+    "micTitle": "Worse sound in this call?",
+    "micSub": "Use the computer's microphone, not the headset's.",
+    "micSwitch": "Switch",
+    "micNow": "Microphone: {name}"
   },
   "desk": {
     "chat": "Chat",

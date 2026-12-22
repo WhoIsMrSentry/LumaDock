@@ -13,6 +13,8 @@ const { setupGitHub } = require('./github-main.cjs');
 const { setupPowerTools } = require('./power-tools-main.cjs');
 const { setupStickyNotes } = require('./sticky-notes-main.cjs');
 const { setupShelf } = require('./shelf-main.cjs');
+const { createSoundGuard, parseMicrophone } = require('./sound-guard.cjs');
+const { createSleepTimer } = require('./sleep-timer.cjs');
 const { getSystemVolume, applyVolumeCommand, readLinuxBluetooth } = require('./linux-helpers.cjs');
 const { readLinuxFullscreenState } = require('./linux-window.cjs');
 const { nativeFile } = require('./bundled-runtime.cjs');
@@ -135,7 +137,7 @@ function setup(electron) {
     if (process.platform === 'linux') {
       applyVolumeCommand(cmd).then(async () => {
         const v = await getSystemVolume().catch(() => null);
-        if (v) send('extras:volume', v);
+        if (v) tellVolume(v);
       }).catch(() => {});
       return;
     }
@@ -160,6 +162,11 @@ function setup(electron) {
   });
   handle('extras:volume-mute', async () => { writeVolCmd('mute'); return {}; });
 
+  let soundLevel = null, guard = null, sleepTimer = null; // (guard and timer: below, once the mixer is there)
+  /** quiet: LumaDock changes it itself, the island shows no bar for it. */
+  function tellVolume(v) { soundLevel = v.muted ? null : v.level; send('extras:volume', { ...v, quiet: Boolean(sleepTimer?.fading) }); }
+  const guarding = () => !app.lumadockIsolated && require('./mascot-window.cjs').prefs().headphones;
+
   let clipOwnerProcess = '';
   function scheduleClipRead(owner = '') {
     clipOwnerProcess = owner || '';
@@ -179,7 +186,7 @@ function setup(electron) {
           ]);
           if (vol) {
             const vk = `${vol.level}:${vol.muted ? 1 : 0}`;
-            if (vk !== lastLinuxVolKey) { lastLinuxVolKey = vk; send('extras:volume', vol); }
+            if (vk !== lastLinuxVolKey) { lastLinuxVolKey = vk; tellVolume(vol); }
           }
           if (fsActive !== lastLinuxFs) {
             lastLinuxFs = fsActive;
@@ -236,7 +243,7 @@ function setup(electron) {
       return;
     }
     if (process.platform !== 'win32' || volumeChild || stopping) return;
-    volumeChild = spawn(POWERSHELL, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', nativeFile('volume-watch.ps1'), '-Parent', String(process.pid)],
+    volumeChild = spawn(POWERSHELL, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', nativeFile('volume-watch.ps1'), '-Parent', String(process.pid), '-Guard', guarding() ? '1' : '0'],
       { windowsHide: true, shell: false, stdio: ['ignore', 'pipe', 'ignore'] });
     hasClipSeqWatcher = true;
     let buffer = '';
@@ -252,8 +259,13 @@ function setup(electron) {
           const priv = { mic: m === '1', cam: c === '1' };
           send('extras:privacy', priv);
           studio?.onPrivacyChange?.(priv);
+          guard?.call(priv.mic);
+        } else if (line === 'G') {
+          guard?.headphonesGone().catch(() => {});
+        } else if (line.startsWith('M ')) {
+          guard?.microphone(parseMicrophone(line.slice(2)));
         } else if (line.startsWith('F ')) {
-          const fsActive = line.split(' ')[1] === '1';
+          const fsActive = line.split(' ')[1] === '1' && !app.lumadockIsolated; // (a test run: whoever runs it may be watching a film)
           app.emit('lumadock-fullscreen', fsActive);
           send('extras:fullscreen', { fullscreen: fsActive });
         } else if (line.startsWith('A ')) {
@@ -286,7 +298,7 @@ function setup(electron) {
         } else {
           const [level, muted] = line.split(' ');
           if (level !== undefined && level !== '' && /^\d+$/.test(level)) {
-            send('extras:volume', { level: Number(level), muted: muted === '1' });
+            tellVolume({ level: Number(level), muted: muted === '1' });
           }
         }
       }
@@ -505,6 +517,40 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
   });
   app.lumadockRecordColor = devTools.recordColor;
   const studio = setupStudio(electron, { handle, send, readJson, writeJson, devTools, writeVolCmd, shelf });
+
+  // ---------- headphones that come off, and the sleep timer ----------
+  const media = require('./media-watch-main.cjs');
+  guard = createSoundGuard({
+    enabled: guarding, pauseAll: () => media.pauseAll(), useMicrophone: id => studio.useSoundDevice(id),
+    tell: news => send('extras:sound-guard', news)
+  });
+  app.on('lumadock-window-prefs', () => { if (process.platform === 'win32') writeVolCmd(`guard ${guarding() ? 1 : 0}`); });
+  handle('extras:mic-switch', async () => ({ microphone: await guard.useOther() }));
+
+  sleepTimer = createSleepTimer({
+    readJson, writeJson, pauseAll: () => media.pauseAll(), sounding: () => studio.sounding(),
+    media: () => {
+      const m = media.latest(); if (!m?.active || !m.title) return null;
+      const length = Number(m.duration) || 0;
+      return { title: m.title, playing: Boolean(m.is_playing), length, left: length > 0 ? Math.max(0, length - media.positionNow()) / (m.rate || 1) : 0 };
+    },
+    volume: { level: () => soundLevel, set: level => (app.lumadockIsolated ? tellVolume({ level, muted: false }) : writeVolCmd(`set ${level}`)) },
+    sleep: () => { studio.letSleep(); return sleepNow(); },
+    tell: state => send('extras:sleep', state)
+  });
+  /** Not on a Mac yet. Never in a test run: the computer belongs to whoever runs it. */
+  function sleepNow() {
+    if (app.lumadockIsolated) return;
+    if (process.platform === 'win32') spawn(POWERSHELL, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', nativeFile('sleep-now.ps1')], { windowsHide: true, shell: false, stdio: 'ignore' }).on('error', () => {});
+    else if (process.platform === 'linux') spawn('systemctl', ['suspend'], { stdio: 'ignore' }).on('error', () => {});
+  }
+  handle('extras:sleep-timer', async payload => {
+    const { act, minutes, on } = payload || {};
+    const state = act === 'start' ? sleepTimer.start(minutes) : act === 'end' ? sleepTimer.startEnd() : act === 'more' ? sleepTimer.more(minutes) : act === 'stop' ? sleepTimer.stop() : act === 'sleep' ? sleepTimer.setSleep(on) : sleepTimer.state();
+    if (!state) throw new Error(i18n.t('toolPages.focus.sleepNothing'));
+    return { state: { ...state, able: process.platform !== 'darwin' } };
+  });
+
   setupGitHub(electron, {
     handleBoth,
     send,
@@ -663,7 +709,9 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
     if (linuxPollTimer) { clearInterval(linuxPollTimer); linuxPollTimer = null; }
     if (darwinPollTimer) { clearInterval(darwinPollTimer); darwinPollTimer = null; }
     try { studio?.closeAll?.(); } catch {}
-    try { volumeChild?.kill(); } catch {}
+    const busy = sleepTimer.fading; // the volume goes back: the watcher does that and then ends by itself
+    try { sleepTimer.stop(); } catch {}
+    if (!busy) try { volumeChild?.kill(); } catch {}
     try { dlWatcher?.close(); } catch {}
   });
 }
