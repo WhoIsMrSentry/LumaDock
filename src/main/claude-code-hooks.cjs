@@ -751,6 +751,14 @@ function toolKind(tool) {
   if (/^(Agent|Task)$/.test(tool)) return 'agent';
   return '';
 }
+/** For people: mcp__chrome-devtools__take_snapshot → "Chrome devtools". A server that is only a number goes by what it does. */
+function toolName(tool) {
+  const [, server, what] = /^mcp__(.+?)__(.+)$/.exec(tool) || [];
+  if (!server) return tool;
+  const nameless = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(server);
+  const words = (nameless ? what : server.replace(/^(claude_ai|plugin_[^_]+)_/, '')).replace(/[_-]+/g, ' ').trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : tool;
+}
 function toolLabelInfo(event, who = 'Claude') {
   const tool = String(event.tool_name || '');
   const file = event.tool_input?.file_path ? path.basename(String(event.tool_input.file_path)) : '';
@@ -761,7 +769,7 @@ function toolLabelInfo(event, who = 'Claude') {
   if (/^(WebSearch|WebFetch)$/.test(tool)) return { key: 'tools.live.searchingWeb', params: null };
   if (/^(Agent|Task)$/.test(tool)) return { key: 'tools.live.startingHelper', params: null };
   if (/^apply_patch$/i.test(tool)) return { key: 'tools.live.editingFiles', params: null };
-  return tool ? { key: 'tools.live.usingTool', params: { tool } } : { key: 'status.workingNamed', params: { name: who } };
+  return tool ? { key: 'tools.live.usingTool', params: { tool: toolName(tool) } } : { key: 'status.workingNamed', params: { name: who } };
 }
 function toolLabel(event, who = 'Claude') {
   const info = toolLabelInfo(event, who);

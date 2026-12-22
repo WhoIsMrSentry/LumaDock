@@ -118,6 +118,7 @@ function watchWindows() {
 }
 
 function start() {
+  if (app.lumadockIsolated && !process.env.LUMADOCK_REAL_MEDIA) return; // a test run (dev-isolation.cjs): not the music of whoever runs it
   if (process.platform === 'win32') watchWindows();
   else if (process.platform === 'linux') watchByAsking(readLinuxMedia, 1200);
   else if (process.platform === 'darwin') watchByAsking(readDarwinMedia, 1400);

@@ -23,7 +23,7 @@ The island rests at the top of your screen. When a song starts, an assistant nee
 
 | | |
 | --- | --- |
-| **Now** | Your character on stage and cards you arrange yourself: music, AI, focus, weather, next meeting, shelf, system. |
+| **Now** | Your character on stage and cards you arrange yourself: music, AI, focus, weather, next meeting, shelf, system, and one for any tool you add with **+**. |
 | **Media** | Spotify with synced lyrics, playlists and devices, and a volume mixer for every program. |
 | **AI** | Every session of your coding assistants, their questions, what they cost and how much of your limit is left. Chat with your character here, too. |
 | **Shelf** | Drop files on the island, even while it is small. They wait there until you drag them on, zip them, convert them or send them to your phone. Clipboard history and notes live next door. |

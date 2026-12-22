@@ -178,19 +178,13 @@
     }
     if (onNow) icon('plus', editX, hy + 18, 19);
     icon('speaker', soundX, hy + 18, 19, LINE, volume); icon('gear', settingsX, hy + 18, 18); icon('collapse', collapseX, hy + 18, 19); drawPower(powerX, hy + 18, inside(pointer.x, pointer.y, hit.power) || quitAsk > 0);
-    // editing the home widgets: a Done button (like iPhone) and a hint cleanly inside wings without crossing the notch
+    // editing the home widgets: a Done button (like iPhone), never across the notch
     if (currentView === 'home' && window.__lumadockHomeEditing?.() && !barOpen) {
       const t = key => (window.__lumadockT ? window.__lumadockT(key) : key);
       const doneX = editX + 20, maxDoneW = nz.active ? Math.min(62, Math.max(44, (nz.notchLeft - 8) - doneX)) : 62;
       const b = { x: doneX, y: hy + 5, width: maxDoneW, height: 26 }, over = inside(pointer.x, pointer.y, b);
       ctx.beginPath(); ctx.roundRect(b.x, b.y, b.width, b.height, 13); ctx.fillStyle = over ? '#d9f7b3' : '#c6e994'; ctx.fill();
       text(t('header.doneBtn'), b.x + b.width / 2, b.y + 17, 11.5, '#10180c', 700, 'center');
-      if (nz.active) {
-        const hx = nz.notchRight + 10, hw = (soundX - 20) - hx;
-        if (hw >= 48) text(t('header.dragHint'), hx, b.y + 17, 10.5, '#7f8a7a', 500, 'left', hw);
-      } else {
-        text(t('header.dragHint'), b.x + b.width + 12, b.y + 17, 11, '#7f8a7a', 500, 'left', Math.max(40, soundX - 26 - (b.x + b.width + 12)));
-      }
       hit.hmDone = b;
     }
     if (barOpen && performance.now() - barTouched > 3500 && !dragging) barOpen = false;

@@ -38,7 +38,7 @@ const toBuddy = (channel, data) => {
   if (process.env.BUDDY_DEBUG && channel === 'buddy:state') debugShot(data);
   if (process.env.BUDDY_DEBUG && channel === 'buddy:lens') console.log('BUDDY lens', JSON.stringify(data));
 };
-const desk = require('./desk-main.cjs')({ toIsland, fromIsland, onGrab: at => pickUp(at), onDrop: () => drop() });
+const desk = require('./desk-main.cjs')({ toIsland, fromIsland, onGrab: at => pickUp(at), onDrop: () => drop(), onLost: () => lost() });
 const curLang = () => (lang ? normalizeLang(lang) : getLanguage());
 const bt = (key, params) => t(key, params, curLang());
 
@@ -170,12 +170,14 @@ function cover(point) {
   return true;
 }
 const local = p => { const b = layer.getBounds(); return { x: p.x - b.x, y: p.y - b.y }; };
-function islandSpotOnScreen() { const h = island()?.getBounds(); return h ? { x: h.x + h.width / 2, y: h.y + 16 } : null; }
+function islandSpotOnScreen() { const h = island()?.getBounds(); return h ? { x: islandMiddle(h), y: h.y + 16 } : null; }
+/** The small island is not always in the middle of its window: Settings can put it left or right (mascot.html, islandCenter). */
+function islandMiddle(h) { const side = app.lumadockIslandSide?.(); return side === 'left' ? h.x + 118 : side === 'right' ? h.x + h.width - 118 : h.x + h.width / 2; }
 function islandSpot() { const p = islandSpotOnScreen(); return p ? local(p) : null; } // where Robo sits in the island, in layer coordinates
 // Home: the area around the island. Bring Robo there and let go, and he flies back in.
 function homeZone() {
   const h = island()?.getBounds();
-  return h ? { x: Math.round(h.x + h.width / 2 - 230), y: h.y, width: 460, height: 150 } : null;
+  return h ? { x: Math.round(islandMiddle(h) - 230), y: h.y, width: 460, height: 150 } : null;
 }
 // The floor: let go here, or over the bare desktop, and it stays out and lives on the taskbar.
 function floorZone(p) {
@@ -291,11 +293,20 @@ async function stand(point, speed, hello = false) {
   state = 'desk'; living = true;
   await desk.show({ point, speed, hello });
   if (state !== 'desk') return;
+  if (!desk.there) { arrived(); return; } // no window to stand in: back into the island, never nowhere
   hideLayer(); toIsland('desk:settled'); openPendingChat();
+}
+/** Its window on the taskbar is gone (it crashed): once more, and if that fails too it goes home. */
+let lostAt = -Infinity;
+function lost() {
+  if (state !== 'desk') return;
+  const again = Date.now() - lostAt > 60000; lostAt = Date.now();
+  if (again) stand(null, 0, true); else arrived();
 }
 /** You sent it out with a button or in Settings. At the start of LumaDock it is simply there again. */
 function sendOut(how) {
   if (state === 'desk') { toIsland('desk:settled'); return; } // the island was loaded again
+  if (state === 'flying') { clearTimeout(arriveTimer); state = 'home'; } // sent out again while it still flies home
   if (state !== 'home') return;
   if (how === 'start') { stand(null, 0, true); return; }
   create(); desk.prepare();

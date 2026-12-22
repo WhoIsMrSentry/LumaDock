@@ -140,12 +140,14 @@
   // ---------------------------------------------------------------- the little screen on the Island page
   let open = false, openTimer = 0;
   function peek() { open = true; clearTimeout(openTimer); openTimer = setTimeout(() => { open = false; if (W.tab() === 'island') W.draw(); }, 1500); }
+  // It has to look like the real one (mascot.html: islandPath, drawIsland): at rest black with the character in the middle, light and
+  // weather only when open, all four corners round as soon as there is a gap above it. (.4 of the real size: 766 px for a 1920 px screen)
   const screen = () => {
     const wx = value('weatherFx'), style = value('islandStyle');
     return h`<div class="screen" data-key="screen" aria-hidden="true"><div class="screen__view">
       <div class="screen__island ${open ? 'is-open' : ''} ${value('appAnim') ? 'is-soft' : ''}" data-look="${style}" data-speed="${value('speed')}" data-place="${value('alignment')}" style="--off:${Math.round(value('topOffset') * 0.6)}px">
         ${wx && h`<span class="screen__rain">${[8, 21, 37, 52, 68, 83, 94].map((x, i) => h`<i style="left:${x}%;animation-delay:-${(i * 0.37).toFixed(2)}s"></i>`)}</span>`}
-        <img class="face" alt=""><span class="screen__text"><b>${o('screen.title')}</b><small>${o('screen.sub')}</small></span><span class="ld-dot"></span></div>
+        <img class="face" alt=""><span class="screen__text"><b>${o('screen.title')}</b><small>${o('screen.sub')}</small></span></div>
       <span class="screen__window"><i></i><i></i><i></i></span></div></div>`;
   };
 

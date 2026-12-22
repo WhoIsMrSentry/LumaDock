@@ -649,8 +649,9 @@
     compactControlsAnim += (((overCompact && showsMusic()) ? 1 : 0) - compactControlsAnim) * Math.min(1, dt * 14);
     // While music plays the island belongs to the music: no LumaDock, Claude's traffic light becomes a small dot.
     const musicOnly = showsMusic() && !message && !(p && (needsYou || now < attentionUntil));
-    const mid1 = musicOnly ? right - (p ? 34 : 16) : right - 52;
-    if (!musicOnly) { drawGhost(right - 26, cy + 3, Math.min(22, bandH - 12)); hit.ghost = { x: right - 48, y: topSafe, width: 44, height: bandH }; } else hit.ghost = null;
+    const gone = Boolean(window.__lumadockCarried?.()); // the character is on your taskbar: its corner belongs to the words
+    const mid1 = musicOnly ? right - (p ? 34 : 16) : right - (gone ? 16 : 52);
+    if (!musicOnly && !gone) { drawGhost(right - 26, cy + 3, Math.min(22, bandH - 12)); hit.ghost = { x: right - 48, y: topSafe, width: 44, height: bandH }; } else hit.ghost = null;
     if (p && p.state !== attentionState) { attentionState = p.state; if (['question', 'done', 'error'].includes(p.state)) attentionUntil = now + 4000; }
     if (!p) attentionState = '';
     const icon = name => window.__lumadockIcon?.(name, left + cover / 2, cy, 17);

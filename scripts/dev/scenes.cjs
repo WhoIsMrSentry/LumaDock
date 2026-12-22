@@ -41,6 +41,10 @@ const open = (view, tab) => async app => {
   await app.until(() => app.eval(`return mode === 'expanded' && currentView === '${view}' && visual.width > 700 && !transition`), 5000, view); await app.sleep(420);
 };
 const small = async (app, keep = false) => { await app.eval("window.__mouse = [-500, 500]; ld.live.close(); currentView = 'home'; setMode('rest')"); if (!keep) for (let i = 0; i < 6; i++) { await app.sleep(150); await app.eval('ld.live.close()'); } await app.until(() => app.eval("return mode !== 'expanded' && !transition"), 5000, 'small'); await app.sleep(500); };
+const pref = (app, more) => app.eval(`Object.assign(__lumadockPrefs(), ${JSON.stringify(more)})`);
+/** The small island says what an agent does. */
+const says = async app => { await app.eval("window.__mouse = [-500, 500]; __lumadockBuddyBurst('happy', `Claude Code: ${__lumadockT('status.working')}`, 9000, '#ff9a1f')"); await app.sleep(1500); };
+const quiet = async app => { await small(app); await app.eval('__lumadockNoBurst()'); await app.sleep(700); };
 const cast = (app, channel, data) => app.main(`for (const w of require('electron').BrowserWindow.getAllWindows()) w.webContents.send(${JSON.stringify(channel)}, ${JSON.stringify(data)})`);
 const agent = (app, id, hook_event_name, more = {}) => app.hook({ session_id: id, cwd: `/w/${id}`, hook_event_name, ...more });
 
@@ -67,6 +71,13 @@ async function shelf(app) {
 // moves: how much of the picture changes by itself (the character breathes, a song goes on).
 const scenes = [
   { id: 'rest', run: async app => { await small(app); await app.sleep(900); await small(app); } },
+  { id: 'says', moves: 0.03, run: async app => { await small(app); await says(app); } },
+  { id: 'gap-says', moves: 0.03, run: async app => { await pref(app, { topOffset: 28, charSize: 'XL' }); await says(app); }, after: app => pref(app, { topOffset: 0, charSize: 'M' }) },
+  { id: 'away', run: async app => { await quiet(app); await app.eval('ld.desk.send()'); await app.until(() => app.eval("return ld.desk.where === 'desk'"), 9000, 'on the taskbar'); await quiet(app); } },
+  { id: 'away-says', run: async app => { await says(app); }, after: quiet },
+  { id: 'away-numbers', run: async app => { await pref(app, { miniHud: true }); await app.sleep(700); }, after: async app => { await pref(app, { miniHud: false }); await app.eval('ld.desk.call()'); await app.until(() => app.eval("return ld.desk.where === 'island'"), 9000, 'home again'); await quiet(app); } },
+  { id: 'gap', run: async app => { await pref(app, { topOffset: 28 }); await app.sleep(500); }, after: app => pref(app, { topOffset: 0 }) },
+  { id: 'side', run: async app => { await pref(app, { alignment: 'left' }); await app.sleep(500); }, after: app => pref(app, { alignment: 'center' }) },
   { id: 'card-volume', run: async app => { await small(app); await cast(app, 'extras:volume', { level: 30, muted: false }); await app.sleep(80); await cast(app, 'extras:volume', { level: 62, muted: false }); await app.sleep(700); } },
   { id: 'card-copy', run: async app => { await small(app); await app.sleep(900); await cast(app, 'extras:tray-busy', { count: 3, bytes: 2.4e9, folder: 'Backup', move: false }); await app.sleep(900); }, after: async app => { await cast(app, 'extras:tray-busy', null); await app.sleep(200); } },
   { id: 'tools', run: open('tools') },
@@ -87,6 +98,10 @@ const scenes = [
   { id: 'media-empty', run: open('spotify') },
   { id: 'ai-empty', moves: 0.03, run: async app => { await app.eval("window.__mouse = [430, 3]; window.__lumadockOpenAgent('claudecode')"); await app.sleep(900); } },
   { id: 'now', moves: 0.03, run: open('home') },
+  { id: 'now-edit', moves: 0.03, run: async app => { await open('home')(app); await app.eval("__lumadockHomeEdit(true); document.querySelector('[data-hide=focus]').click()"); await app.sleep(500); } },
+  { id: 'now-more', moves: 0.03, run: async app => { await app.eval("for (const id of ['focus', 'github', 'note', 'clock']) document.querySelector(`[data-add=${id}]`).click(); __lumadockHomeEdit(false)"); await app.sleep(900); },
+    after: async app => { await app.eval("__lumadockHomeEdit(true); for (const id of ['github', 'note', 'clock']) document.querySelector(`[data-hide=${id}]`).click(); __lumadockHomeEdit(false)"); await app.sleep(700); } },
+  { id: 'gap-now', moves: 0.03, run: async app => { await pref(app, { topOffset: 28 }); await open('home')(app); }, after: app => pref(app, { topOffset: 0 }) },
   { id: 'quit', moves: 0.03, run: async app => { await open('home')(app); await app.eval("document.querySelector('[data-key=power]').click()"); await app.sleep(400); }, after: app => app.eval("document.querySelector('[data-key=quitNo]').click()") },
   { id: 'ai', moves: 0.03, run: async app => { await agents(app); await app.eval("window.__mouse = [430, 3]; window.__lumadockOpenAgent('claudecode')"); await app.sleep(900); } },
   { id: 'ai-ask', moves: 0.03, run: async app => { agent(app, app.say.shop, 'PermissionRequest', { tool_name: 'Bash', tool_input: { command: app.say.ask } }).catch(() => {}); await app.eval("window.__lumadockOpenAgent('claudecode')"); await app.until(() => app.eval("return Boolean(document.querySelector('[data-req]'))"), 5000, 'the request'); await app.sleep(500); } },

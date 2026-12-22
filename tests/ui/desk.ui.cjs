@@ -107,6 +107,22 @@ test('the character on the taskbar', { timeout: 120000 }, async t => {
   await t.test('away while something fills the screen, and back afterwards', async () => {
     const visible = () => app.main(`${WIN('/desk.html')} return w.isVisible()`), full = on => app.main(`require('electron').app.emit('lumadock-fullscreen', ${on})`);
     await full(true); assert.equal(await visible(), false); await full(false); assert.equal(await visible(), true);
+    // Meanwhile it sits in the island: it is never nowhere.
+    await app.eval('__lumadockFullscreenActive = true'); assert.equal(await app.eval('return __lumadockCarried()'), false);
+    await app.eval('__lumadockFullscreenActive = false'); assert.equal(await app.eval('return __lumadockCarried()'), true);
+  });
+
+  await t.test('it stays in front of your windows: pushed back or hidden, it is there again a moment later', async () => {
+    const front = () => app.main(`${WIN('/desk.html')} return Boolean(w) && w.isVisible() && w.isAlwaysOnTop()`);
+    await app.main(`${WIN('/desk.html')} w.setAlwaysOnTop(false)`); assert.equal(await front(), false); await app.until(front, 2500, 'in front again');
+    await app.main(`${WIN('/desk.html')} w.hide()`); assert.equal(await front(), false); await app.until(front, 2500, 'visible again');
+  });
+
+  await t.test('its window is gone: it stands there again; gone once more: it is back in the island', async () => {
+    const gone = () => app.main(`${WIN('/desk.html')} w.destroy()`);
+    await gone(); await app.until(async () => (await page('__lumadockDesk.shown').catch(() => false)) === true, 6000, 'there again'); assert.equal(await where(), 'desk');
+    await gone(); await at('island'); assert.deepEqual(await app.eval('return [__lumadockCarried(), __lumadockPrefs().desk]'), [false, false]);
+    await cursor(work.x + 40, work.y + 300); await app.eval('ld.desk.send()'); await at('desk'); await closed('/desk.html'); // out again for what follows
   });
 
   await t.test('its menu: walk around, and back into the island', async () => {

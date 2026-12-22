@@ -833,6 +833,8 @@ function targetHeight() {
 
 let buddyBurst = { until: 0, startedAt: 0, kind: '', label: '', color: '' };
 window.__lumadockNoBurst = () => { buddyBurst.until = 0; };
+/** The small island has words in it (an agent at work, the computer's numbers). */
+window.__lumadockRestWords = () => (buddyBurst.until > performance.now() && Boolean(buddyBurst.label)) || Boolean(window.__lumadockPrefs?.()?.miniHud);
 window.__lumadockBuddyBurst = (kind = 'happy', label = '', durationMs = 5000, color = '') => {
   if (window.__lumadockCarried?.() && !label) return; // nobody there to glow
   const now = performance.now();
@@ -844,6 +846,18 @@ window.__lumadockBuddyBurst = (kind = 'happy', label = '', durationMs = 5000, co
     color: String(color || '')
   };
 };
+
+/** Who says what in the small island: first the character, then the words, and an island just wide enough for both.
+ *  While the character is on your taskbar, a dot in the colour of the news stands in its place. */
+function burstLayout() {
+  if (!buddyBurst.label) return null;
+  const away = Boolean(window.__lumadockCarried?.()), privacy = window.__lumadockPrivacy?.() || {}, dots = (privacy.mic ? 10 : 0) + (privacy.cam ? 10 : 0);
+  const size = Math.round(34 * (window.__lumadockCharacter?.size?.().small || 1) + 18), half = away ? 4 : Math.round(size * 0.6); // (ears and a hat are wider than its body)
+  ctx.save(); ctx.font = '700 12px "Inter Variable","Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
+  const words = Math.ceil(ctx.measureText(buddyBurst.label).width); ctx.restore();
+  const middle = (away ? 18 : 12) + half, text = middle + half + (away ? 10 : 8), room = Math.min(words + 2, 230);
+  return { away, middle, text, room, width: Math.max(away ? 150 : 204, text + room + 20 + dots), height: away ? UI.BAR_H : 68 };
+}
 
 function modeTarget(
   targetMode
@@ -871,11 +885,8 @@ function modeTarget(
           radius: notchRad
         };
       }
-      return {
-        width: buddyBurst.label ? 286 : 204,
-        height: 68,
-        radius: 28
-      };
+      const said = burstLayout();
+      return said ? { width: said.width, height: said.height, radius: Math.min(28, said.height / 2) } : { width: 204, height: 68, radius: 28 };
     }
     const fsQuiet = Boolean(window.__lumadockFullscreenActive && prefs.fullscreenQuiet !== false);
     const hudOn = !fsQuiet && Boolean(prefs.miniHud);
@@ -1088,73 +1099,22 @@ function updateTransition(
 // DRAW HELPERS
 // ============================================================
 
-function islandPath(
-  x,
-  y,
-  width,
-  height,
-  radius
-) {
-  radius = Math.max(0, Math.min(radius || 0, (width || 0) / 2, Math.max(0, (height || 0) - 1)));
+/** A gap above the island: it hangs free, so its upper corners are round too. Without one it grows out of the screen's edge. */
+const floating = () => Number(window.__lumadockPrefs?.()?.topOffset) > 0;
+
+function islandPath(x, y, width, height, radius, top = floating() ? radius : 0) {
+  width = Math.max(0, width || 0); height = Math.max(0, height || 0);
+  const r = Math.max(0, Math.min(radius || 0, width / 2, top ? height / 2 : height - 1)), u = Math.min(r, Math.max(0, top || 0));
+  const right = x + width, bottom = y + height;
   ctx.beginPath();
-
-
-  ctx.moveTo(
-    x,
-    y
-  );
-
-
-  ctx.lineTo(
-    x +
-    width,
-    y
-  );
-
-
-  ctx.lineTo(
-    x +
-    width,
-    y +
-    height -
-    radius
-  );
-
-
-  ctx.quadraticCurveTo(
-    x +
-    width,
-    y +
-    height,
-
-    x +
-    width -
-    radius,
-    y +
-    height
-  );
-
-
-  ctx.lineTo(
-    x +
-    radius,
-    y +
-    height
-  );
-
-
-  ctx.quadraticCurveTo(
-    x,
-    y +
-    height,
-
-    x,
-    y +
-    height -
-    radius
-  );
-
-
+  ctx.moveTo(x + u, y);
+  ctx.lineTo(right - u, y);
+  if (u) ctx.quadraticCurveTo(right, y, right, y + u);
+  ctx.lineTo(right, bottom - r);
+  ctx.quadraticCurveTo(right, bottom, right - r, bottom);
+  ctx.lineTo(x + r, bottom);
+  ctx.quadraticCurveTo(x, bottom, x, bottom - r);
+  if (u) { ctx.lineTo(x, y + u); ctx.quadraticCurveTo(x, y, x + u, y); }
   ctx.closePath();
 }
 
@@ -1388,10 +1348,14 @@ function lumadockColorRgba(c, alpha) {
   return c;
 }
 
+/** The middle of the island in its window. "Left" and "right" (Settings) mean its edge stays there and it grows to the other side. */
+function islandCenter(width = visual.width) {
+  const side = window.__lumadockPrefs?.()?.alignment, gap = (innerWidth - UI.EXPANDED_W) / 2;
+  return side === 'left' ? gap + width / 2 : side === 'right' ? innerWidth - gap - width / 2 : innerWidth / 2;
+}
+
 function drawIsland() {
-  const centerX =
-    innerWidth /
-    2;
+  const centerX = islandCenter();
 
 
   const x =
@@ -1453,6 +1417,11 @@ function drawIsland() {
 
   ctx.fill();
   ctx.restore();
+  if (floating()) { // the window ends where the island begins, so the glow fades out before it gets there
+    const fade = ctx.createLinearGradient(0, 0, 0, 22); fade.addColorStop(0, '#000'); fade.addColorStop(1, 'transparent');
+    ctx.save(); islandPath(x, 0, visual.width, visual.height, visual.radius); ctx.rect(0, 0, innerWidth, 22); ctx.clip('evenodd');
+    ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = fade; ctx.fillRect(0, 0, innerWidth, 22); ctx.restore();
+  }
 
   // Dynamic ambient aurora + weather particle layer clipped strictly inside the island shell
   ctx.save();
@@ -1515,13 +1484,9 @@ function drawIsland() {
   ctx.restore();
 
   // Dynamic notch border stroke
-  islandPath(
-    x,
-    0,
-    visual.width,
-    visual.height,
-    visual.radius
-  );
+  const rim = floating() ? 0.5 : 0;
+  islandPath(x, rim, visual.width, visual.height - rim, visual.radius);
+
 
   const edge = ctx.createLinearGradient(x, 0, x + visual.width, visual.height);
   if (glow && styleKind !== 'obsidian') {
@@ -1865,9 +1830,7 @@ let introFinished =
 function drawIntro(
   now
 ) {
-  const centerX =
-    innerWidth /
-    2;
+  const centerX = islandCenter();
 
   const restTarget = modeTarget('rest');
   const N = window.__lumadockNotch?.() || { active: false };
@@ -2016,9 +1979,7 @@ window.lumadock.onPointer(
 // ============================================================
 
 function drawSmall() {
-  const centerX =
-    innerWidth /
-    2;
+  const centerX = islandCenter();
   const now = performance.now();
   const burstActive = buddyBurst.until > now;
   const burstK = burstActive
@@ -2041,20 +2002,23 @@ function drawSmall() {
       ? Math.round(Math.min(visual.height - 8, 24 * sizeK) + 4 * burstK)
       : Math.round(34 * sizeK + (hasLabel ? 18 : 12) * burstK);
     const wingW = N.active ? Math.max(36, Math.round((islandBounds.width - N.width) / 2)) : 0;
+    const away = Boolean(window.__lumadockCarried?.()), said = !N.active && burstActive ? burstLayout() : null;
     const gx = N.active
       ? islandBounds.x + Math.min(24, Math.round(wingW * 0.48))
-      : (hasLabel || showMiniHud)
-        ? islandBounds.x + 28
-        : centerX;
-    const fit = window.__lumadockCharacter?.fit?.(visual.height - 2, dia) || { size: dia, dy: 2 };
+      : said
+        ? centerX + (islandBounds.x + said.middle - centerX) * Math.min(1, burstK * 1.6) // it steps aside for the words
+        : showMiniHud
+          ? islandBounds.x + 28
+          : centerX;
+    const fit = window.__lumadockCharacter?.fit?.(visual.height - (burstK > 0.02 && !N.active ? 10 : 2), dia) || { size: dia, dy: 2 };
     const gy = visual.height / 2 + fit.dy + bob;
 
-    if (burstK > 0.02) {
+    if (burstK > 0.02 && !away) {
       const auraCol = buddyBurst.color || window.__lumadockEyes?.()?.color || '#c6e994';
       ctx.save();
       ctx.globalAlpha = 0.28 * burstK * (0.75 + 0.25 * Math.sin(tSec * 6));
       ctx.beginPath();
-      ctx.arc(gx, gy, dia * 0.62, 0, Math.PI * 2);
+      ctx.arc(gx, visual.height / 2, Math.min(dia * 0.62, visual.height / 2 - 3), 0, Math.PI * 2);
       ctx.fillStyle = auraCol;
       ctx.fill();
       ctx.restore();
@@ -2072,15 +2036,14 @@ function drawSmall() {
 
     if (hasLabel) {
       ctx.save();
-      ctx.globalAlpha = Math.min(1, burstK * 1.4);
+      ctx.globalAlpha = said ? Math.max(0, Math.min(1, burstK * 1.8 - 0.8)) : Math.min(1, burstK * 1.4);
       if (N.active) {
         const rx = N.notchRight + 10;
         const maxTw = Math.max(30, islandBounds.x + islandBounds.width - rx - 10);
         text(buddyBurst.label, rx, visual.height / 2 + 4, 11, '#f4f7ef', 700, 'left', maxTw);
       } else {
-        const tx = islandBounds.x + 60;
-        const maxTw = Math.max(40, islandBounds.width - 74);
-        text(buddyBurst.label, tx, visual.height / 2 + 4, 12, '#f4f7ef', 700, 'left', maxTw);
+        if (said.away) { ctx.beginPath(); ctx.arc(islandBounds.x + said.middle, visual.height / 2, 4, 0, Math.PI * 2); ctx.fillStyle = buddyBurst.color || '#c6e994'; ctx.fill(); }
+        text(buddyBurst.label, islandBounds.x + said.text, visual.height / 2 + 4, 12, '#f4f7ef', 700, 'left', said.room);
       }
       ctx.restore();
     } else if (showMiniHud) {
@@ -2096,9 +2059,9 @@ function drawSmall() {
         const maxTw = Math.max(32, (islandBounds.x + islandBounds.width) - rxX - privW - (privW ? 12 : 8));
         text(`${cpu} ${ram} ${rxStr}`, rxX, visual.height / 2 + 3.5, 9.5, 'rgba(244,247,239,0.88)', 600, 'left', maxTw);
       } else {
-        const tx = islandBounds.x + 54;
-        const maxTw = Math.max(40, islandBounds.width - 66);
-        text(`CPU ${cpu}  RAM ${ram}  D ${rxStr}`, tx, visual.height / 2 + 4, 10.5, 'rgba(244,247,239,0.88)', 600, 'left', maxTw);
+        const line = `CPU ${cpu}  RAM ${ram}  D ${rxStr}`;
+        if (away) text(line, centerX, visual.height / 2 + 4, 10.5, 'rgba(244,247,239,0.88)', 600, 'center'); // nobody sits beside it
+        else text(line, islandBounds.x + 54, visual.height / 2 + 4, 10.5, 'rgba(244,247,239,0.88)', 600, 'left', Math.max(40, islandBounds.width - 66));
       }
     }
 
@@ -2367,9 +2330,7 @@ function collapseIdle() {
 function updateCharacter(
   dt
 ) {
-  let ghostX =
-    innerWidth /
-    2;
+  let ghostX = islandCenter();
 
 
   let ghostY =

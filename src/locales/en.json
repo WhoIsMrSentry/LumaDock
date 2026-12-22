@@ -401,7 +401,6 @@
   },
   "header": {
     "doneBtn": "Done",
-    "dragHint": "Hide or show cards",
     "quitTitle": "Quit LumaDock?",
     "quitYes": "Yes, quit",
     "quitNo": "No",
@@ -409,7 +408,7 @@
     "nowWord": "Now",
     "inMinutes": "in {mins} min",
     "meetingDefault": "Meeting",
-    "editCards": "Hide or show cards",
+    "editCards": "Add or remove cards",
     "volume": "Volume of the sounds",
     "settings": "Settings",
     "collapse": "Close the island",
@@ -1220,12 +1219,13 @@
     "start": "Start",
     "shelfFiles": "files on the shelf",
     "shelfEmpty": "Drop files on the island",
-    "show": "Show card",
-    "hide": "Hide card",
     "studio": "Open the Character Studio",
     "goOut": "Let it out onto the taskbar",
     "away": "Out on your taskbar",
-    "call": "Call it back"
+    "call": "Call it back",
+    "add": "Add a card",
+    "addNamed": "Add the {name} card",
+    "hideNamed": "Remove the {name} card"
   },
   "aiPage": {
     "chat": "Chat with Robo",

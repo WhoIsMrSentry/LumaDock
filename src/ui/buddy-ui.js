@@ -5,7 +5,7 @@
   // out: the character is not in the island. dragging: the mouse button is still down.
   let down = null, out = false, dragging = false, swallowClick = false, lastFrame = 0;
   const box = 200, face = document.createElement('canvas'), fctx = face.getContext('2d');
-  window.__lumadockCarried = () => out;
+  window.__lumadockCarried = () => out && !window.__lumadockVisiting?.();
   window.__lumadockBuddyOut = on => { out = Boolean(on); if (out) window.__lumadockNoBurst?.(); };
   // Only while dragging does the island keep the mouse (so letting go anywhere reaches us).
   // Once it is out, the island goes back to normal and lets your clicks through.

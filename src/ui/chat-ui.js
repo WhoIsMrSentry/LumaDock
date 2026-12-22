@@ -263,7 +263,7 @@
     glowNow = glowNow ? glowNow.map((v, i) => v + (want[i] - v) * Math.min(1, dt * 3)) : want.slice(); // about a third of a second to change colour
     const glow = glowNow.map(Math.round), lightC = glow.map(v => Math.min(255, Math.round(v + (255 - v) * 0.45)));
     const ib = islandBounds, top = area.y - 8; // just under the line below the buttons
-    ctx.save(); ctx.beginPath(); ctx.roundRect(ib.x, 0, ib.width, ib.height, [0, 0, UI.EXPANDED_RADIUS, UI.EXPANDED_RADIUS]); ctx.clip(); // only inside the island
+    ctx.save(); islandPath(ib.x, 0, ib.width, ib.height, visual.radius); ctx.clip(); // only inside the island
     // orange at the bottom, fading softly into black towards the left, the right and the top (a wide oval glow, no edges)
     const h = ib.height - top, cx = ib.x + ib.width / 2, cy = ib.height + 20, stretch = ib.width / (h * 2.1);
     ctx.save(); ctx.translate(cx, cy); ctx.scale(stretch, 1);

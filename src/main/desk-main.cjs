@@ -7,9 +7,12 @@ const path = require('node:path'), fs = require('node:fs');
 
 const ROOT = path.resolve(__dirname, '..', '..'), HIGH = 440;
 const FEET = 36 / 84, GROUND = 0.045; // of its size: from its middle to its feet, and from its feet to the taskbar (figure.js)
+// Never one of the levels below the taskbar ('floating' and others) on Windows: Electron then puts the window right behind the
+// taskbar, and whenever that is not on top itself (something covered the screen a moment ago) the character ends up behind every window.
+const LEVEL = process.platform === 'darwin' ? 'floating' : 'screen-saver';
 const TELLS = { species: 1, colors: 1, accessories: 1, seasonal: 1 }; // of its look
 
-module.exports = ({ toIsland, fromIsland, onGrab, onDrop }) => {
+module.exports = ({ toIsland, fromIsland, onGrab, onDrop, onLost }) => {
   let win = null, ready = null, state = null, on = false, fullscreen = false, held = false;
   let displayId = 0, lastX = 0, rects = [], timer = null, over = null, sentCursor = '', waiting = [];
 
@@ -30,13 +33,14 @@ module.exports = ({ toIsland, fromIsland, onGrab, onDrop }) => {
       icon: path.join(ROOT, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon-512.png'),
       webPreferences: { preload: path.join(ROOT, 'buddy-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false }
     });
-    win.setAlwaysOnTop(true, 'floating');
+    win.setAlwaysOnTop(true, LEVEL);
     win.setVisibleOnAllWorkspaces(true);
     if (process.platform === 'win32') win.setOpacity(0.998); // or windows below it stop drawing (see buddy-main.cjs)
     win.setIgnoreMouseEvents(true);
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     ready = new Promise(resolve => { win.once('closed', resolve); waiting.push(resolve); });
-    win.on('closed', () => { win = null; clearInterval(timer); timer = null; over = null; });
+    win.on('closed', () => { win = null; clearInterval(timer); timer = null; over = null; if (on && !app.isQuitting) { on = false; onLost?.(); } });
+    win.webContents.on('render-process-gone', () => { if (!win.isDestroyed()) win.destroy(); });
     win.loadFile(path.join(ROOT, 'desk.html'));
     return ready;
   }
@@ -44,15 +48,24 @@ module.exports = ({ toIsland, fromIsland, onGrab, onDrop }) => {
   /** The strip lets the mouse in only where the character is. (Asking for the cursor works on every system; forwarded mouse events do not.) */
   function watch() {
     clearInterval(timer); over = null; sentCursor = '';
+    let turn = 0;
     timer = setInterval(() => {
-      if (!win || win.isDestroyed() || !win.isVisible()) return;
+      if (!win || win.isDestroyed()) return;
+      if (++turn % 25 === 0) stayInFront();
+      if (!win.isVisible()) return;
       const c = screen.getCursorScreenPoint(), b = win.getBounds(), p = { x: c.x - b.x, y: c.y - b.y };
       const now = held || rects.some(r => p.x >= r.x - 6 && p.x <= r.x + r.w + 6 && p.y >= r.y - 6 && p.y <= r.y + r.h + 6);
       if (now !== over) { over = now; win.setIgnoreMouseEvents(!now); }
       const key = `${p.x >> 2},${p.y >> 2}`; if (key !== sentCursor) { sentCursor = key; send('desk:cursor', p); }
     }, 40);
   }
-  const visible = () => { if (!win || win.isDestroyed()) return; if (on && !fullscreen) { win.setBounds(area()); win.showInactive(); watch(); } else { win.hide(); clearInterval(timer); } };
+  /** Something took it off the top, or hid it: once a second it comes back, so it is never lost behind your windows. */
+  function stayInFront() {
+    if (!on || fullscreen) return;
+    if (!win.isAlwaysOnTop()) { win.setAlwaysOnTop(true, LEVEL); win.moveTop(); }
+    if (!win.isVisible()) win.showInactive();
+  }
+  const visible = () => { if (!win || win.isDestroyed()) return; if (on && !fullscreen) { win.setBounds(area()); win.setAlwaysOnTop(true, LEVEL); win.showInactive(); watch(); } else { win.hide(); clearInterval(timer); } };
 
   /** Stand at this point of the screen (DIP), or where it stood last time. Resolves when it is on the screen. */
   async function show({ point = null, speed = 0, hello = false } = {}) {
@@ -100,6 +113,8 @@ module.exports = ({ toIsland, fromIsland, onGrab, onDrop }) => {
 
   return {
     prepare, show, hide, lift, clean, set, get on() { return on; }, get state() { return state; }, get window() { return win; },
+    /** It has a window to stand in. */
+    get there() { return on && Boolean(win) && !win.isDestroyed(); },
     /** The middle of the character on the screen (DIP). */
     spot() { const a = area(); return { x: a.x + lastX, y: a.y + a.height - (state?.size || 128) * (FEET + GROUND) }; },
     /** Where its feet will be when it is let go at this point. */

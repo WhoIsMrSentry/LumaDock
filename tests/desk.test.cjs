@@ -84,3 +84,12 @@ test('the pages of the desktop load only files that exist, and every text is the
   }
   const sizes = require('../src/ui/character/look.js').SIZE; assert.deepEqual(['S', 'M', 'L', 'XL'].map(s => sizes[s].buddy), [96, 128, 160, 192]);
 });
+
+test('no window of LumaDock asks Windows for a place behind the taskbar', () => {
+  // Electron's levels below 'pop-up-menu' tie a window to the taskbar; when that loses its place, the window ends up behind everything.
+  const dir = path.join(__dirname, '..', 'src', 'main');
+  for (const file of fs.readdirSync(dir).filter(f => /\.c?js$/.test(f) && !f.startsWith('darwin-'))) {
+    const code = fs.readFileSync(path.join(dir, file), 'utf8');
+    for (const [, how] of code.matchAll(/setAlwaysOnTop\(([^)]*)\)/g)) assert.doesNotMatch(how, /floating|torn-off-menu|modal-panel|main-menu|status/, `${file}: ${how}`);
+  }
+});

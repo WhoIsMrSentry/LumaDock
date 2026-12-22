@@ -9,7 +9,7 @@
   const prefs = () => window.__lumadockPrefs?.() || {}, carried = () => Boolean(window.__lumadockCarried?.());
   const allowed = () => !window.__lumadockAppsOff?.().has('buddy'), wants = () => Boolean(prefs().desk) && allowed();
   const TALKS = { ask: 'warn', error: 'bad', warn: 'warn', battery: 'warn', done: '', timer: '', meeting: '', update: '' }; // live cards it says aloud; titles only
-  let where = 'island', first = wants(), sent = ''; // island | leaving | desk | coming; first: it was out there when LumaDock closed
+  let where = 'island', since = 0, first = wants(), sent = ''; // island | leaving | desk | coming; first: it was out there when LumaDock closed
 
   function news() {
     const card = ld.live?.shown; if (!card || !(card.kind in TALKS) || prefs().deskTalk === false) return null;
@@ -31,8 +31,13 @@
   window.__lumadockDeskSend = send;
   const want = on => { if (Boolean(prefs().desk) !== on) window.__lumadockTogglePref('desk'); };
 
+  // A game or a film fills the screen: there is no taskbar to stand on, so meanwhile it sits in the island.
+  window.__lumadockVisiting = () => where === 'desk' && Boolean(window.__lumadockFullscreenActive);
+
   setInterval(() => {
     if (!introFinished || window.__lumadockHelloBusy?.()) return;
+    // On its way for too long: whatever went wrong, it may not be nowhere.
+    if (where === 'leaving' || where === 'coming') { since ||= Date.now(); if (Date.now() - since > 9000 && !window.__lumadockDragging?.()) { since = 0; if (where === 'leaving') want(false); where = 'island'; window.__lumadockBuddyOut(false); } } else since = 0;
     if (carried() || wants()) send();
     if (where === 'island' && wants() && !carried()) { where = 'leaving'; window.__lumadockBuddyOut(true); api.deskOut(first ? 'start' : 'fly'); }
     if (where === 'desk' && !wants()) { where = 'coming'; api.deskHome(); }
@@ -56,7 +61,7 @@
   // ---- the resting island while nobody is in it: the time ----
   const base = drawSmall;
   drawSmall = function () {
-    base(); if (mode !== 'rest' || where === 'island' || !carried() || ld.live?.shown) return;
+    base(); if (mode !== 'rest' || where === 'island' || !carried() || ld.live?.shown || window.__lumadockRestWords?.()) return;
     const time = new Date().toLocaleTimeString(window.__lumadockLocale?.(prefs().lang) || undefined, { hour: '2-digit', minute: '2-digit' });
     const zones = window.__lumadockNotchZones?.(), x = zones?.active ? (islandBounds.x + zones.notchLeft) / 2 : islandBounds.x + islandBounds.width / 2;
     text(time, x, visual.height / 2 + 4.5, 12.5, 'rgba(244,247,239,.82)', 600, 'center');

@@ -295,3 +295,16 @@ test('server only accepts posts with the right token', async () => {
     const view = hub.view(); assert.equal(view.state, 'running'); assert.equal(view.connected, true); assert.equal(view.source.title, 'project');
   } finally { hub.stop(); t.cleanup(); }
 });
+
+test('a tool of an MCP server is called by its name, never mcp__server__tool', async () => {
+  const t = temp(); setLanguage('en'); const hub = createHub({ userData: t.dir, settingsFile: t.settingsFile });
+  try {
+    await startListening(hub);
+    const says = tool => { hub.apply({ session_id: 'm', cwd: '/w/site', hook_event_name: 'PreToolUse', tool_name: tool, tool_input: {} }); return hub.view().detail; };
+    assert.equal(says('mcp__chrome-devtools__take_snapshot'), 'Using Chrome devtools');
+    assert.equal(says('mcp__claude_ai_Gmail__search_threads'), 'Using Gmail');
+    assert.equal(says('mcp__plugin_github_github__list_issues'), 'Using Github');
+    assert.equal(says('mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__create_page'), 'Using Create page');
+    assert.equal(says('TodoWrite'), 'Using TodoWrite');
+  } finally { hub.stop(); t.cleanup(); }
+});

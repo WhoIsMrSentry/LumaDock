@@ -1,7 +1,8 @@
 'use strict';
 // Now: the first section. A big character stage on the left (the canvas draws the character there; a speech
 // bubble says what it is doing) and live cards on the right: music, the coding agent, focus, the next meeting
-// or the weather, the shelf and the system. The + in the header switches to editing: hide or show cards.
+// or the weather, the shelf and the system. The + in the header switches to editing: the left side then lists every
+// card that is not on the board (these, and one for each app) to add with a click; an ✕ takes a card off again.
 (function nowPage() {
   const ld = window.ld;
   if (!ld?.pages) return;
@@ -10,11 +11,20 @@
   const PAGE = window.__lumadockPage;
 
   const CARDS = ['media', 'agent', 'focus', 'agenda', 'shelf', 'system'];
-  const store = {
-    get: () => { try { const v = JSON.parse(localStorage.getItem('lumadock:now-hidden')); return Array.isArray(v) ? v : []; } catch { return []; } },
-    set: v => { try { localStorage.setItem('lumadock:now-hidden', JSON.stringify(v)); } catch {} }
-  };
-  let hidden = new Set(store.get());
+  const ICON = { media: 'music', agent: 'ai', focus: 'timer', agenda: 'weather', shelf: 'shelf', system: 'cpu' };
+  const store = key => ({
+    get: () => { try { const v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } },
+    set: v => { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} }
+  });
+  const hiddenStore = store('lumadock:now-hidden'), addedStore = store('lumadock:now-added');
+  const hidden = new Set(hiddenStore.get());
+  let added = addedStore.get();              // apps with a card of their own, in the order you added them
+  const HAVE = new Set(['spotify', 'claude', 'focus', 'weather', 'tray', 'net', 'settings']); // a card above shows it already
+  const appCards = () => ld.apps.list().map(a => a.id).filter(id => !HAVE.has(id));
+  const isApp = id => !CARDS.includes(id);
+  /** On the board now, and what could be added. */
+  const board = () => { const apps = new Set(appCards()); return [...CARDS.filter(id => !hidden.has(id)), ...added.filter(id => apps.has(id))]; };
+  const rest = () => [...CARDS.filter(id => hidden.has(id)), ...appCards().filter(id => !added.includes(id))];
   let editing = false;
   let pageRoot = null;
   const STAGE_W = 214;                       // left column, the character lives here
@@ -23,7 +33,7 @@
   /* global drawHome, drawGhost, hit, currentView, mode, spotifyState, setView */
   drawHome = function (area) {
     if (!pageRoot || pageRoot.style.display === 'none') return; // the island is still opening
-    if (ld.desk?.out) { hit.ghost = null; return; } // it is on your taskbar
+    if (editing || ld.desk?.out) { hit.ghost = null; return; } // the list of cards is there; or it is on your taskbar
     const stage = stageRect(area);
     // Under the speech bubble, with room for the tallest hat.
     const who = window.__lumadockCharacter, top = 42, room = stage.height - top - 6;
@@ -43,7 +53,8 @@
   const baseTargetHeight = targetHeight;
   targetHeight = function () {
     if (currentView !== 'home') return baseTargetHeight();
-    return NOW_HEIGHT + (window.__lumadockNotch?.()?.headerExtra || 0);
+    const rows = Math.ceil(board().reduce((n, id) => n + (WIDE.has(id) ? 2 : 1), 0) / 3); // three rows fit, a fourth makes the island higher, more scroll
+    return NOW_HEIGHT + (rows > 3 ? 74 : 0) + (window.__lumadockNotch?.()?.headerExtra || 0);
   };
 
   // ---- editing (the header's + and Done drive these) ----
@@ -95,7 +106,7 @@
     }
     if (id === 'shelf') { const n = window.__lumadockTrayCount?.() || 0; return { key: String(n), n }; }
     if (id === 'system') { const st = window.__lumadockStats?.(); return { key: st ? `${st.cpuPct}|${st.memPct}` : 'none', st }; }
-    return { key: '' };
+    const app = ld.apps.view(id); return { key: app ? `${app.name}|${app.status}` : '', app };
   }
 
   const DOT = { running: 'var(--ld-busy)', sending: 'var(--ld-busy)', question: 'var(--ld-warn)', done: 'var(--ld-done)', error: 'var(--ld-error)' };
@@ -146,13 +157,16 @@
         <div class="now-meter"><span>CPU</span><ld-progress value="${d.st.cpuPct}" max="100" tint="#5ef2b6"></ld-progress><b class="ld-num">${ld.num.pct(d.st.cpuPct)}</b></div>
         <div class="now-meter"><span>RAM</span><ld-progress value="${d.st.memPct}" max="100" tint="#7fb2ff"></ld-progress><b class="ld-num">${ld.num.pct(d.st.memPct)}</b></div>`;
     }
-    return '';
+    if (!d.app) return '';
+    return html`<div class="now-card__head"><ld-icon name="${d.app.icon}"></ld-icon><span class="ld-ellipsis">${d.app.name}</span></div>
+      <div class="${d.app.status.length <= 7 ? 'now-big ld-num' : 'now-card__body now-card__two'}">${d.app.status}</div>`;
   }
 
   const OPENS = { media: () => ld.apps.open('spotify'), agent: () => ld.apps.open('claude'), focus: () => ld.apps.open('focus'),
     agenda: () => ld.apps.open('weather'), shelf: () => ld.apps.open('tray'), system: () => ld.apps.open('net') };
   const WIDE = new Set(['media']);
-  const NAME = { media: 'nav.media', agent: 'nav.ai', focus: 'nowPage.cards.focus', agenda: 'nowPage.cards.weather', shelf: 'nav.shelf', system: 'nowPage.cards.system' }; // for the keyboard and screen readers
+  const NAME = { media: 'nav.media', agent: 'nav.ai', focus: 'nowPage.cards.focus', agenda: 'nowPage.cards.weather', shelf: 'nav.shelf', system: 'nowPage.cards.system' };
+  const nameOf = id => (isApp(id) ? ld.apps.view(id)?.name || id : t(NAME[id])), iconOf = id => (isApp(id) ? ld.apps.view(id)?.icon : ICON[id]);
 
   function render(root) {
     pageRoot = root;
@@ -161,7 +175,8 @@
       <div class="now-stage"><div class="now-bubble" data-bubble></div>
         <button class="now-studio ld-btn ld-btn--icon ld-btn--sm ld-btn--ghost" data-studio title="${t('nowPage.studio')}" aria-label="${t('nowPage.studio')}"><ld-icon name="palette"></ld-icon></button>
         <button class="now-out ld-btn ld-btn--icon ld-btn--sm ld-btn--ghost" data-out title="${t('nowPage.goOut')}" aria-label="${t('nowPage.goOut')}"><ld-icon name="monitor"></ld-icon></button>
-        <div class="now-away"><ld-icon name="monitor" size="26"></ld-icon><b>${t('nowPage.away')}</b><button class="ld-btn ld-btn--sm" data-call>${t('nowPage.call')}</button></div></div>
+        <div class="now-away"><ld-icon name="monitor" size="26"></ld-icon><b>${t('nowPage.away')}</b><button class="ld-btn ld-btn--sm" data-call>${t('nowPage.call')}</button></div>
+        <div class="now-picker"><b>${t('nowPage.add')}</b><div class="now-picker__list" data-picker></div></div></div>
       <div class="now-grid" data-grid></div></div>`;
     root.addEventListener('click', e => {
       const media = e.target.closest('[data-media]');
@@ -175,22 +190,35 @@
       if (toggle) {
         e.stopPropagation();
         const id = toggle.dataset.hide;
-        if (hidden.has(id)) hidden.delete(id); else hidden.add(id);
-        store.set([...hidden]); draw(root); return;
+        if (isApp(id)) added = added.filter(x => x !== id); else hidden.add(id);
+        save(); draw(root); return;
+      }
+      const add = e.target.closest('[data-add]');
+      if (add) {
+        e.stopPropagation();
+        const id = add.dataset.add, at = [...add.parentNode.children].indexOf(add), list = add.parentNode, top = list.scrollTop;
+        if (isApp(id)) added = [...added.filter(x => x !== id), id]; else hidden.delete(id);
+        save(); draw(root); window.__lumadockHaptic?.('level');
+        list.scrollTop = top; if (!e.detail) (list.children[at] || list.lastElementChild)?.focus({ preventScroll: true }); // with the keyboard: on to the next
+        const card = root.querySelector(`[data-card="${CSS.escape(id)}"]`); card?.classList.add('is-new'); card?.scrollIntoView({ block: 'nearest' });
+        return;
       }
       const card = e.target.closest('[data-card]');
-      if (card && !editing) OPENS[card.dataset.card]?.();
+      if (card && !editing) { const id = card.dataset.card; if (isApp(id)) ld.apps.open(id); else OPENS[id](); }
     });
     draw(root);
   }
 
+  const save = () => { hiddenStore.set([...hidden]); addedStore.set(added); };
   const shown = {};
   function draw(root) {
     const grid = root.querySelector('[data-grid]');
-    const ids = CARDS.filter(id => editing || !hidden.has(id));
+    root.querySelector('.now-stage').classList.toggle('is-editing', editing);
+    root.querySelector('[data-picker]').innerHTML = !editing ? '' : rest().map(id => html`<button class="now-add" data-add="${id}" title="${nameOf(id)}" aria-label="${t('nowPage.addNamed', { name: nameOf(id) })}">
+      <ld-icon name="${iconOf(id)}"></ld-icon><span class="ld-ellipsis">${nameOf(id)}</span><ld-icon name="plus"></ld-icon></button>`).join('');
     grid.classList.toggle('is-editing', editing);
-    grid.innerHTML = ids.map(id => html`<article class="ld-card ld-card--interactive now-card${WIDE.has(id) ? ' now-card--wide' : ''}${hidden.has(id) ? ' is-hidden' : ''}" data-card="${id}"${editing ? '' : html.raw(html` tabindex="0" role="link" aria-label="${t(NAME[id])}"`)}>
-      ${editing ? html.raw(html`<button class="now-hide ld-btn ld-btn--icon ld-btn--sm" data-hide="${id}" aria-label="${t(hidden.has(id) ? 'nowPage.show' : 'nowPage.hide')}"><ld-icon name="${hidden.has(id) ? 'plus' : 'close'}"></ld-icon></button>`) : ''}
+    grid.innerHTML = board().map(id => html`<article class="ld-card ld-card--interactive now-card${WIDE.has(id) ? ' now-card--wide' : ''}" data-card="${id}"${editing ? '' : html.raw(html` tabindex="0" role="link" aria-label="${nameOf(id)}"`)}>
+      ${editing ? html.raw(html`<button class="now-hide ld-btn ld-btn--icon ld-btn--sm" data-hide="${id}" aria-label="${t('nowPage.hideNamed', { name: nameOf(id) })}"><ld-icon name="close"></ld-icon></button>`) : ''}
       <div data-body></div></article>`).join('');
     for (const k of Object.keys(shown)) delete shown[k];
     refresh(root, true);
@@ -232,10 +260,19 @@
 .ld-now .now-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(68px,auto);gap:var(--ld-space-2);align-content:start;overflow:auto;min-height:0;padding:2px}
 .ld-now .now-card{position:relative;display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;padding:10px 12px}
 .ld-now .now-card--wide{grid-column:span 2}
-.ld-now .now-card.is-hidden{opacity:.4}
+.ld-now .now-card.is-new{animation:now-new .5s var(--ld-ease-spring)}
+@keyframes now-new{from{transform:scale(.8);opacity:0}}
+.ld-now .now-picker{display:none;position:absolute;inset:2px 0 0;flex-direction:column;gap:6px;pointer-events:auto}
+.ld-now .now-stage.is-editing>*{display:none}.ld-now .now-stage.is-editing>.now-picker{display:flex}
+.ld-now .now-picker>b{padding:4px 8px 0;color:var(--ld-text-2);font-size:var(--ld-fs-sm);font-weight:var(--ld-fw-semibold)}
+.ld-now .now-picker__list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:4px;padding:2px 6px 2px 2px}
+.ld-now .now-add{flex:none;display:flex;align-items:center;gap:8px;height:34px;padding:0 8px 0 10px;border:0;border-radius:11px;background:var(--ld-surface-2);color:var(--ld-text);font:var(--ld-fw-medium) var(--ld-fs-sm) var(--ld-font);text-align:left;cursor:pointer;transition:background var(--ld-dur)}
+.ld-now .now-add:hover{background:var(--ld-surface-3)}.ld-now .now-add span{flex:1;min-width:0}
+.ld-now .now-add ld-icon{--size:15px;color:var(--ld-text-3)}.ld-now .now-add ld-icon:last-child{color:var(--ld-accent)}
 .ld-now .now-card__head{display:flex;align-items:center;gap:6px;color:var(--ld-text-3);font-size:var(--ld-fs-xs);font-weight:var(--ld-fw-semibold);min-width:0}
 .ld-now .now-card__head ld-icon{--size:14px}
 .ld-now .now-card__body{font-size:var(--ld-fs-sm);color:var(--ld-text)}
+.ld-now .now-card__two{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;color:var(--ld-text-2)}
 .ld-now .now-big{font-size:var(--ld-fs-xl);font-weight:var(--ld-fw-bold);color:var(--ld-text-strong);letter-spacing:-.02em}
 .ld-now .now-title{font-weight:var(--ld-fw-semibold);color:var(--ld-text-strong)}
 .ld-now .now-media{display:flex;align-items:center;gap:var(--ld-space-3);min-width:0}
@@ -245,7 +282,9 @@
 .ld-now .now-card__head .ld-btn--sm{height:22px;padding:0 8px;margin:-2px 0}
 .ld-now .now-meter{display:grid;grid-template-columns:28px 1fr 30px;align-items:center;gap:6px;font-size:var(--ld-fs-2xs);color:var(--ld-text-3);line-height:1.3}
 .ld-now .now-meter b{font-size:var(--ld-fs-xs);color:var(--ld-text);text-align:right}
-.ld-now .now-hide{position:absolute;top:4px;right:4px;z-index:2}
+.ld-now .now-hide{position:absolute;top:-5px;right:-5px;z-index:2;width:22px;height:22px;min-width:0;padding:0;border-radius:11px;background:var(--ld-surface-3);box-shadow:0 0 0 2px #0a0b0c}
+.ld-now .now-hide:hover{background:var(--ld-bad);color:#1a0b0a}.ld-now .now-hide ld-icon{--size:12px}
+.ld-now .now-grid.is-editing{padding:6px}
 .ld-now .now-grid.is-editing [data-focus],.ld-now .now-grid.is-editing .now-controls,.ld-now .now-grid.is-editing [data-join]{visibility:hidden}
 .ld-now .now-grid.is-editing .now-card{animation:now-wiggle .5s ease-in-out infinite alternate}
 @keyframes now-wiggle{from{transform:rotate(-.4deg)}to{transform:rotate(.4deg)}}

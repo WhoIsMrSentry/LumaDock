@@ -401,7 +401,6 @@
   },
   "header": {
     "doneBtn": "Bitti",
-    "dragHint": "Kartları gizle veya göster",
     "quitTitle": "LumaDock kapatılsın mı?",
     "quitYes": "Evet, kapat",
     "quitNo": "Hayır",
@@ -409,7 +408,7 @@
     "nowWord": "Şimdi",
     "inMinutes": "{mins} dk sonra",
     "meetingDefault": "Toplantı",
-    "editCards": "Kartları gizle veya göster",
+    "editCards": "Kart ekle veya kaldır",
     "volume": "Seslerin düzeyi",
     "settings": "Ayarlar",
     "collapse": "Adayı kapat",
@@ -1220,12 +1219,13 @@
     "start": "Başlat",
     "shelfFiles": "dosya rafta",
     "shelfEmpty": "Dosyaları adaya bırakın",
-    "show": "Kartı göster",
-    "hide": "Kartı gizle",
     "studio": "Karakter Stüdyosunu aç",
     "goOut": "Görev çubuğuna çıkar",
     "away": "Görev çubuğunuzda",
-    "call": "Geri çağır"
+    "call": "Geri çağır",
+    "add": "Kart ekle",
+    "addNamed": "{name} kartını ekle",
+    "hideNamed": "{name} kartını kaldır"
   },
   "aiPage": {
     "chat": "Robo ile sohbet",

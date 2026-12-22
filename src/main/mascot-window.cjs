@@ -63,6 +63,8 @@ function ensureVisible(reason = '') {
 }
 const ensureSoon = (reason, ms) => setTimeout(() => ensureVisible(reason), ms);
 
+app.lumadockIslandSide = () => prefs.alignment; // where the small island is in its window (buddy-main.cjs)
+
 app.lumadockEnsureVisible = reason => {
   clearTimeout(hideTimer);
   hideTimer = null;

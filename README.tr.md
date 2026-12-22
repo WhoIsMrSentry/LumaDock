@@ -23,7 +23,7 @@ Ada ekranınızın üstünde durur. Şarkı değişince, bir asistan sizi bekley
 
 | | |
 | --- | --- |
-| **Şimdi** | Karakteriniz sahnede, yanında kendi dizdiğiniz kartlar: müzik, yapay zekâ, odak, hava, sıradaki toplantı, raf, sistem. |
+| **Şimdi** | Karakteriniz sahnede, yanında kendi dizdiğiniz kartlar: müzik, yapay zekâ, odak, hava, sıradaki toplantı, raf, sistem ve **+** ile ekleyeceğiniz her araç. |
 | **Medya** | Akan sözleriyle Spotify, listeler, cihazlar ve her program için ayrı ses ayarı. |
 | **AI** | Kodlama asistanlarınızın bütün oturumları, soruları, maliyeti ve kalan kullanım hakkınız. Karakterinizle de burada sohbet edersiniz. |
 | **Raf** | Dosyaları adaya bırakın, ada küçükken de olur. Siz başka yere sürükleyene, ZIP yapana, dönüştürene veya telefonunuza gönderene kadar orada bekler. Pano geçmişi ve notlar da burada. |
