@@ -97,7 +97,7 @@ test('installed hooks run copies of the scripts in userData, never files inside 
     assert.ok(reply.command.includes(`"${toShellPath(path.join(hooksDir, 'lumadock-reply.cjs'))}"`));
     assert.ok(settings.statusLine.command.includes(`"${toShellPath(path.join(hooksDir, 'lumadock-statusline.cjs'))}"`));
     assert.ok(!reply.command.includes('app.asar'));
-    for (const name of ['lumadock-reply.cjs', 'lumadock-statusline.cjs']) {
+    for (const name of ['lumadock-reply.cjs', 'lumadock-statusline.cjs', 'lumadock-mcp.cjs']) {
       assert.equal(
         fs.readFileSync(path.join(hooksDir, name), 'utf8'),
         fs.readFileSync(path.join(__dirname, '..', 'src', 'main', name), 'utf8')
@@ -113,7 +113,7 @@ test('installed hooks run copies of the scripts in userData, never files inside 
 });
 
 test('hook scripts only use Node built-ins, so a copied script runs on its own', () => {
-  for (const name of ['lumadock-reply.cjs', 'lumadock-statusline.cjs']) {
+  for (const name of ['lumadock-reply.cjs', 'lumadock-statusline.cjs', 'lumadock-mcp.cjs']) {
     const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', name), 'utf8');
     const requires = [...source.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map(m => m[1]);
     assert.deepEqual(requires.filter(r => !r.startsWith('node:')), [], `${name} requires ${requires.join(', ')}`);

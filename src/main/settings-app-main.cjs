@@ -138,7 +138,7 @@ async function connections() {
   const view = m.view(), auto = (await m.handlers['ai-monitor:auto-get']()).auto;
   const by = id => view.providers.find(p => p.provider === id) || {};
   const item = (id, on, available, p) => ({ id, on: !!on, available, soon: !!p.soon, state: p.connected ? (p.permission ? 'question' : p.state) : 'off', detail: p.detail || '', project: p.source?.title || '' });
-  return { ok: true, webMonitor: !view.chatSoon, list: [
+  return { ok: true, webMonitor: !view.chatSoon, agentTools: (await m.handlers['ai-monitor:tools-get']()).on, list: [
     item('claudecode', by('claudecode').hooksInstalled, fs.existsSync(path.join(os.homedir(), '.claude')), by('claudecode')),
     item('codex', by('codex').hooksInstalled, by('codex').available !== false, by('codex')),
     item('gemini', by('gemini').hooksInstalled, by('gemini').available !== false, by('gemini')),
@@ -149,7 +149,8 @@ async function connections() {
 }
 async function connect(id, on) {
   const h = app.lumadockMonitor?.handlers; if (!h) throw new Error(t('settings.wait'));
-  if (id === 'webMonitor') await h['ai-monitor:set-chat-soon']({ enabled: !on });
+  if (id === 'agentTools') await h['ai-monitor:tools-set']({ on });
+  else if (id === 'webMonitor') await h['ai-monitor:set-chat-soon']({ enabled: !on });
   else if (['claudecode', 'codex', 'gemini', 'cursor'].includes(id)) await h[on ? 'ai-monitor:hooks-install' : 'ai-monitor:hooks-uninstall']({ agent: id === 'claudecode' ? 'claude' : id });
   else if (id === 'claude' || id === 'chatgpt') { const r = await h['ai-monitor:auto-set']({ provider: id, on }); if (on && !r.found) return { ...(await connections()), waiting: id }; }
   return connections();
@@ -157,7 +158,7 @@ async function connect(id, on) {
 handleIpc('settings-app:home', e => fromApp(e) ? { ok: true, user: userName(), history: app.lumadockMonitor?.history() || [] } : null);
 handleIpc('settings-app:connections', e => fromApp(e) ? connections() : null);
 handleIpc('settings-app:connect', async (e, req) => {
-  if (!fromApp(e) || !['claudecode', 'codex', 'gemini', 'cursor', 'claude', 'chatgpt', 'webMonitor'].includes(req?.id)) return null;
+  if (!fromApp(e) || !['claudecode', 'codex', 'gemini', 'cursor', 'claude', 'chatgpt', 'webMonitor', 'agentTools'].includes(req?.id)) return null;
   try { return await connect(req.id, req.on === true); } catch (error) { const msg = error instanceof Error ? error.message : String(error); return { ok: false, error: msg }; }
 });
 

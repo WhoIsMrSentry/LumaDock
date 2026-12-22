@@ -144,7 +144,8 @@ function setup(electron, options = {}) {
   };
   // Coding agents report status via hooks (tests pass no hub).
   const hub = options.hub !== undefined ? options.hub : options.worker ? null : createHub({
-    userData: app.getPath('userData'), onChange: () => emit(), onFinish: session => notifyHook(session), resolvePid: windowPidOf });
+    userData: app.getPath('userData'), onChange: () => emit(), onFinish: session => notifyHook(session), resolvePid: windowPidOf,
+    onTool: what => { for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed() && trusted({ sender: win.webContents })) win.webContents.send('ai-monitor:agent-tool', what); } });
   const view = () => ({ ok: true, available: process.platform === 'win32' || Boolean(options.worker), chatSoon,
     providers: [...Object.keys(PROVIDERS).map(provider => (!chatSoon && sessions.get(provider)?.public()) ||
       { provider, name: PROVIDERS[provider].name, state: 'disconnected', connected: false, soon: chatSoon, detail: t(chatSoon ? 'monitor.soon' : 'monitor.connectChat'), question: '', elapsed: 0, canReply: false }),
@@ -327,6 +328,8 @@ function setup(electron, options = {}) {
       hub[op]();
       return view();
     },
+    'ai-monitor:tools-get': async () => ({ ok: true, on: Boolean(hub?.tools().on) }),
+    'ai-monitor:tools-set': async payload => { if (!hub) throw new Error(t('monitor.errors.notAvailable')); return hub.setTools(payload?.on === true); },
     'ai-monitor:hooks-answer': async payload => {
       if (!hub) throw new Error(t('monitor.errors.notAvailable'));
       hub.answerQuestions(String(payload?.sessionId || ''), payload?.answers || {}); return view();
