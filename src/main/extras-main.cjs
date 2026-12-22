@@ -131,6 +131,7 @@ function setup(electron) {
   let lastLinuxVolKey = '', lastLinuxFs = null, lastDarwinVolKey = '', lastDarwinFs = null, lastDarwinPrivKey = '', lastFgProc = '';
   const volCmdFile = path.join(os.tmpdir(), 'lumadock-vol-cmd.txt');
   function writeVolCmd(cmd) {
+    if (app.lumadockIsolated) return; // a test run: the sound of this computer is not ours
     if (process.platform === 'linux') {
       applyVolumeCommand(cmd).then(async () => {
         const v = await getSystemVolume().catch(() => null);

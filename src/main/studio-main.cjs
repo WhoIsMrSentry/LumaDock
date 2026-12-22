@@ -11,6 +11,7 @@ const { createZipFromPaths } = require('./zip-files.cjs');
 const { freeName } = require('../shared/shelf-store.cjs');
 const { setupSnipAndPin } = require('./snip-pin-main.cjs');
 const { createContextEngine } = require('./context-engine.cjs');
+const { createDucker } = require('./ducking.cjs');
 const { listAudioMixer, controlAudioApp, setAudioDevice } = require('./linux-helpers.cjs');
 const { nativeFile } = require('./bundled-runtime.cjs');
 const {
@@ -117,7 +118,6 @@ function setupStudio(electron, deps) {
 
   // ---------- 2. Per-App Audio Mixer & Smart Audio Ducking ----------
   let cachedAudio = { ok: true, activeDeviceId: '', devices: [], sessions: [] }, audioFetchedAt = 0;
-  let preDuckLevels = new Map(); // proc -> oldVolume
 
   async function refreshAudioSessions(force = false) {
     if (!force && Date.now() - audioFetchedAt < 1400 && cachedAudio.devices) return cachedAudio;
@@ -144,28 +144,14 @@ function setupStudio(electron, deps) {
     return execPsJson(AUDIO_MIXER_PS, ['-Action', 'set-app', '-Target', String(target), '-Value', String(vol)]);
   }
 
-  async function applyDucking(duck, isUndo = false) {
-    if (process.platform !== 'win32' && process.platform !== 'linux' && process.platform !== 'darwin') return;
-    try {
-      if (duck) {
-        const res = await refreshAudioSessions(true);
-        const musicApps = (res.sessions || []).filter(s => /^(?:spotify|music|itunes|vlc|foobar2000|chrome|chromium|msedge|firefox|brave|rhythmbox)$/i.test(s.process) && s.volume > 25);
-        if (musicApps.length) {
-          for (const appItem of musicApps.slice(0, 4)) {
-            if (!preDuckLevels.has(appItem.process)) preDuckLevels.set(appItem.process, appItem.volume);
-            await setAppVolumeTarget(appItem.pid, Math.max(15, Math.round(appItem.volume * 0.35)));
-          }
-          send('extras:toast', { text: i18n.t('studio.duckedToast') });
-        }
-      } else if (preDuckLevels.size) {
-        for (const [proc, oldVol] of preDuckLevels.entries()) {
-          await setAppVolumeTarget(proc, oldVol);
-        }
-        preDuckLevels.clear();
-        if (!isUndo) send('extras:toast', { text: i18n.t('studio.restoredAudioToast') });
-      }
-    } catch {}
-  }
+  // A test run (dev-isolation.cjs) never changes the sound of the computer it runs on.
+  const ducker = app.lumadockIsolated ? { set: async () => {}, left: false } : createDucker({
+    readJson, writeJson, setVolume: setAppVolumeTarget,
+    sessions: async () => (await refreshAudioSessions(true)).sessions || [],
+    toast: key => send('extras:toast', { text: i18n.t(key) })
+  });
+  if (ducker.left) app.whenReady().then(() => ducker.set(false, true)); // it stopped in the middle of a call the last time
+  app.on('before-quit', () => { ducker.set(false, true); });
 
   handle('extras:audio-sessions', async payload => refreshAudioSessions(Boolean(payload?.force)));
   handle('extras:audio-set-app', async payload => {
@@ -279,7 +265,7 @@ function setupStudio(electron, deps) {
     readJson,
     writeJson,
     send,
-    onDuckChange: (duck, isUndo) => applyDucking(duck, isUndo),
+    onDuckChange: (duck, isUndo) => ducker.set(duck, isUndo),
     onOpenPathOrUrl: async (kind, val) => {
       if (kind === 'url') await shell.openExternal(val);
       else await shell.openPath(val);
