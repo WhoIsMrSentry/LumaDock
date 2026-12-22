@@ -257,6 +257,9 @@ function setup(electron) {
         } else if (line.startsWith('A ')) {
           const peak = Number(line.slice(2));
           if (Number.isFinite(peak)) send('extras:audio-peak', { peak: Math.max(0, Math.min(100, peak)) });
+        } else if (line.startsWith('B ')) {
+          const level = Number(line.slice(2));
+          if (Number.isFinite(level)) send('extras:brightness', { level: Math.max(0, Math.min(100, level)) });
         } else if (line.startsWith('C ')) {
           const rawSeq = line.slice(2).trim();
           const barIdx = rawSeq.indexOf('|');

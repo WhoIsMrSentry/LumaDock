@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const { launch } = require('../../scripts/dev/island.cjs');
 
 test('approvals, holding, batches and typing on the AI page', { timeout: 120000 }, async t => {
-  const app = await launch({ boot: 5500 });
+  const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const app = await launch({ boot: 5500, files: { 'lumadock-usage.json': { days: { [day(2)]: { cost: 4, added: 300, removed: 20, projects: { shop: 3, blog: 1 } } }, last: {} } } });
   t.after(() => app.close());
   const decision = p => p.then(r => r.text()).then(x => (x ? JSON.parse(x).hookSpecificOutput.decision.behavior : 'released'), () => 'closed');
   const ask = (id, tool_name, tool_input) => { const a = { done: null }; decision(app.hook({ session_id: id, cwd: '/w/' + id, hook_event_name: 'PermissionRequest', tool_name, tool_input })).then(x => { a.done = x; }); return a; };
@@ -71,6 +72,19 @@ test('approvals, holding, batches and typing on the AI page', { timeout: 120000 
     await app.sleep(400); await app.type('d');
     assert.equal(await app.eval("return document.activeElement.value"), 'Dark red');
     await app.key('Enter'); await app.until(() => asked.done, 3000, 'answered'); assert.equal(asked.done, 'allow');
+  });
+
+  await t.test('usage: the limits, today and the days before, for the mouse and the keyboard', async () => {
+    await event('money', 'UserPromptSubmit', { prompt: 'hi' });
+    await app.status({ session_id: 'money', project: 'money', five_hour: { used: 47, resets_at: Math.floor(Date.now() / 1000) + 3600 }, seven_day: { used: 82, resets_at: Math.floor(Date.now() / 1000) + 3 * 86400 }, cost: { total_cost_usd: 1.5, total_duration_ms: 9000, total_lines_added: 12, total_lines_removed: 3 } });
+    const chip = '[data-act=use-menu]', text = sel => app.eval(`return document.querySelector(${JSON.stringify(sel)})?.innerText.replace(/\\s+/g, ' ').trim() ?? null`), panel = '[data-use]';
+    await app.until(async () => (await text(chip)) === '$1.50', 4000, 'the cost of today'); assert.equal(await app.eval(`return document.querySelector('${panel}').hidden`), true);
+    await app.click(chip); await app.until(async () => /Total \$5\.50/.test(await text(panel)), 3000, 'the panel');
+    const all = await text(panel); for (const part of [/5 hours 47%/, /Week 82%/, /shop \$3\.00/, /money \$1\.50/, /Today \+12 −3 lines \$1\.50|Today \$1\.50 \+12 −3 lines/]) assert.match(all, part);
+    const bars = await app.eval("return [...document.querySelectorAll('[data-bar] i')].map(b => Math.round(b.getBoundingClientRect().height))"); assert.equal(bars.length, 7); assert.ok(bars[4] > bars[6] && bars[6] > 0 && bars[5] === 0, String(bars));
+    const b = await app.at('[data-bar="4"]'); await app.mouse('move', b.x, b.y); await app.until(async () => /\$4\.00/.test(await text('[data-day]')), 2000, 'the day under the mouse');
+    await app.eval("document.querySelector('[data-bar=\"5\"]').focus()"); assert.match(await text('[data-day]'), /\$0\.00/);
+    await app.key('Escape'); await app.until(() => app.eval(`return document.querySelector('${panel}').hidden`), 2000, 'closed'); assert.equal(await app.eval('return mode'), 'expanded');
   });
 
   assert.deepEqual(app.errors, []);

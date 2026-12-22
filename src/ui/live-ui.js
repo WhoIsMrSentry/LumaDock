@@ -31,6 +31,7 @@
 .pk-icon{display:grid;place-items:center;width:38px;height:38px;color:var(--tint);background:color-mix(in srgb,var(--tint) 16%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--tint) 28%,transparent)}
 .pk-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pk-text>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pk-text b{font-size:var(--ld-fs-md);font-weight:var(--ld-fw-bold);color:var(--ld-text-strong)}.pk-text span{font-size:var(--ld-fs-sm);color:var(--ld-text-2)}
+.pk-text .is-long{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
 .pk-text code{align-self:flex-start;max-width:100%;margin-top:3px;padding:3px 7px;border-radius:7px;background:var(--ld-surface-2);font:500 11px var(--ld-font-mono);color:var(--ld-text)}
 .pk-acts{flex:none;display:flex;gap:6px;align-items:center}
 .pk-x{position:absolute;top:7px;right:9px;width:18px;height:18px;padding:0;border:0;border-radius:9px;background:var(--ld-surface-3);color:var(--ld-text-2);display:grid;place-items:center;opacity:0;cursor:pointer;transition:opacity .12s}
@@ -51,7 +52,7 @@
     const v = look(shown), acts = v.actions || [];
     const keys = acts.map(a => `${a.icon || ''}:${a.label}`).join('|');
     const next = html`${raw(v.image ? html`<img class="pk-art" src="${v.image}" alt="">` : v.icon ? html`<span class="pk-art pk-icon" style="--tint:${v.tint || 'var(--ld-accent)'}"><ld-icon name="${v.icon}" size="19"></ld-icon></span>` : '')}
-      <div class="pk-text"><b>${v.title}</b>${raw(v.sub ? html`<span>${v.sub}</span>` : '')}${raw(v.code ? html`<code>${v.code}</code>` : '')}</div>
+      <div class="pk-text"><b>${v.title}</b>${raw(v.sub ? html`<span class="${v.long ? 'is-long' : ''}">${v.sub}</span>` : '')}${raw(v.code ? html`<code>${v.code}</code>` : '')}</div>
       <div class="pk-acts">${raw(acts.map((a, i) => (a.icon
         ? html`<button type="button" class="ld-btn ld-btn--ghost ld-btn--icon" data-i="${i}" title="${a.label}" aria-label="${a.label}"><ld-icon name="${a.icon}" size="16"></ld-icon></button>`
         : html`<button type="button" class="ld-btn ${a.primary ? 'ld-btn--primary' : ''}" data-i="${i}">${a.label}</button>`)).join(''))}</div>
@@ -160,6 +161,8 @@
     },
     eyes: () => peek({ id: 'eyes', kind: 'timer', title: t('live.eyes'), sub: t('live.eyesSub'), icon: 'eye', tint: '#7fd8ff', feel: 'curious', chime: 'pop', open: page('focus', 'timers') }),
     battery: pct => peek({ id: 'battery', kind: 'battery', title: t('live.battery', { pct }), sub: t('live.batterySub'), icon: 'battery', tint: '#ff8a8a', feel: 'surprised' }),
+    charging: (pct, mins) => peek({ id: 'battery', kind: 'device', title: t('live.charging'), sub: mins > 0 ? t('live.fullIn', { pct, mins }) : `${pct}%`, icon: 'battery', tint: '#7ddc8a', feel: 'happy', chime: 'pop' }),
+    full: () => peek({ id: 'battery', kind: 'device', title: t('live.full'), sub: t('live.fullSub'), icon: 'battery', tint: '#7ddc8a', feel: 'happy' }),
     device: d => peek({ id: 'device', kind: 'device', title: d.name, sub: t('live.device', { pct: d.battery }), icon: 'headphones', tint: '#7ab8ff', feel: 'happy', chime: 'pop' }),
     deviceLow: d => peek({ id: 'device-low', kind: 'battery', title: d.name, sub: t('live.deviceLow', { pct: d.battery }), icon: 'battery', tint: '#ff8a8a' }),
     meeting(e) {
@@ -177,6 +180,9 @@
     limit: (title, sub) => peek({ id: 'limit', kind: 'warn', title, sub, icon: 'gauge', tint: '#ffb35c', feel: 'surprised', open: () => window.__lumadockOpenAgent?.() }),
     site: (name, up) => peek({ id: 'site-' + name, kind: up ? 'note' : 'warn', title: name, sub: t(up ? 'live.siteUp' : 'live.siteDown'), icon: 'globe', tint: up ? '#22e05a' : '#ff6b6b', feel: up ? 'happy' : 'surprised', open: page('github', 'sites') }),
     note: item => peek({ kind: 'note', ...item }),
+    /** An agent has something to say (its "notify" tool; the text was cleaned: agent-note.cjs). */
+    agentNote: n => prefs().peekAi !== false && peek({ id: 'agent-note', kind: 'note', long: true, ms: Math.round(L.time('note', prefs().peekTime) * 1.6), title: t('live.says', { name: n.who }), sub: n.text, icon: 'chat',
+      tint: '#ffb35c', feel: 'curious', chime: 'pop', open: () => window.__lumadockOpenAgent?.(n.provider) }),
     /** For the Settings window: how it looks, also before you save. */
     sample: length => peek({ id: 'sample', kind: 'note', always: true, ms: L.time('note', length), title: t('live.sample'), sub: t('live.sampleSub'), icon: 'bell', feel: 'happy', open: () => {} })
   };
@@ -206,6 +212,7 @@
     if (!news.meeting(e) && at === 10) window.__lumadockFlash?.(t('notifications.calendarInTenFlash', { title: e.title }), 5000);
     if (at === 10) window.__lumadockSay?.(t('live.inMin', { mins: Math.max(1, Math.round(mins)) }), e.title);
   }
+  api.onAgentTool?.(what => { if (what.kind === 'face') window.__lumadockCharacter?.ask(what.name, what.gesture, what.ms); else if (what.kind === 'note') news.agentNote(what); });
   setInterval(() => { if (introFinished && !window.__lumadockHelloBusy?.()) { watchSong(); watchAgent(); watchMeeting(); } tick(); }, 150);
 
   // ---------------------------------------------------------------- several things at once: one in the island, one beside it

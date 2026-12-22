@@ -4,9 +4,10 @@
 // What the face shows is decided every frame from these sources, strongest first:
 //   1. a demo (Character Studio's expression tester / "play all")      — expires after its time
 //   2. a feeling from an interaction (tap, file drag, cheer…)          — lumadock-fun's timed feel()
-//   3. the coding agent (Claude Code / Codex / Gemini / Cursor hooks)  — loops while it works, moods for a few s
-//   4. the focus timer / music / sleep                                 — while they last
-//   5. neutral
+//   3. a face the coding agent asked for (its "face" tool)              — a few seconds, not while it waits for you
+//   4. the coding agent (Claude Code / Codex / Gemini / Cursor hooks)  — loops while it works, moods for a few s
+//   5. the focus timer / music / sleep                                 — while they last
+//   6. neutral
 // Nothing is "set and forgotten": when a source ends, the next one takes over on the next frame.
 /* global spotifyState, pointer, ghostLookX, ghostLookY */
 (function characterIsland(root) {
@@ -29,6 +30,7 @@
 
   let demo = null;              // { name, gesture, until, seq }
   let demoSeq = 0;
+  let asked = null;             // { name, gesture, until, seq }
   let agent = { fx: null, seq: -1, at: 0 };
   let shownKey = '';
 
@@ -60,6 +62,11 @@
       const f = root.__lumadockFeeling?.();
       const m = f && FEELINGS[f];
       if (m) want = { key: 'F:' + f, fx: m };
+    }
+    if (!want && asked) {
+      const p = root.__lumadockStatus?.();
+      if (t >= asked.until) asked = null;
+      else if (!p?.permission && p?.state !== 'question') want = { key: 'T:' + asked.seq, fx: { play: asked.name, gesture: asked.gesture } };
     }
     if (!want) want = agentWanted(t);
     if (!want && root.__lumadockFocus?.active?.() && prefs().faces !== false) want = { key: 'focus', fx: { mood: 'focused' } };
@@ -151,6 +158,8 @@
       demo = { name: String(name || 'neutral'), gesture, until: nowMs() + Math.max(300, ms), seq: ++demoSeq };
     },
     stopDemo() { demo = null; },
+    /** The coding agent asks for a face. "neutral": back to normal. */
+    ask(name, gesture, ms) { asked = name === 'neutral' && !gesture ? null : { name: String(name), gesture: gesture || 'none', until: nowMs() + ms, seq: ++demoSeq }; },
     catalog: () => (ready ? LC.catalog() : null),
     /** For the character outside the island, which draws itself (desk-ui.js). */
     decide,

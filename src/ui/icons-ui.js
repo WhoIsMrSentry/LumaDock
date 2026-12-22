@@ -28,6 +28,9 @@
       c.beginPath(); c.arc(13, 12, 4, -0.9, 0.9); c.stroke();
       if (level > 0.5) { c.beginPath(); c.arc(13, 12, 7.5, -0.9, 0.9); c.stroke(); }
     },
+    sun(c, level = 1) { c.beginPath(); c.arc(12, 12, 4, 0, Math.PI * 2); c.stroke(); // (its rays grow with the light)
+      const far = 7.4 + 2.4 * Math.max(0, Math.min(1, level));
+      for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; c.beginPath(); c.moveTo(12 + Math.cos(a) * 6.8, 12 + Math.sin(a) * 6.8); c.lineTo(12 + Math.cos(a) * far, 12 + Math.sin(a) * far); c.stroke(); } },
     music(c) { c.beginPath(); c.moveTo(9, 17); c.lineTo(9, 6); c.lineTo(19, 4); c.lineTo(19, 15); c.stroke();
       c.beginPath(); c.ellipse(6.5, 17, 3, 2.4, 0, 0, Math.PI * 2); c.fill(); c.stroke(); c.beginPath(); c.ellipse(16.5, 15, 3, 2.4, 0, 0, Math.PI * 2); c.fill(); c.stroke(); },
     terminal(c) { c.beginPath(); c.roundRect(3, 5, 18, 14, 3); c.fill(); c.stroke(); c.beginPath(); c.moveTo(7, 10); c.lineTo(10, 12.5); c.lineTo(7, 15); c.moveTo(12, 15); c.lineTo(16, 15); c.stroke(); },

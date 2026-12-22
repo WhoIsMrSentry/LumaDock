@@ -1,5 +1,5 @@
 # Prints "<volume 0-100> <muted 0/1>" on volume change, "P <mic 0/1> <cam 0/1>" on privacy change,
-# and "F <fullscreen 0/1>" when a third-party app enters/exits fullscreen.
+# "F <fullscreen 0/1>" when a third-party app enters/exits fullscreen, and "B <0-100>" when the brightness of a laptop screen changes.
 param([int]$Parent = 0)
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch {}
@@ -233,6 +233,10 @@ $lastClip = ''
 $lastWin = ''
 $lastPeak = -1
 $tick = 0
+# Windows tells us; a PC without such a screen refuses, then there is nothing to listen to.
+$bright = $false
+try { Register-CimIndicationEvent -Namespace root/WMI -ClassName WmiMonitorBrightnessEvent -SourceIdentifier LumaDockBrightness -ErrorAction Stop; $bright = $true } catch {}
+if ($bright) { try { [Console]::Out.WriteLine("B $([int]@(Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction Stop)[0].CurrentBrightness)"); [Console]::Out.Flush() } catch {} }
 
 while ($true) {
   $tick++
@@ -256,6 +260,16 @@ while ($true) {
             [LumaDock.Audio]::SetMicMute($parts[1] -eq '1')
           }
         }
+      }
+    } catch {}
+  }
+
+  if ($bright) {
+    try {
+      $events = @(Get-Event -SourceIdentifier LumaDockBrightness -ErrorAction SilentlyContinue)
+      if ($events.Count) {
+        [Console]::Out.WriteLine("B $([int]$events[-1].SourceEventArgs.NewEvent.Brightness)"); [Console]::Out.Flush()
+        foreach ($e in $events) { Remove-Event -EventIdentifier $e.EventIdentifier -ErrorAction SilentlyContinue }
       }
     } catch {}
   }

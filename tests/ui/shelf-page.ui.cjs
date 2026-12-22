@@ -118,6 +118,14 @@ test('dropping, using, removing and undoing files; clipboard and notes', { timeo
     assert.equal((await app.eval(`return (await lumadock.trayPut([${JSON.stringify(b)}], { folder: ${JSON.stringify(dir)} })).ok`)), false, 'only folders you chose yourself');
   });
 
+  await t.test('a copy that takes a while is shown in the island until it is done', async () => {
+    await app.main("const { promises } = require('fs'); globalThis.__cp = promises.cp; promises.cp = async (...a) => { await new Promise(r => setTimeout(r, 1700)); return globalThis.__cp(...a); };");
+    const put = app.eval(`return (await lumadock.trayPut([${JSON.stringify(b)}], { folder: ${JSON.stringify(folder)} })).ok`);
+    const job = await app.until(() => app.eval('return __lumadockCopying()'), 3000, 'the copy in the island'); assert.deepEqual(job, { count: 1, bytes: fs.statSync(b).size, folder: 'folder', move: false });
+    assert.equal(await put, true); await app.until(async () => !(await app.eval('return __lumadockCopying()')), 1500, 'gone when it is done');
+    await app.main("require('fs').promises.cp = globalThis.__cp"); fs.rmSync(path.join(folder, 'b (3).txt'));
+  });
+
   await t.test('moving is a choice, the file stays on the shelf at its new place, and Undo brings it back', async () => {
     await app.eval(`__lumadockShelf.say(''); __lumadockShelf.picked = new Set([${JSON.stringify(a)}]); __lumadockShelf.onChange()`);
     await app.click('[data-act=menu][data-id=folder]'); await app.click('[data-pick=moving] button[value=move]'); await app.until(() => app.eval('return __lumadockShelf.moving'), 2000, 'move');

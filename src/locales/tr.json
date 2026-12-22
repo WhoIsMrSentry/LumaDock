@@ -357,7 +357,8 @@
         "multipleSendButtons": "Birden fazla gönder düğmesi bulundu. Yanıtınızı uygulamadan gönderin.",
         "sendUnsupported": "Yanıt sohbete yazıldı ancak otomatik gönderme desteklenmiyor. Oradan Gönder'e tıklayın.",
         "unknownCommand": "Bilinmeyen komut."
-      }
+      },
+      "toolNameTaken": "Orada zaten \"lumadock\" adında başka bir araç sunucusu var. LumaDock ona dokunmadı."
     },
     "demo": {
       "busyPrompt": "Ana sayfadaki butonu mavi yap",
@@ -427,7 +428,6 @@
     "quitTitle": "LumaDock kapatılsın mı?",
     "quitYes": "Evet, kapat",
     "quitNo": "Hayır",
-    "muted": "Ses kapalı",
     "join": "Katıl",
     "nowWord": "Şimdi",
     "todayWord": "bugün",
@@ -1011,6 +1011,10 @@
       "webMonitor": [
         "Sohbet pencerelerini izle (beta)",
         "LumaDock'un bu bilgisayardaki ChatGPT ve Claude pencerelerini takip etmesini sağlar."
+      ],
+      "agentTools": [
+        "Karakteri kullanabilsinler",
+        "Kodlama yapay zekanız karakterin yüzünü değiştirebilir ve adada kısa bir not gösterebilir."
       ]
     },
     "cxOn": "Bağlı",
@@ -1166,7 +1170,8 @@
     "buddyName": "Masaüstü arkadaşı",
     "buddyAbout": "Karakterinizi adadan çıkarın: altındakini sorun ya da görev çubuğunda yaşasın.",
     "unsavedHelp": "Burada hemen görürsünüz. Ada, kaydettiğinizde alır.",
-    "noHistoryYet": "Henüz bir şey yok"
+    "noHistoryYet": "Henüz bir şey yok",
+    "cxToolsNote": "Yeni oturumlarda çalışır. Yapay zekanız ilk seferde bu araçları kullanıp kullanamayacağını sorar."
   },
   "snip": {
     "hint": "Sürükleyerek alan seçin · Esc iptal",
@@ -1289,7 +1294,22 @@
     "cut": "Tamamı gösterilemeyecek kadar uzun. Önce hepsini terminalde oku.",
     "waiting": "{n} istek bekliyor",
     "apart": "{n} tanesine ayrıca bakılmalı",
-    "allowThese": "Bu {n} isteğe izin ver"
+    "allowThese": "Bu {n} isteğe izin ver",
+    "use": {
+      "title": "Kullanım",
+      "limits": "Planınızın sınırları",
+      "cost": "Günlük maliyet",
+      "today": "Bugün",
+      "week": "Son 7 gün",
+      "lines": "+{added} −{removed} satır",
+      "noLimits": "Claude Code'un sonraki yanıtından sonra görünür (Pro ve Max).",
+      "none": "Henüz ölçülen bir şey yok. Sonraki yanıtla başlar. Claude Code'da kendi durum satırınızı kullanıyorsanız LumaDock maliyeti göremez.",
+      "note": "Claude Code'un API fiyatlarıyla yaptığı kendi tahminidir. Aboneliğiniz varsa ek bir ücret değildir.",
+      "all": "Toplam",
+      "five": "5 saat",
+      "weekly": "Hafta",
+      "resets": "Yenilenme: {time}"
+    }
   },
   "mediaPage": {
     "lyrics": "Sözler",
@@ -1851,16 +1871,16 @@
         "sub": "5 saatlik limitinizin bu kadarı kullanılınca uyarır"
       },
       "batteryWarn": {
-        "title": "Pil azaldı",
-        "sub": "Bu bilgisayar ve Bluetooth cihazları için"
+        "title": "Pil",
+        "sub": "Azalınca ve dolunca, Bluetooth cihazlar için de"
       },
       "focusDnd": {
         "title": "Odaklanırken sessiz",
         "sub": "Odak sayacı çalışırken bildirim göstermez"
       },
       "volumeHud": {
-        "title": "Ses düzeyi",
-        "sub": "Sesi değiştirdiğinizde"
+        "title": "Ses ve parlaklık",
+        "sub": "Değiştirdiğinizde"
       },
       "miniHud": {
         "title": "Bilgisayar yükü",
@@ -2600,7 +2620,16 @@
     "play": "Çal",
     "pause": "Duraklat",
     "sample": "Bu bir canlı kart",
-    "sampleSub": "Fareyle üstünde durursanız kapanmaz."
+    "sampleSub": "Fareyle üstünde durursanız kapanmaz.",
+    "muted": "Sessiz",
+    "charging": "Şarj oluyor",
+    "fullIn": "%{pct} · {mins} dk sonra dolar",
+    "full": "Pil doldu",
+    "fullSub": "Şarj cihazını çıkarabilirsiniz.",
+    "copying": "Kopyalanıyor · {folder}",
+    "moving": "Taşınıyor · {folder}",
+    "says": "{name} diyor ki",
+    "pct": "%{n}"
   },
   "desk": {
     "chat": "Sohbet et",

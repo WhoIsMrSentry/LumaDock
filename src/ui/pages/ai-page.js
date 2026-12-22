@@ -23,9 +23,10 @@
         <p class="ai-error" data-error role="alert" hidden></p>
         <footer class="ai-foot" data-foot></footer>
         <div class="ai-menu" data-menu role="menu" hidden></div>
+        <div class="ai-menu ai-use" data-use role="group" hidden></div>
       </section></div>`;
     const $ = name => root.querySelector(`[data-${name}]`);
-    const el = { rail: $('rail'), head: $('head'), feed: $('feed'), requests: $('requests'), batch: $('batch'), list: $('list'), form: $('form'), error: $('error'), foot: $('foot'), menu: $('menu') };
+    const el = { rail: $('rail'), head: $('head'), feed: $('feed'), requests: $('requests'), batch: $('batch'), list: $('list'), form: $('form'), error: $('error'), foot: $('foot'), menu: $('menu'), use: $('use') };
     const last = new Map();
     /** Replace a part only when its HTML changed. */
     function patch(name, markup) {
@@ -60,6 +61,7 @@
       return html`<div class="ai-title ld-ellipsis">${project || p.name}${project ? raw(html` <span>${p.name}</span>`) : ''}</div>
         ${p.connected ? raw(html`<span class="ai-state" style="--tint:${ctl.colourOf(st)}"><i class="${ctl.busy(p) ? 'is-busy' : ''}"></i>${ctl.stateLabel(st)}${timer}</span>`) : ''}
         ${p.connected && p.agent === 'claude' ? raw(html`<button type="button" class="ld-chip" data-act="model-menu" aria-haspopup="menu" title="${t('monitor.modelPickerTitle')}">${ico('sparkles', 12)}${modelName(p)}</button>`) : ''}
+        ${p.connected && p.spending ? raw(html`<button type="button" class="ld-chip" data-act="use-menu" aria-expanded="${useOpen}" title="${t('aiPage.use.title')}">${ico('gauge', 12)}<span class="ld-num">${p.spending.week.at(-1).cost ? money(p.spending.week.at(-1).cost) : t('aiPage.use.title')}</span></button>`) : ''}
         ${p.canJump ? raw(html`<button type="button" class="ld-chip" data-act="jump" title="${t('monitor.bringWindowFront', { name: p.name })}">${ico('terminal', 12)}${t('monitor.toTerminal')}</button>`) : ''}`;
     }
     const MODELS = ['default', 'opus', 'sonnet', 'haiku', 'opusplan'];
@@ -72,6 +74,38 @@
       return html`<div class="ld-caps">${t('monitor.modelPickerQuestion')}</div>
         ${MODELS.map(m => raw(html`<button type="button" role="menuitemradio" aria-checked="${m === now}" data-act="model" data-id="${m}"><b>${m === 'default' ? t('monitor.modelDefault') : NAMES[m]}</b><small>${t('monitor.models.' + m)}</small></button>`))}
         <p>${p.modelNow ? `${t('monitor.currentlyActive')}: ${p.modelNow} · ` : ''}${t('monitor.modelNewSessionHint')}: <code>/model</code></p>`;
+    }
+
+    // ---------------------------------------------------------------- what it used: the limits, and the cost of the last seven days
+    let useOpen = false;
+    const money = usd => new Intl.NumberFormat(ctl.loc(), { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: usd >= 100 ? 0 : 2, minimumFractionDigits: usd >= 100 ? 0 : 2 }).format(usd);
+    const dateOf = day => new Date(day + 'T12:00:00');
+    function resets(w) { // today: the time. Later: also the day.
+      if (!w.resetsAt) return '';
+      const at = new Date(w.resetsAt * 1000), far = at.getTime() - Date.now() > 20 * 3600000;
+      return t('aiPage.use.resets', { time: at.toLocaleString(ctl.loc(), { ...(far ? { weekday: 'long' } : {}), hour: '2-digit', minute: '2-digit' }) });
+    }
+    /** The day above the bars: today, or the one you point at. */
+    function dayLine(week, i) {
+      const d = week[i], lines = d.added || d.removed ? t('aiPage.use.lines', { added: d.added.toLocaleString(ctl.loc()), removed: d.removed.toLocaleString(ctl.loc()) }) : '';
+      return html`<span>${i === week.length - 1 ? t('aiPage.use.today') : dateOf(d.day).toLocaleDateString(ctl.loc(), { weekday: 'long', day: 'numeric', month: 'long' })}</span><b class="ld-num">${money(d.cost)}</b><small>${lines}</small>`;
+    }
+    function use(p) {
+      if (!useOpen || !p?.connected || !p.spending) return '';
+      const { week, total, projects } = p.spending, u = p.usage || {}, most = Math.max(...week.map(d => d.cost)), last = week.length - 1;
+      const limit = (label, w) => (w ? raw(html`<div class="ai-use__limit"><span>${label}</span><ld-progress value="${w.used}" max="100" tint="${ctl.ringColour(w.used)}"></ld-progress><b class="ld-num">${t('live.pct', { n: w.used })}</b><small>${resets(w)}</small></div>`) : '');
+      const bars = () => raw(html`<div class="ai-use__day" data-day>${raw(dayLine(week, last))}</div>
+          <div class="ai-use__bars">${week.map((d, i) => raw(html`<div class="ai-use__bar ${i === last ? 'is-on' : ''}" tabindex="0" role="img" data-bar="${i}" aria-label="${dateOf(d.day).toLocaleDateString(ctl.loc(), { weekday: 'long', day: 'numeric', month: 'long' })}: ${money(d.cost)}"><i style="height:${d.cost ? Math.max(4, Math.round((d.cost / most) * 100)) : 0}%"></i><small>${dateOf(d.day).toLocaleDateString(ctl.loc(), { weekday: 'short' })}</small></div>`))}</div>`);
+      return html`<section><div class="ld-caps">${t('aiPage.use.limits')}</div>
+          ${u.fiveHour || u.sevenDay ? raw(html`${limit(t('aiPage.use.five'), u.fiveHour)}${limit(t('aiPage.use.weekly'), u.sevenDay)}`) : raw(html`<p>${t('aiPage.use.noLimits')}</p>`)}
+          ${total ? raw(html`<div class="ld-caps">${t('aiPage.use.week')}</div><div class="ai-use__row"><span>${t('aiPage.use.all')}</span><b class="ld-num">${money(total)}</b></div>
+            ${projects.length > 1 ? projects.map(x => raw(html`<div class="ai-use__row is-part"><span class="ld-ellipsis">${x.name}</span><b class="ld-num">${money(x.cost)}</b></div>`)) : ''}`) : ''}</section>
+        <section><div class="ld-caps">${t('aiPage.use.cost')}</div>${total ? bars() : raw(html`<p>${t('aiPage.use.none')}</p>`)}${total ? raw(html`<p>${t('aiPage.use.note')}</p>`) : ''}</section>`;
+    }
+    function pointAt(i) {
+      const week = ctl.current()?.spending?.week, line = el.use.querySelector('[data-day]'); if (!week?.[i] || !line) return;
+      line.innerHTML = dayLine(week, i);
+      for (const bar of el.use.querySelectorAll('[data-bar]')) bar.classList.toggle('is-on', Number(bar.dataset.bar) === i);
     }
 
     // ---------------------------------------------------------------- the conversation
@@ -190,7 +224,7 @@
       const p = ctl.current(), waiting = requests(p);
       const keyNow = p?.ask ? p.sessionId + JSON.stringify(p.ask) : p?.plan ? p.sessionId + p.plan : '';
       if (keyNow !== askKey) { askKey = keyNow; picks = {}; typed = {}; }
-      patch('rail', rail(p)); patch('head', head(p)); patch('menu', menu(p));
+      patch('rail', rail(p)); patch('head', head(p)); patch('menu', menu(p)); patch('use', use(p));
       patch('feed', feed(p));
       if (patch('form', form(p))) for (const input of el.form.querySelectorAll('[data-typed]')) input.value = typed[input.dataset.typed] || '';
       if (patch('foot', foot(p, waiting || p?.ask || p?.plan))) { const box = el.foot.querySelector('[data-reply]'); if (box) box.value = ctl.draft(); }
@@ -204,10 +238,11 @@
     const requestOf = node => { const c = node.closest('[data-req]'); return c && { requestId: c.dataset.req, sessionId: c.dataset.session }; };
     const settled = () => performance.now() - listAt > 450;
     const acts = {
-      select: b => { menuOpen = false; ctl.select(b.dataset.id); },
+      select: b => { menuOpen = useOpen = false; ctl.select(b.dataset.id); },
       chat: () => ctl.openChat(), 'connect-app': () => ctl.openConnections(),
       jump: () => ctl.call('aiMonitorHooksJump', ctl.current()?.sessionId),
-      'model-menu': () => { menuOpen = !menuOpen; update(); },
+      'model-menu': () => { menuOpen = !menuOpen; useOpen = false; update(); },
+      'use-menu': () => { useOpen = !useOpen; menuOpen = false; update(); },
       model: b => { menuOpen = false; ctl.call('aiMonitorHooksModel', b.dataset.id); },
       allow: b => { const r = requestOf(b); if (r && settled()) ctl.call('aiMonitorHooksDecide', r.sessionId, 'allow', { requestId: r.requestId }); },
       deny: b => { const r = requestOf(b); if (r && settled()) ctl.call('aiMonitorHooksDecide', r.sessionId, 'deny', { requestId: r.requestId }); },
@@ -228,8 +263,11 @@
     root.addEventListener('click', e => {
       const b = e.target.closest('[data-act]');
       if (menuOpen && !e.target.closest('[data-menu],[data-act="model-menu"]')) { menuOpen = false; update(); }
+      if (useOpen && !e.target.closest('[data-use],[data-act="use-menu"]')) { useOpen = false; update(); }
       if (b && !ctl.pending()) acts[b.dataset.act]?.(b);
     });
+    for (const kind of ['pointerover', 'focusin']) el.use.addEventListener(kind, e => { const bar = e.target.closest('[data-bar]'); if (bar) pointAt(Number(bar.dataset.bar)); });
+    el.use.addEventListener('pointerleave', () => pointAt((ctl.current()?.spending?.week.length || 1) - 1));
     root.addEventListener('ld-hold', e => { const r = requestOf(e.target); if (r && !ctl.pending()) ctl.call('aiMonitorHooksDecide', r.sessionId, 'allow', { requestId: r.requestId, held: true }); });
     root.addEventListener('input', e => {
       if (e.target.dataset.typed !== undefined) typed[e.target.dataset.typed] = e.target.value;
@@ -253,7 +291,9 @@
     }
     /** The draft was changed from outside (files from the shelf). */
     function showDraft() { const box = el.foot.querySelector('[data-reply]'); if (box) { box.value = ctl.draft(); box.focus(); } }
-    return { update, railBottom, showDraft };
+    /** Escape: first the open menu, then the island. */
+    function closeMenu() { if (!menuOpen && !useOpen) return false; menuOpen = useOpen = false; update(); return true; }
+    return { update, railBottom, showDraft, closeMenu };
   }
 
   const style = document.createElement('style');
@@ -321,6 +361,14 @@
 .ai-menu{position:absolute;z-index:20;top:32px;right:0;width:270px;max-height:calc(100% - 40px);overflow:auto;padding:10px;border-radius:var(--ld-radius-md);background:var(--ld-surface-2);box-shadow:var(--ld-shadow-3);animation:ld-page-in var(--ld-dur) var(--ld-ease-out)}
 .ai-menu button{display:block;width:100%;padding:6px 9px;margin-top:2px;border:0;border-radius:var(--ld-radius-xs);background:none;text-align:left;cursor:pointer}.ai-menu button:hover{background:var(--ld-surface-hover)}.ai-menu button[aria-checked=true]{background:var(--ld-accent-soft);color:var(--ld-accent)}
 .ai-menu b{display:block;font-size:var(--ld-fs-sm)}.ai-menu small,.ai-menu p{font-size:var(--ld-fs-2xs);color:var(--ld-text-3)}.ai-menu p{margin:8px 4px 0}
+.ai-use{left:0;width:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;padding:12px 16px 13px}.ai-use section{min-width:0}.ai-use .ld-caps:not(:first-child){margin-top:12px}.ai-use p{margin:6px 0 0;line-height:1.4}
+.ai-use__limit{display:grid;grid-template-columns:62px 1fr 34px;align-items:center;gap:2px 9px;margin-top:6px;font-size:var(--ld-fs-xs);color:var(--ld-text-2)}.ai-use__limit b{text-align:right;color:var(--ld-text)}.ai-use__limit small{grid-column:2/-1}
+.ai-use__day{display:grid;grid-template-columns:1fr auto;align-items:baseline;margin-top:4px;font-size:var(--ld-fs-xs);color:var(--ld-text-2)}.ai-use__day b{grid-row:1/3;grid-column:2;font-size:var(--ld-fs-xl);font-weight:var(--ld-fw-bold);color:var(--ld-text-strong)}.ai-use__day small{min-height:15px}
+.ai-use__bars{display:grid;grid-template-columns:repeat(7,1fr);height:66px;margin:8px 0}
+.ai-use__bar{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-height:0;border-radius:var(--ld-radius-xs);outline-offset:-1px}
+.ai-use__bar::before{content:'';flex:1 1 0}.ai-use__bar i{flex:0 0 auto;width:18px;max-height:48px;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--ld-accent) 52%,var(--ld-surface-2));transition:background var(--ld-dur-fast)}
+.ai-use__bar.is-on i{background:var(--ld-accent)}.ai-use__bar small{flex:none;padding-top:3px;width:100%;text-align:center;border-top:1px solid var(--ld-line-strong);font-size:10px;line-height:13px}.ai-use__bar.is-on small{color:var(--ld-text)}
+.ai-use__row{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-size:var(--ld-fs-xs);color:var(--ld-text)}.ai-use__row b{flex:none;font-size:inherit}.ai-use__row.is-part{color:var(--ld-text-2);font-size:var(--ld-fs-2xs)}
 :root[data-motion=reduced] .ai *{animation:none!important}`;
   document.head.appendChild(style);
 

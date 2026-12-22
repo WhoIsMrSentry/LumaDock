@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { launch } = require('../../scripts/dev/island.cjs');
 
-const agents = (...on) => ({ ok: true, webMonitor: false, list: ['claudecode', 'codex', 'gemini', 'cursor', 'claude', 'chatgpt'].map(id => ({ id, on: on.includes(id), available: id !== 'gemini', soon: ['claude', 'chatgpt'].includes(id), state: on.includes(id) ? 'ready' : 'off', detail: '', project: '' })) });
+const agents = (...on) => ({ ok: true, webMonitor: false, agentTools: on.includes('agentTools'), list: ['claudecode', 'codex', 'gemini', 'cursor', 'claude', 'chatgpt'].map(id => ({ id, on: on.includes(id), available: id !== 'gemini', soon: ['claude', 'chatgpt'].includes(id), state: on.includes(id) ? 'ready' : 'off', detail: '', project: '' })) });
 
 test('the Settings window: options, search, shortcuts, language, connections and apps', { timeout: 120000 }, async t => {
   const app = await launch({ boot: 3000 });
@@ -104,6 +104,8 @@ test('the Settings window: options, search, shortcuts, language, connections and
     assert.equal(await js(`${q('[data-cx=gemini]')}.hasAttribute('disabled')`), true, 'not on this computer');
     await win.click('[data-cx=codex]'); await see(q('[data-key=cx-codex] .note'), 'what to do next');
     assert.deepEqual((await app.calls('settings-app:connect')).at(-1), [{ id: 'codex', on: true }]);
+    assert.equal(await js(`${q('[data-cx=agentTools]')}.checked`), false); await win.click('[data-cx=agentTools]'); await see(q('[data-key=cx-agentTools] .note'), 'that it is for new sessions');
+    assert.deepEqual((await app.calls('settings-app:connect')).at(-1), [{ id: 'agentTools', on: true }]);
     await win.click('[data-act=spConnect]'); await see("document.body.innerText.includes('No answer from Spotify')", 'the error of Spotify');
     await win.click('[data-key=more-spotify] summary'); assert.equal(await js(`${q('.tag')}.firstChild.data`), 'Focus <b>mix</b>', 'names are only text');
     await win.eval("navigator.clipboard.writeText = async text => { window.__copied = text; }"); await win.click('[data-act=spCopy]'); await see("window.__copied === 'http://127.0.0.1:8888/callback'", 'the address to copy');

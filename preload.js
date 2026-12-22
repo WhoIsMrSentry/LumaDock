@@ -129,6 +129,8 @@
     calendarNext: () => ipcRenderer.invoke('extras:calendar'),
     weatherNow: () => ipcRenderer.invoke('extras:weather'),
     onVolume: callback => subscribe('extras:volume', callback),
+    onBrightness: callback => subscribe('extras:brightness', callback),
+    onTrayBusy: callback => subscribe('extras:tray-busy', callback),
     onAudioPeak: callback => subscribe('extras:audio-peak', callback),
     volumeSet: level => ipcRenderer.invoke('extras:volume-set', level),
     volumeStep: delta => ipcRenderer.invoke('extras:volume-step', delta),
@@ -243,6 +245,7 @@
     aiMonitorReply:(provider, questionId, text) => ipcRenderer.invoke('ai-monitor:reply', { provider, questionId, text }),
     onAiMonitorState: callback => subscribe('ai-monitor:state', callback),
     onAiMonitorOpen: callback => subscribe('ai-monitor:open', callback),
+    onAgentTool: callback => subscribe('ai-monitor:agent-tool', callback),
 
     setIslandInteractive: interactive =>
       ipcRenderer.send('island:set-interactive', interactive),

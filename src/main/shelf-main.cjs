@@ -88,7 +88,11 @@ function setupShelf(electron, { handle, send, trusted, readJson, writeJson }) {
       if (pick.canceled || !pick.filePaths?.[0]) return view({ cancelled: true });
       dir = pick.filePaths[0];
     }
-    const move = typeof payload.move === 'boolean' ? payload.move : shelf.moving(), { done, failed } = await putInto(dir, paths, { move, trash });
+    const move = typeof payload.move === 'boolean' ? payload.move : shelf.moving();
+    // Big files take a while: the small island says so.
+    const sizes = await Promise.all(paths.map(p => fs.promises.stat(p).then(s => (s.isFile() ? s.size : NaN), () => NaN)));
+    const busy = setTimeout(() => send('extras:tray-busy', { count: paths.length, bytes: sizes.reduce((a, b) => a + b, 0) || 0, folder: folderName(dir), move }), 700);
+    const { done, failed } = await putInto(dir, paths, { move, trash }).finally(() => { clearTimeout(busy); send('extras:tray-busy', null); });
     if (!done.length) throw new Error(i18n.t('shelfPage.putFailed', { names: failed.join(', ') }));
     shelf.useFolder(dir);
     if (move) { for (const d of done) if (!d.kept) shelf.moved(d.from, d.to); lastMove = done.filter(d => !d.kept && d.from !== d.to); }

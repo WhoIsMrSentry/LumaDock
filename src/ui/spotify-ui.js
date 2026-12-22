@@ -80,7 +80,10 @@
     if (!inIsland) return null;
     if (spotifyState.is_playing) lastLrcPlayAt = performance.now();
     const recent = spotifyState.is_playing || (spotifyState.active && (performance.now() - lastLrcPlayAt) < 3500);
-    return recent ? lyrics?.lines?.[activeLine()] || null : null;
+    const i = recent ? activeLine() : -1; if (i < 0) return null;
+    // The lyrics say when a line starts, not when it ends: until the next one, but no longer than it takes to sing it.
+    const { timeMs, text } = lyrics.lines[i], gap = (lyrics.lines[i + 1]?.timeMs ?? Infinity) - timeMs, sung = Math.min(gap, Math.max(900, text.length * 85));
+    return { text, key: `${i}:${text}`, part: Math.max(0, Math.min(1, (lyricPosition() - timeMs) / sung)) };
   };
   api?.onMediaStateChanged?.(data => {
     const name = data?.cleanTitle || data?.title;

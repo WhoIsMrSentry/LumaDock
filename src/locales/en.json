@@ -357,7 +357,8 @@
         "multipleSendButtons": "Multiple send buttons found. Send your reply in the app.",
         "sendUnsupported": "The reply is typed in the chat, but sending is not supported. Click Send there.",
         "unknownCommand": "Unknown command."
-      }
+      },
+      "toolNameTaken": "Another tool server is already called \"lumadock\" there. LumaDock left it alone."
     },
     "demo": {
       "busyPrompt": "Make the button on the homepage blue",
@@ -427,7 +428,6 @@
     "quitTitle": "Quit LumaDock?",
     "quitYes": "Yes, quit",
     "quitNo": "No",
-    "muted": "Muted",
     "join": "Join",
     "nowWord": "Now",
     "todayWord": "today",
@@ -1011,6 +1011,10 @@
       "webMonitor": [
         "Watch chat windows (beta)",
         "Lets LumaDock follow the ChatGPT and Claude windows on this computer."
+      ],
+      "agentTools": [
+        "Let them use the character",
+        "Your coding AI can change the character's face and show a short note in the island."
       ]
     },
     "cxOn": "Connected",
@@ -1166,7 +1170,8 @@
     "buddyName": "Desktop companion",
     "buddyAbout": "Drag your character out of the island: ask about what is under it, or let it live on your taskbar.",
     "unsavedHelp": "You already see it here. The island gets it when you save.",
-    "noHistoryYet": "Nothing yet"
+    "noHistoryYet": "Nothing yet",
+    "cxToolsNote": "Works in new sessions. The first time, your AI asks whether it may use these tools."
   },
   "snip": {
     "hint": "Drag to select region · Esc cancel",
@@ -1289,7 +1294,22 @@
     "cut": "Too long to show completely. Read all of it in the terminal first.",
     "waiting": "{n} requests are waiting",
     "apart": "{n} need a look of their own",
-    "allowThese": "Allow these {n}"
+    "allowThese": "Allow these {n}",
+    "use": {
+      "title": "Usage",
+      "limits": "Limits of your plan",
+      "cost": "Cost per day",
+      "today": "Today",
+      "week": "Last 7 days",
+      "lines": "+{added} −{removed} lines",
+      "noLimits": "They appear after the next answer of Claude Code (Pro and Max).",
+      "none": "Nothing measured yet. It starts with the next answer. If you made your own status line in Claude Code, LumaDock cannot see the cost.",
+      "note": "Claude Code's own estimate at API prices. With a subscription this is not an extra bill.",
+      "all": "Total",
+      "five": "5 hours",
+      "weekly": "Week",
+      "resets": "Resets {time}"
+    }
   },
   "mediaPage": {
     "lyrics": "Lyrics",
@@ -1851,16 +1871,16 @@
         "sub": "Warns when this much of your 5-hour limit is used"
       },
       "batteryWarn": {
-        "title": "Battery low",
-        "sub": "Of this computer and Bluetooth devices"
+        "title": "Battery",
+        "sub": "Low or full, also for Bluetooth devices"
       },
       "focusDnd": {
         "title": "Quiet while you focus",
         "sub": "No alerts while the focus timer runs"
       },
       "volumeHud": {
-        "title": "Volume",
-        "sub": "When you change the volume"
+        "title": "Volume and brightness",
+        "sub": "When you change them"
       },
       "miniHud": {
         "title": "Computer load",
@@ -2600,7 +2620,16 @@
     "play": "Play",
     "pause": "Pause",
     "sample": "This is a live card",
-    "sampleSub": "It stays while your mouse is on it."
+    "sampleSub": "It stays while your mouse is on it.",
+    "muted": "Muted",
+    "charging": "Charging",
+    "fullIn": "{pct}% · full in {mins} min",
+    "full": "Battery full",
+    "fullSub": "You can unplug the charger.",
+    "copying": "Copying to {folder}",
+    "moving": "Moving to {folder}",
+    "says": "{name} says",
+    "pct": "{n}%"
   },
   "desk": {
     "chat": "Chat",

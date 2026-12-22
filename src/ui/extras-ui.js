@@ -12,16 +12,18 @@
   // ---------- messages in the medium island (volume, battery) ----------
   let hud = null;
   window.__lumadockFlash = (text, ms) => flash(text, ms); // short message in the small island (also used by swipe)
-  function flash(text, ms = 1600) {
+  function flash(text, ms = 1600, level = null) {
     // Right after start Robo is still saying hi in the middle of the island: a message then ran
     // straight through him (the battery check fires at start). Wait until the hello is over.
-    if (!introFinished || window.__lumadockHelloBusy?.()) { clearTimeout(flash.later); flash.later = setTimeout(() => flash(text, ms), 400); return; }
-    hud = { text, until: performance.now() + ms };
+    if (!introFinished || window.__lumadockHelloBusy?.()) { clearTimeout(flash.later); flash.later = setTimeout(() => flash(text, ms, level), 400); return; }
+    hud = { text, until: performance.now() + ms, level };
     if (mode === 'rest' && introFinished) setMode('compact', false);
     clearTimeout(flash.timer); flash.timer = setTimeout(() => { hud = null; window.__lumadockSettleSize?.(); }, ms + 50);
   }
   const baseMessage = window.__lumadockCompactMessage;
   window.__lumadockCompactMessage = () => (hud && performance.now() < hud.until ? hud.text : '') || baseMessage?.() || '';
+  /** The message is a level: { kind: 'volume' | 'brightness', value, muted, from }. */
+  window.__lumadockLevel = () => (hud && performance.now() < hud.until ? hud.level : null);
 
   // Updates (updater.cjs): "Downloading update 40%", then "Update ready · Restart". A click on the small
   // island while that message shows restarts into the new version (installs that can't update themselves
@@ -61,14 +63,16 @@
     run();
   }, true);
 
-  // Volume bar: "VOL ▮▮▮▮▮▮▯▯▯▯ 62%"
-  let firstVolume = true;
-  api.onVolume(({ level, muted }) => {
-    if (firstVolume) { firstVolume = false; return; } // the first report is just the starting value
-    if (prefs().volumeHud === false) return;
-    const blocks = Math.round(level / 10);
-    flash(muted ? t('header.muted') : `VOL ${'▮'.repeat(blocks)}${'▯'.repeat(10 - blocks)} ${level}%`, 1400);
-  });
+  // Volume and brightness: a bar in the small island
+  const levels = {};
+  function showLevel(kind, value, muted = false) {
+    const from = levels[kind]; levels[kind] = value;
+    if (from === undefined || prefs().volumeHud === false) return; // the first report is just the starting value
+    flash(`${value}%`, 1400, { kind, value, muted, from });
+  }
+  api.onVolume(({ level, muted }) => showLevel('volume', level, muted));
+  // A screen that follows the light in the room changes a little all the time: only what looks like a key or a slider is shown.
+  api.onBrightness?.(({ level }) => { if (levels.brightness === undefined || Math.abs(level - levels.brightness) >= 5) showLevel('brightness', level); else levels.brightness = level; });
 
   // Sync language to extras main process (weather localization etc.)
   const syncLang = () => api.extrasConfig?.({ lang: prefs().lang || 'en' });
@@ -93,6 +97,9 @@
     }
   });
   window.__lumadockDownloads = () => dlState;
+  let copying = null;
+  api.onTrayBusy?.(job => { copying = job || null; window.__lumadockSettleSize?.(); });
+  window.__lumadockCopying = () => copying;
 
   // System stats (CPU & RAM), polled live at 1.5s when expanded or miniHud is active
   let sysStats = { cpuPct: 0, memPct: 0, memUsedGb: 0, memTotalGb: 0, history: [] };
@@ -119,16 +126,17 @@
 
   // Battery & AC charger Live Activity
   const warned = new Set();
-  let lastCharging = null;
+  let lastCharging = null, lastPct = null;
   navigator.getBattery?.().then(battery => {
     const check = () => {
       const pct = Math.round(battery.level * 100);
       if (lastCharging !== null && battery.charging && !lastCharging) {
-        flash(t('notifications.acConnected', { pct }), 2600);
-        window.__lumadockChime?.('pop');
+        const mins = Number.isFinite(battery.chargingTime) ? Math.round(battery.chargingTime / 60) : 0;
+        if (!window.ld.live?.news.charging(pct, mins)) flash(t('notifications.acConnected', { pct }), 2600);
         window.__lumadockHaptic?.('generic');
       }
-      lastCharging = Boolean(battery.charging);
+      if (battery.charging && pct === 100 && lastPct !== null && lastPct < 100 && prefs().batteryWarn !== false) window.ld.live?.news.full();
+      lastCharging = Boolean(battery.charging); lastPct = pct;
       if (prefs().batteryWarn === false || battery.charging) { if (battery.charging) warned.clear(); return; }
       for (const at of [20, 10]) {
         if (pct <= at && !warned.has(at)) {

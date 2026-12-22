@@ -33,10 +33,11 @@ async function until(fn, timeoutMs, what) {
   }
 }
 
-async function launch({ boot = 4500, keep = false, prefs = null } = {}) {
+async function launch({ boot = 4500, keep = false, prefs = null, files = {} } = {}) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'lumadock-dev-'));
   const home = path.join(profile, 'home'), userData = path.join(profile, 'userData');
-  fs.mkdirSync(home, { recursive: true });
+  fs.mkdirSync(home, { recursive: true }); fs.mkdirSync(userData, { recursive: true });
+  for (const [name, data] of Object.entries(files)) fs.writeFileSync(path.join(userData, name), JSON.stringify(data)); // what LumaDock kept from before
   const debugPort = await freePort(), hookPort = await freePort(), mainPort = await freePort();
   const env = { ...process.env, LUMADOCK_USER_DATA: userData, LUMADOCK_HOOK_PORT: String(hookPort), USERPROFILE: home, HOME: home, CODEX_HOME: path.join(home, '.codex') };
   for (const key of ['ELECTRON_RUN_AS_NODE', 'GH_TOKEN', 'GITHUB_TOKEN']) delete env[key];
@@ -73,8 +74,8 @@ async function launch({ boot = 4500, keep = false, prefs = null } = {}) {
         if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
         return r.result.value;
       };
-      const mouse = async (kind, x, y) => {
-        const one = (type, buttons) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
+      const mouse = async (kind, x, y, which = 'left') => {
+        const one = (type, pressed) => { const buttons = pressed && which === 'middle' ? 4 : pressed; return send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !buttons ? 'none' : which, buttons, clickCount: type === 'mouseMoved' ? 0 : 1 }); };
         if (kind === 'move') return one('mouseMoved', mouse.held ? 1 : 0);
         if (kind === 'down') { await one('mouseMoved', 0); mouse.held = true; return one('mousePressed', 1); }
         if (kind === 'up') { mouse.held = false; return one('mouseReleased', 0); }
@@ -113,7 +114,7 @@ async function launch({ boot = 4500, keep = false, prefs = null } = {}) {
     const post = (route, body) => fetch(`http://127.0.0.1:${hookPort}${route}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-lumadock-token': token() }, body: JSON.stringify(body) });
     const settings = async (tab = '') => { await evaluate(`window.lumadock.settingsOpen(${JSON.stringify(tab)})`); const win = await attach(/settings-app\.html/, 'the Settings window'); await win.send('Emulation.setFocusEmulationEnabled', { enabled: true }); return win; }; // it can be typed in while you work in another window
     return { ...island, errors, main, stub, calls, until, sleep, close, profile, settings,
-      hook: event => post('/lumadock-hook', event), wait: event => post('/lumadock-wait', event), status: usage => post('/lumadock-status', usage) };
+      hook: event => post('/lumadock-hook', event), wait: event => post('/lumadock-wait', event), status: usage => post('/lumadock-status', usage), tool: data => post('/lumadock-mcp', data).then(r => r.json()) };
   } catch (error) {
     await close();
     throw new Error(`${error.message}${stderr ? '\n' + stderr : ''}`);

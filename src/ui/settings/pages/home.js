@@ -6,7 +6,8 @@
   // ---------------------------------------------------------------- the AIs: colour, icon, and what they are doing now
   const AIS = {
     claudecode: { tint: '#d97757', icon: 'terminal' }, codex: { tint: '#5b9bff', icon: 'devtools' }, gemini: { tint: '#8ab4ff', icon: 'sparkles' }, cursor: { tint: '#b983ff', icon: 'command' },
-    claude: { tint: '#e8a87c', icon: 'chat' }, chatgpt: { tint: '#2fc79a', icon: 'chat' }, webMonitor: { tint: '#7ab8ff', icon: 'monitor' }
+    claude: { tint: '#e8a87c', icon: 'chat' }, chatgpt: { tint: '#2fc79a', icon: 'chat' }, webMonitor: { tint: '#7ab8ff', icon: 'monitor' },
+    agentTools: { tint: '#ffd166', icon: 'smile' }
   };
   const BY_NAME = { 'Claude Code': 'claudecode', Codex: 'codex', 'Gemini CLI': 'gemini', 'Cursor Agent': 'cursor', Claude: 'claude', ChatGPT: 'chatgpt' };
   const AI = W.ai = {
