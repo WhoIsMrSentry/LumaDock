@@ -274,7 +274,15 @@
     settingsOpen: tab => ipcRenderer.send('settings-app:open', typeof tab === 'string' ? tab : ''), // the LumaDock app, its own window
     buddyGrab: info => ipcRenderer.send('buddy:grab', info),
     buddyDrop: () => ipcRenderer.send('buddy:drop'),
-    buddyFrame: url => ipcRenderer.send('buddy:frame', url),
+    // … and it can live on the taskbar (desk-main.cjs)
+    deskState: state => ipcRenderer.send('desk:state', state),
+    deskOut: how => ipcRenderer.send('desk:out', how),
+    deskHome: () => ipcRenderer.send('desk:home'),
+    onDesk: callback => {
+      subscribe('desk:settled', () => callback('settled'));
+      subscribe('desk:touch', how => callback('touch', how));
+      subscribe('desk:menu', id => callback('menu', id));
+    },
     // Robo's chat in the island (chat-ui.js)
     buddyAsk: (kind, text, history, lang) => ipcRenderer.invoke('buddy:ask', { kind, text, history, lang }),
     buddyOcr: (copy = true) => ipcRenderer.invoke('buddy:ocr', { copy }),

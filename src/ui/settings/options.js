@@ -22,6 +22,7 @@
       { id: 'life', items: [
         toggle('faces', 'smile', { demo: 'faces' }), toggle('blink', 'eye', { demo: 'blink' }), toggle('dance', 'music', { demo: 'dance' }),
         toggle('startup', 'wave', { demo: 'hello' }), toggle('hunger', 'battery', { demo: 'hunger' })] },
+      { id: 'desk', items: [toggle('desk', 'monitor'), toggle('deskWalk', 'walk', { needs: ['desk', true] }), toggle('deskTalk', 'chat', { needs: ['desk', true] })] },
       { id: 'sleep', items: [
         toggle('sleep', 'moon', { store: 'sleep', demo: 'sleep' }), choice('sleepMin', 'clock', [5, 10, 30], { needs: ['sleep', true], demo: 'sleep' })] },
       { id: 'badges', custom: true, items: [] }

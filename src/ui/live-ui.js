@@ -24,7 +24,7 @@
   const style = document.createElement('style');
   style.textContent = `
 .ld-peek{position:absolute;z-index:14;display:flex;align-items:center;gap:12px;padding:0 16px 0 92px;overflow:hidden;opacity:0;cursor:pointer;transition:opacity .16s var(--ld-ease-out,ease-out);user-select:none}
-.ld-peek[hidden]{display:none}.ld-peek.is-in{opacity:1}
+.ld-peek.is-alone{padding-left:18px}.ld-peek[hidden]{display:none}.ld-peek.is-in{opacity:1}
 .ld-peek.is-in>*{animation:pk-in .3s var(--ld-ease-out,ease-out) backwards}.ld-peek.is-in>:nth-child(2){animation-delay:.03s}.ld-peek.is-in>:nth-child(3){animation-delay:.06s}
 @keyframes pk-in{from{opacity:0;transform:translateY(6px)}}
 .pk-art{flex:none;width:48px;height:48px;border-radius:12px;object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
@@ -42,9 +42,10 @@
   let shown = null, drawn = '', buttons = '', readyAt = 0, pressed = null, hiding = 0;
   const notchTop = () => { const n = window.__lumadockNotch?.(); return n?.active ? Math.max(26, Math.round(n.height || n.insetTop || 34)) : 0; };
   const isOver = () => Boolean(pointer.known && inside(pointer.x, pointer.y, islandBounds));
+  const away = () => Boolean(window.__lumadockCarried?.()); // the character is on your taskbar (desk-ui.js) and says it there too
   const look = item => ({ ...item, ...(item.view?.() || {}) });
   /** Two buttons with words need more room, a command a third line. */
-  const size = () => { const v = look(shown), words = (v.actions || []).filter(a => !a.icon).length; return { width: words > 1 ? 530 : v.actions?.length > 1 ? 480 : 440, height: v.code ? 104 : 86 }; };
+  const size = () => { const v = look(shown), words = (v.actions || []).filter(a => !a.icon).length; return { width: (words > 1 ? 530 : v.actions?.length > 1 ? 480 : 440) - (away() ? 70 : 0), height: v.code ? 104 : 86 }; };
 
   function draw() {
     const v = look(shown), acts = v.actions || [];
@@ -62,7 +63,7 @@
   }
   function show(item) {
     shown = item; drawn = ''; buttons = ''; pressed = null; readyAt = performance.now() + NEW_MS;
-    clearTimeout(hiding); root.classList.remove('is-in'); root.hidden = false; root.dataset.kind = item.kind; draw(); place();
+    clearTimeout(hiding); root.classList.remove('is-in'); root.hidden = false; root.dataset.kind = item.kind; root.classList.toggle('is-alone', away()); draw(); place();
     requestAnimationFrame(() => root.classList.add('is-in'));
     if (mode === 'rest') setMode('compact', false);
     if (item.feel) window.__lumadockFeel?.(item.feel, Math.min(item.ms, 1800));
@@ -96,7 +97,8 @@
     const act = on ? look(item).actions?.[Number(on.dataset.i)] : null;
     window.__lumadockHaptic?.('level');
     if (act?.keep) { act.run(); return; }
-    close(); if (act) act.run(); else if (!on) (item.open || (() => ld.pages.open('home')))();
+    if (!act && !on) { ld.live.act(); return; }
+    close(); act?.run();
   });
   root.addEventListener('error', e => { if (e.target.matches?.('.pk-art')) e.target.remove(); }, true); // a cover that does not load
 
@@ -218,6 +220,8 @@
   };
   ld.live = {
     peek, news, close,
+    /** What a click on the card does. */
+    act() { const item = shown; if (item) { close(); (item.open || (() => ld.pages.open('home')))(); } },
     get shown() { return shown; },
     /** The activity you chose for the small island ('' = the usual order). */
     picked: () => { if (picked && !alive()[picked]) picked = ''; return picked; },

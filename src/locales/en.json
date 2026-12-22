@@ -556,32 +556,10 @@
   },
   "buddy": {
     "overlay": {
-      "lensCarry": "Robo looks here",
+      "lensCarry": "Looking here",
       "lensLook": "Looking…",
-      "lensHome": "Let go: back home",
-      "seen": "This is what I see:",
-      "at": "Robo is looking at",
-      "here": "this part of the screen",
-      "placeholder": "Ask about what is here…",
-      "explain": "Explain",
-      "explainError": "Explain error",
-      "ocr": "Copy text",
-      "ocrEmpty": "No readable text found in screenshot.",
-      "spelling": "Check my spelling",
-      "translate": "Translate",
-      "summary": "Summarize",
-      "thinking": "Thinking…",
-      "copy": "Copy",
-      "copied": "Copied ✓",
-      "again": "New question",
-      "home": "Go home",
-      "put": "Put in Word",
-      "putting": "Working in Word…",
-      "noFixes": "No mistakes found. Nice!",
-      "pages": "Read {count} pages",
-      "putDone": "{applied} of {total} fixes are in Word as tracked changes. Accept or reject them in Word.",
-      "wordHint": "I read every page, not just what you see.",
-      "close": "Go home"
+      "lensHome": "Let go: back into the island",
+      "lensStay": "Let go: it stays here"
     },
     "chat": {
       "chips": {
@@ -994,7 +972,7 @@
     "today": "Today",
     "yesterday": "Yesterday",
     "buddyTitle": "Tip: take {name} with you",
-    "buddyText": "Drag your character out of the island onto anything on your screen and ask what it says.",
+    "buddyText": "Drag your character out of the island. Let go over a window to ask about it, or at the bottom of the screen and it stays there.",
     "setupTitle": "Connect your AI",
     "agentState": {
       "running": "busy",
@@ -1186,7 +1164,7 @@
     "saveAll": "Save",
     "cancelAll": "Cancel",
     "buddyName": "Desktop companion",
-    "buddyAbout": "Drag your character out of the island, drop it on anything and ask about it.",
+    "buddyAbout": "Drag your character out of the island: ask about what is under it, or let it live on your taskbar.",
     "unsavedHelp": "You already see it here. The island gets it when you save.",
     "noHistoryYet": "Nothing yet"
   },
@@ -1298,7 +1276,10 @@
     "shelfEmpty": "Drop files on the island",
     "show": "Show card",
     "hide": "Hide card",
-    "studio": "Open the Character Studio"
+    "studio": "Open the Character Studio",
+    "goOut": "Let it out onto the taskbar",
+    "away": "Out on your taskbar",
+    "call": "Call it back"
   },
   "aiPage": {
     "chat": "Chat with Robo",
@@ -1708,6 +1689,10 @@
       "cards": {
         "title": "Live cards",
         "sub": "The small island grows for a moment and says what is new"
+      },
+      "desk": {
+        "title": "On your desktop",
+        "sub": "You can also drag it out of the island and let go at the bottom of the screen"
       }
     },
     "items": {
@@ -1871,6 +1856,18 @@
       "peekTime": {
         "title": "How long they stay",
         "sub": "Until the mouse leaves if you point at them"
+      },
+      "desk": {
+        "title": "Lives on the taskbar",
+        "sub": "It leaves the island: walks, dances to your music, sleeps, reacts when you click it"
+      },
+      "deskWalk": {
+        "title": "Walks around",
+        "sub": "When off, it stays where you put it"
+      },
+      "deskTalk": {
+        "title": "Speech bubble",
+        "sub": "Says it when your AI needs you or a timer ends"
       }
     },
     "values": {
@@ -2579,5 +2576,13 @@
     "pause": "Pause",
     "sample": "This is a live card",
     "sampleSub": "It stays while your mouse is on it."
+  },
+  "desk": {
+    "chat": "Chat",
+    "open": "Open the island",
+    "roam": "Walk around",
+    "stay": "Stay here",
+    "studio": "Character Studio",
+    "home": "Back to the island"
   }
 }

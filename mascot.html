@@ -460,6 +460,9 @@ let leaveStartedAt =
   null;
 
 
+// opened from somewhere else (the character on the taskbar): time for your mouse to get here
+let keepOpenUntil = 0;
+window.__lumadockKeepOpen = ms => { keepOpenUntil = performance.now() + ms; };
 let lastActivity =
   performance.now();
 
@@ -1043,7 +1046,9 @@ function targetHeight() {
 
 
 let buddyBurst = { until: 0, startedAt: 0, kind: '', label: '', color: '' };
+window.__lumadockNoBurst = () => { buddyBurst.until = 0; };
 window.__lumadockBuddyBurst = (kind = 'happy', label = '', durationMs = 5000, color = '') => {
+  if (window.__lumadockCarried?.() && !label) return; // nobody there to glow
   const now = performance.now();
   buddyBurst = {
     startedAt: now,
@@ -4061,6 +4066,7 @@ function updateHover(
       !over &&
       !isTyping() &&
 
+      performance.now() > keepOpenUntil &&
       !window.__lumadockStayOpen // screenshots / demos (scripts/dev/snap.cjs) keep the island open
     ) {
       if (
@@ -5052,6 +5058,7 @@ try {
 <script src="./src/ui/dock-studio-ui.js"></script>
 <script src="./src/ui/live-logic.js"></script>
 <script src="./src/ui/live-ui.js"></script>
+<script src="./src/ui/desk-ui.js"></script>
 <script src="./src/ui/island-window-ui.js"></script>
 <script src="./src/ui/pages/tools-page.js"></script>
 <script src="./src/ui/pages/now-page.js"></script>

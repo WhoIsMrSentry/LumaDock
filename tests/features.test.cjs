@@ -464,7 +464,7 @@ test('all C#/PowerShell native AI monitor exceptions map to localized EN/TR keys
 
 test('packaging metadata includes all renderers/preloads, distinct Windows .exe artifacts, and macOS dmg/zip targets', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  for (const requiredFile of ['main.js', 'preload.js', 'buddy-preload.js', 'settings-app-preload.js', 'mascot.html', 'buddy.html', 'settings-app.html']) {
+  for (const requiredFile of ['main.js', 'preload.js', 'buddy-preload.js', 'settings-app-preload.js', 'mascot.html', 'buddy.html', 'desk.html', 'settings-app.html']) {
     assert.ok(pkg.build.files.includes(requiredFile), `package.json build.files must include ${requiredFile}`);
   }
   assert.notEqual(pkg.build.nsis?.artifactName, pkg.build.portable?.artifactName, 'nsis and portable must not overwrite the same .exe name');

@@ -12,7 +12,7 @@
   // ---------- preferences (Settings → General) ----------
   const DEFAULTS = { lang: 'en', speed: 'fast', focusMin: 25, focusSec: 1500, palette: 'classic', faces: true, blink: true,
     dance: true, confetti: true, chimes: true, notify: true, startup: true, sleepMin: 10, warnAt: 80,
-    pack: 'classic', seasonal: true, hunger: true, volumeHud: true, batteryWarn: true, peek: true, peekSong: true, peekAi: true, peekTime: 'normal', appAnim: true, fullscreenHide: false, fullscreenQuiet: true, menuBarFit: true, haptics: true, displayIndex: -1,
+    pack: 'classic', seasonal: true, hunger: true, volumeHud: true, batteryWarn: true, desk: false, deskWalk: true, deskTalk: true, peek: true, peekSong: true, peekAi: true, peekTime: 'normal', appAnim: true, fullscreenHide: false, fullscreenQuiet: true, menuBarFit: true, haptics: true, displayIndex: -1,
     alignment: 'center', topOffset: 0, notchSim: false, focusDnd: true,
     islandStyle: 'aurora', weatherFx: true, miniHud: false,
     species: 'robo', colors: {}, accessories: {}, charSize: 'M', // the look: character/look.js
@@ -278,6 +278,7 @@
   const asleep = () => sleepEnabled && !window.__lumadockStatus?.() && !focus.active() && !spotifyState.is_playing
     && !(pointer.known && inside(pointer.x, pointer.y, islandBounds)) && Date.now() - lastWake > prefs.sleepMin * 60000;
   window.__lumadockSleeping = asleep;
+  window.__lumadockWake = wake;
 
   // ---------- hello and goodbye ----------
   let showAt = null;
@@ -378,13 +379,13 @@
 
   // ---------- poking ----------
   let pokes = [], dizzyUntil = 0, pokeMessage = '', pokeMessageUntil = 0;
-  canvas.addEventListener('click', event => {
-    if (!inside(event.clientX, event.clientY, hit.ghost)) return;
-    const t = now(); pokes = pokes.filter(p => t - p < 1600); pokes.push(t);
+  addEventListener('click', event => {
+    if (!window.__lumadockOnCharacter?.(event)) return;
+    const at = now(); pokes = pokes.filter(p => at - p < 1600); pokes.push(at);
     jump(); chime('pop');
     if (pokes.length >= 6) {
-      dizzyUntil = t + 2600; pokes = []; feel('dizzy', 2600); chime('error');
-      pokeMessage = t('fun.pokeDizzy'); pokeMessageUntil = t + 2600;
+      dizzyUntil = at + 2600; pokes = []; feel('dizzy', 2600); chime('error');
+      pokeMessage = t('fun.pokeDizzy'); pokeMessageUntil = at + 2600;
       if (mode === 'rest') setMode('compact', false);
     } else if (pokes.length >= 3) { angry = 1; feel('angry', 900); }
     else feel('surprised', 400);

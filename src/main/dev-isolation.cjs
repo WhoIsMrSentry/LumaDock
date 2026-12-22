@@ -18,6 +18,8 @@ if (isolated) {
   // so it would announce the same things again and again) and no sounds.
   app.commandLine.appendSwitch('disable-notifications');
   app.commandLine.appendSwitch('mute-audio');
+  // Two test runs at once put their islands in the same place; Windows would count the lower one as covered and stop its drawing.
+  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
   Notification.isSupported = () => false;
   Notification.prototype.show = () => {};
 }

@@ -556,32 +556,10 @@
   },
   "buddy": {
     "overlay": {
-      "lensCarry": "Robo buraya bakıyor",
+      "lensCarry": "Buraya bakıyor",
       "lensLook": "İnceleniyor…",
-      "lensHome": "Bırakın: eve dönsün",
-      "seen": "Gördüğüm:",
-      "at": "Robo inceliyor:",
-      "here": "ekranın bu kısmı",
-      "placeholder": "Buradaki içerik hakkında bir şey sorun…",
-      "explain": "Açıkla",
-      "explainError": "Hatayı açıkla",
-      "ocr": "Metni kopyala",
-      "ocrEmpty": "Ekranda okunabilir metin bulunamadı.",
-      "spelling": "Yazımı kontrol et",
-      "translate": "Çevir",
-      "summary": "Özetle",
-      "thinking": "Düşünüyor…",
-      "copy": "Kopyala",
-      "copied": "Kopyalandı ✓",
-      "again": "Yeni soru",
-      "home": "Eve dön",
-      "put": "Word'e uygula",
-      "putting": "Word'de uygulanıyor…",
-      "noFixes": "Hiçbir hata görünmüyor. Harika!",
-      "pages": "{count} sayfa okundu",
-      "putDone": "{total} düzeltmeden {applied} tanesi Word'e değişiklik olarak eklendi.",
-      "wordHint": "Sadece görünen kısmı değil, tüm sayfaları okurum.",
-      "close": "Eve dön"
+      "lensHome": "Bırakın: adaya dönsün",
+      "lensStay": "Bırakın: burada kalsın"
     },
     "chat": {
       "chips": {
@@ -994,7 +972,7 @@
     "today": "Bugün",
     "yesterday": "Dün",
     "buddyTitle": "İpucu: {name} her yerde yanınızda",
-    "buddyText": "Karakterinizi adadan tutup ekrandaki herhangi bir şeyin üzerine sürükleyin ve ne yazdığını sorun.",
+    "buddyText": "Karakterinizi adadan tutup sürükleyin. Bir pencerenin üzerine bırakınca oradakini sorabilirsiniz, ekranın altına bırakınca orada kalır.",
     "setupTitle": "Yapay zekanızı bağlayın",
     "agentState": {
       "running": "çalışıyor",
@@ -1186,7 +1164,7 @@
     "saveAll": "Kaydet",
     "cancelAll": "İptal",
     "buddyName": "Masaüstü arkadaşı",
-    "buddyAbout": "Karakterinizi adadan çıkarıp bir şeyin üzerine bırakın ve onun hakkında soru sorun.",
+    "buddyAbout": "Karakterinizi adadan çıkarın: altındakini sorun ya da görev çubuğunda yaşasın.",
     "unsavedHelp": "Burada hemen görürsünüz. Ada, kaydettiğinizde alır.",
     "noHistoryYet": "Henüz bir şey yok"
   },
@@ -1298,7 +1276,10 @@
     "shelfEmpty": "Dosyaları adaya bırak",
     "show": "Kartı göster",
     "hide": "Kartı gizle",
-    "studio": "Karakter Stüdyosunu aç"
+    "studio": "Karakter Stüdyosunu aç",
+    "goOut": "Görev çubuğuna çıkar",
+    "away": "Görev çubuğunuzda",
+    "call": "Geri çağır"
   },
   "aiPage": {
     "chat": "Robo ile sohbet",
@@ -1708,6 +1689,10 @@
       "cards": {
         "title": "Canlı kartlar",
         "sub": "Küçük ada kısa süreliğine büyür ve yeni olanı söyler"
+      },
+      "desk": {
+        "title": "Masaüstünde",
+        "sub": "Adadan tutup ekranın altına da bırakabilirsiniz"
       }
     },
     "items": {
@@ -1871,6 +1856,18 @@
       "peekTime": {
         "title": "Ne kadar kalsın",
         "sub": "Fareyle üstünde durduğunuz sürece kapanmaz"
+      },
+      "desk": {
+        "title": "Görev çubuğunda yaşasın",
+        "sub": "Adadan çıkar: yürür, müzikte dans eder, uyur, tıklayınca tepki verir"
+      },
+      "deskWalk": {
+        "title": "Dolaşsın",
+        "sub": "Kapalıyken bıraktığınız yerde durur"
+      },
+      "deskTalk": {
+        "title": "Konuşma balonu",
+        "sub": "Yapay zekanız sizi beklerken veya süre dolunca söyler"
       }
     },
     "values": {
@@ -2579,5 +2576,13 @@
     "pause": "Duraklat",
     "sample": "Bu bir canlı kart",
     "sampleSub": "Fareyle üstünde durursanız kapanmaz."
+  },
+  "desk": {
+    "chat": "Sohbet et",
+    "open": "Adayı aç",
+    "roam": "Dolaşsın",
+    "stay": "Burada dursun",
+    "studio": "Karakter Stüdyosu",
+    "home": "Adaya dönsün"
   }
 }

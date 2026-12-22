@@ -23,6 +23,7 @@
   /* global drawHome, drawGhost, hit, currentView, mode, spotifyState, setView */
   drawHome = function (area) {
     if (!pageRoot || pageRoot.style.display === 'none') return; // the island is still opening
+    if (ld.desk?.out) { hit.ghost = null; return; } // it is on your taskbar
     const stage = stageRect(area);
     // Under the speech bubble, with room for the tallest hat.
     const who = window.__lumadockCharacter, top = 42, room = stage.height - top - 6;
@@ -158,12 +159,16 @@
     // The grid lives in a wrapper: the shell sets display on the page root itself.
     root.innerHTML = html`<div class="ld-now">
       <div class="now-stage"><div class="now-bubble" data-bubble></div>
-        <button class="now-studio ld-btn ld-btn--icon ld-btn--sm ld-btn--ghost" data-studio title="${t('nowPage.studio')}" aria-label="${t('nowPage.studio')}"><ld-icon name="palette"></ld-icon></button></div>
+        <button class="now-studio ld-btn ld-btn--icon ld-btn--sm ld-btn--ghost" data-studio title="${t('nowPage.studio')}" aria-label="${t('nowPage.studio')}"><ld-icon name="palette"></ld-icon></button>
+        <button class="now-out ld-btn ld-btn--icon ld-btn--sm ld-btn--ghost" data-out title="${t('nowPage.goOut')}" aria-label="${t('nowPage.goOut')}"><ld-icon name="monitor"></ld-icon></button>
+        <div class="now-away"><ld-icon name="monitor" size="26"></ld-icon><b>${t('nowPage.away')}</b><button class="ld-btn ld-btn--sm" data-call>${t('nowPage.call')}</button></div></div>
       <div class="now-grid" data-grid></div></div>`;
     root.addEventListener('click', e => {
       const media = e.target.closest('[data-media]');
       if (media) { e.stopPropagation(); window.__lumadockSpotifyControl?.(media.dataset.media); return; }
       if (e.target.closest('[data-studio]')) { e.stopPropagation(); window.lumadock?.settingsOpen?.('studio'); return; }
+      if (e.target.closest('[data-out]')) { e.stopPropagation(); ld.desk?.send(); return; }
+      if (e.target.closest('[data-call]')) { e.stopPropagation(); ld.desk?.call(); return; }
       if (e.target.closest('[data-focus]')) { e.stopPropagation(); window.__lumadockFocus?.toggle(); return; }
       if (e.target.closest('[data-join]')) { e.stopPropagation(); const m = window.__lumadockNextMeeting?.(); if (m?.url) window.lumadock?.openExternalUrl?.(m.url); return; }
       const toggle = e.target.closest('[data-hide]');
@@ -196,6 +201,7 @@
     const now = performance.now();
     if (!force && now - tickAt < 400) return;
     tickAt = now;
+    const stage = root.querySelector('.now-stage'); stage.classList.toggle('is-away', Boolean(ld.desk?.out)); stage.classList.toggle('is-stuck', !ld.desk?.allowed());
     const b = bubble(), bubbleEl = root.querySelector('[data-bubble]');
     if (bubbleEl && (bubbleEl.textContent !== b.text || bubbleEl.dataset.tone !== b.tone)) { bubbleEl.textContent = b.text; bubbleEl.dataset.tone = b.tone; }
     for (const card of root.querySelectorAll('[data-card]')) {
@@ -210,7 +216,11 @@
 .ld-now{display:grid;grid-template-columns:${STAGE_W}px 1fr;gap:var(--ld-space-3);height:100%}
 .ld-now .now-stage{position:relative;pointer-events:none}
 .ld-now .now-studio{position:absolute;left:0;bottom:0;pointer-events:auto;opacity:.55;transition:opacity var(--ld-dur)}
-.ld-now .now-studio:hover,.ld-now .now-studio:focus-visible{opacity:1}
+.ld-now .now-out{position:absolute;right:0;bottom:0;pointer-events:auto;opacity:.55;transition:opacity var(--ld-dur)}
+.ld-now .now-studio:hover,.ld-now .now-studio:focus-visible,.ld-now .now-out:hover,.ld-now .now-out:focus-visible{opacity:1}
+.ld-now .is-away .now-out,.ld-now .is-stuck .now-out{display:none}
+.ld-now .now-away{display:none;position:absolute;inset:44px 10px 34px;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1.5px dashed rgba(255,255,255,.12);border-radius:20px;color:var(--ld-text-2);font-size:var(--ld-fs-sm);text-align:center;pointer-events:auto}
+.ld-now .is-away .now-away{display:flex}.ld-now .now-away b{font-weight:var(--ld-fw-medium)}
 .ld-now .now-bubble{position:absolute;left:0;right:0;top:4px;margin:0 auto;width:max-content;max-width:${STAGE_W - 8}px;padding:7px 12px;border-radius:14px 14px 14px 4px;
   background:var(--ld-surface-2);box-shadow:var(--ld-shadow-2);font-size:var(--ld-fs-sm);font-weight:var(--ld-fw-medium);color:var(--ld-text);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:ld-toast-in var(--ld-dur-slow) var(--ld-ease-spring)}
