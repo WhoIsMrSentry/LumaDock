@@ -94,7 +94,7 @@ Get the newest version from [Releases](../../releases).
 | Windows, without installing | `LumaDock-Portable-…-x64.exe` or `LumaDock-…-win-x64.zip` | Tells you, you download it |
 | **Linux** | `LumaDock-…-linux-….AppImage` | By itself |
 | Linux packages | `.deb`, `.rpm`, `.pacman`, `.tar.gz` | Tells you, you download it |
-| **macOS** | `LumaDock-…-mac-arm64.dmg` (Apple Silicon) or `…-x64.dmg` (Intel) | By itself, once it is in Applications |
+| **macOS** | `LumaDock-…-mac-arm64.dmg` (Apple Silicon) or `…-x64.dmg` (Intel) | Tells you, you download it. By itself as soon as the releases carry our signature |
 
 - **Windows** may show SmartScreen, because the beta is not signed: **More info → Run anyway**.
 - **macOS** builds are not signed by Apple, so macOS stops the first start. See below.

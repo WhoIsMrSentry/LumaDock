@@ -94,7 +94,7 @@ En yeni sürümü [Releases](../../releases) sayfasından indirin.
 | Windows, kurulumsuz | `LumaDock-Portable-…-x64.exe` veya `LumaDock-…-win-x64.zip` | Haber verir, siz indirirsiniz |
 | **Linux** | `LumaDock-…-linux-….AppImage` | Kendiliğinden |
 | Linux paketleri | `.deb`, `.rpm`, `.pacman`, `.tar.gz` | Haber verir, siz indirirsiniz |
-| **macOS** | `LumaDock-…-mac-arm64.dmg` (Apple Silicon) veya `…-x64.dmg` (Intel) | Kendiliğinden (Uygulamalar klasöründeyse) |
+| **macOS** | `LumaDock-…-mac-arm64.dmg` (Apple Silicon) veya `…-x64.dmg` (Intel) | Haber verir, siz indirirsiniz. Sürümler imzamızı taşımaya başlayınca kendiliğinden |
 
 - Beta imzalı olmadığı için **Windows** SmartScreen uyarısı gösterebilir: **Ek bilgi → Yine de çalıştır**.
 - **macOS** sürümleri Apple tarafından imzalı değildir; macOS bu yüzden ilk açılışı durdurur. Yapılacaklar aşağıda.
