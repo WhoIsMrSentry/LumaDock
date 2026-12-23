@@ -33,13 +33,14 @@ test('slash command parser and accelerator validator support productivity workfl
   assert.equal(normalizeAccelerator('Ctrl+BadKeyName').valid, false);
 });
 
-test('power-tools vault encrypts secrets with local AES-256-GCM when OS keyring is unavailable', async () => {
+test('power-tools vault encrypts secrets with local AES-256-GCM when OS keyring is unavailable, and with its own key on a Mac', async () => {
+  const mac = process.platform === 'darwin'; // there secrets.cjs has a key of LumaDock's own; isolated: not in the keychain of whoever runs this
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lumadock-aes-'));
   try {
     const handlers = new Map();
     const disk = new Map();
     const mockElectron = {
-      app: { getPath: () => tmpDir, lumadockMonitor: { projects: () => [] } },
+      app: { getPath: () => tmpDir, lumadockIsolated: true, lumadockMonitor: { projects: () => [] } },
       clipboard: { writeText: () => {}, readText: () => '', clear: () => {} },
       dialog: { showSaveDialog: async () => ({ canceled: true }), showOpenDialog: async () => ({ canceled: true }) },
       safeStorage: { isEncryptionAvailable: () => false },
@@ -61,7 +62,7 @@ test('power-tools vault encrypts secrets with local AES-256-GCM when OS keyring 
 
     await handlers.get('power:secret-add')({ name: 'API_SECRET', category: 'API', value: 'super-secret-token' });
     const rawVault = disk.get('secure-vault.json');
-    assert.ok(rawVault.secrets[0].valueEnc.startsWith('aes256gcm:'), 'Secrets must use AES-256-GCM fallback instead of plain base64');
+    assert.ok(rawVault.secrets[0].valueEnc.startsWith(mac ? 'dpapi:' : 'aes256gcm:'), 'Secrets must be encrypted instead of plain base64');
     assert.ok(!rawVault.secrets[0].valueEnc.includes('c3VwZXItc2VjcmV0LXRva2Vu'));
 
     let copied = '';
@@ -71,7 +72,7 @@ test('power-tools vault encrypts secrets with local AES-256-GCM when OS keyring 
 
     const totpList = await handlers.get('power:totp-list')();
     assert.equal(totpList.encrypted, true);
-    assert.equal(totpList.protection, 'AES-256');
+    assert.equal(totpList.protection, mac ? 'Keychain' : 'AES-256');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
