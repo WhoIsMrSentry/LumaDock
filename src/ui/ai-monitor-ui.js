@@ -260,7 +260,7 @@
 #lumadock-ai-monitor .ch-model-menu p{margin:4px 8px 2px;font-size:10px;color:#7f8a7a}
 #lumadock-ai-monitor .ch-model-menu code{font:10px Consolas,monospace;color:#ffd7ab}
 #lumadock-ai-monitor .am-picks{display:flex;gap:4px;padding:3px;margin:0 0 8px;border-radius:12px;background:#111411;border:1px solid rgba(255,255,255,.07);width:max-content}
-#lumadock-ai-monitor .am-pick{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#9aa596;padding:5px 11px;border-radius:9px;font:600 11px "Segoe UI",sans-serif;cursor:pointer}
+#lumadock-ai-monitor .am-pick{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#9aa596;padding:5px 11px;border-radius:9px;font:600 11px "Inter Variable","Segoe UI",sans-serif;cursor:pointer}
 #lumadock-ai-monitor .am-pick:hover{color:#fff}
 #lumadock-ai-monitor .am-pick.on{background:#262d24;color:#fff}
 #lumadock-ai-monitor .am-pick i{width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 6px var(--lamp)}
@@ -268,7 +268,7 @@
 #lumadock-ai-monitor.cc-stage .am-shell{padding:8px 14px 10px 96px;gap:8px}
 #lumadock-ai-monitor.cc-stage .tc-page-head{align-items:center;margin:0;justify-content:space-between}
 #lumadock-ai-monitor.cc-stage .tc-page-head > .cc-pill{flex:0 1 auto;margin-right:auto}
-#lumadock-ai-monitor .cc-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.1);font:600 12px "Segoe UI",sans-serif;color:#fff;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lumadock-ai-monitor .cc-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.1);font:600 12px "Inter Variable","Segoe UI",sans-serif;color:#fff;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lumadock-ai-monitor .cc-pill i{width:8px;height:8px;border-radius:50%;background:var(--lamp);box-shadow:0 0 8px var(--lamp);flex:none}
 #lumadock-ai-monitor .cc-pill span{color:rgba(255,255,255,.55);font-weight:500}
 #lumadock-ai-monitor.cc-stage .ch-head-right{margin-top:0}
@@ -280,7 +280,7 @@
 #lumadock-ai-monitor.cc-stage .ch-chat{padding:0 6px 0 0}
 #lumadock-ai-monitor.cc-stage .ch-inner{gap:10px}
 #lumadock-ai-monitor.cc-stage .ch-avatar{display:none}
-#lumadock-ai-monitor.cc-stage .ch-bubble{font:13.5px/1.5 "Segoe UI",sans-serif}
+#lumadock-ai-monitor.cc-stage .ch-bubble{font:13.5px/1.5 "Inter Variable","Segoe UI",sans-serif}
 #lumadock-ai-monitor.cc-stage .ch-bubble:not(.me):not(.ask):not(.error):not(.wide){background:none;border:0;padding:0 2px;max-width:100%;color:#f6efe9}
 #lumadock-ai-monitor.cc-stage .ch-bubble.me{background:rgba(255,255,255,.13);border:0;border-radius:14px;padding:7px 14px;font-weight:600;font-size:13px;max-width:75%}
 #lumadock-ai-monitor.cc-stage .ch-bubble.ask{background:rgba(255,154,31,.13);border:1px solid rgba(255,179,92,.35);border-radius:14px}
@@ -308,36 +308,36 @@
 #lumadock-ai-monitor .ch-bubble.md b{color:#fff}
 /* the model menu: one clean list, the current one with a check */
 #lumadock-ai-monitor .ch-model-menu{top:40px;width:340px;padding:5px;border-radius:14px;background:#1c140f;border:1px solid rgba(255,190,150,.16);box-shadow:0 22px 50px rgba(0,0,0,.65);grid-template-columns:1fr;gap:2px}
-#lumadock-ai-monitor .ch-model-head{padding:5px 10px 4px;font:700 11.5px "Segoe UI",sans-serif;flex-direction:column;align-items:flex-start;gap:1px}
+#lumadock-ai-monitor .ch-model-head{padding:5px 10px 4px;font:700 11.5px "Inter Variable","Segoe UI",sans-serif;flex-direction:column;align-items:flex-start;gap:1px}
 #lumadock-ai-monitor .ch-model-head small{color:rgba(255,236,226,.5)}
-#lumadock-ai-monitor .ch-model-menu button{flex-direction:row;align-items:center;gap:10px;padding:6px 30px 6px 10px;border-radius:10px;font-family:"Segoe UI",sans-serif}
+#lumadock-ai-monitor .ch-model-menu button{flex-direction:row;align-items:center;gap:10px;padding:6px 30px 6px 10px;border-radius:10px;font-family:"Inter Variable","Segoe UI",sans-serif}
 #lumadock-ai-monitor .ch-model-menu button b{font-size:12.5px;min-width:70px;color:#fff}
 #lumadock-ai-monitor .ch-model-menu button small{font-size:11px;color:rgba(255,236,226,.55);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #lumadock-ai-monitor .ch-model-menu button:hover{background:rgba(255,255,255,.07)}
 #lumadock-ai-monitor .ch-model-menu button.on{background:rgba(255,160,100,.16);border-color:transparent}
 #lumadock-ai-monitor .ch-model-menu button i{color:#ffb07a;font-size:13px}
-#lumadock-ai-monitor .ch-model-menu p{margin:2px 10px 3px;padding-top:5px;border-top:1px solid rgba(255,255,255,.07);font:10.5px "Segoe UI",sans-serif;color:rgba(255,236,226,.45)}
+#lumadock-ai-monitor .ch-model-menu p{margin:2px 10px 3px;padding-top:5px;border-top:1px solid rgba(255,255,255,.07);font:10.5px "Inter Variable","Segoe UI",sans-serif;color:rgba(255,236,226,.45)}
 /* the reply box: like the chat's */
 #lumadock-ai-monitor .ch-compose{align-items:center;border-radius:14px;padding:4px 5px 4px 6px}
-#lumadock-ai-monitor .ch-compose textarea{height:32px;padding:7px 8px;font:13px "Segoe UI",sans-serif;caret-color:#ffc29a}
+#lumadock-ai-monitor .ch-compose textarea{height:32px;padding:7px 8px;font:13px "Inter Variable","Segoe UI",sans-serif;caret-color:#ffc29a}
 #lumadock-ai-monitor .ch-compose:focus-within{box-shadow:inset 0 0 0 1px rgba(255,176,122,.5)}
-#lumadock-ai-monitor .ch-compose #am-send{width:30px;height:30px;padding:0;border-radius:50%;background:#fff;color:#1a1310;border:0;font:700 15px "Segoe UI",sans-serif;flex:none}
+#lumadock-ai-monitor .ch-compose #am-send{width:30px;height:30px;padding:0;border-radius:50%;background:#fff;color:#1a1310;border:0;font:700 15px "Inter Variable","Segoe UI",sans-serif;flex:none}
 #lumadock-ai-monitor .ch-compose #am-send:disabled{opacity:.4}
 #lumadock-ai-monitor.cc-codex .ch-typing i,#lumadock-ai-monitor.cc-codex .am-primary{background:#7fb6ff;border-color:#7fb6ff;color:#06182e}
 #lumadock-ai-monitor.cc-codex .ch-bubble.ask{background:rgba(59,130,246,.14);border-color:rgba(127,182,255,.4)}
 #lumadock-ai-monitor.cc-codex .ch-compose:focus-within{box-shadow:inset 0 0 0 1px rgba(127,182,255,.55)}
 #lumadock-ai-monitor.cc-codex .ch-bubble.md code{color:#dbeaff}
-#lumadock-ai-monitor .ch-hist-title{font:700 10.5px "Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,236,226,.5);margin:2px 2px 0}
+#lumadock-ai-monitor .ch-hist-title{font:700 10.5px "Inter Variable","Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,236,226,.5);margin:2px 2px 0}
 #lumadock-ai-monitor .ch-hist{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);min-width:0}
 #lumadock-ai-monitor .ch-hist:hover{background:rgba(255,255,255,.09)}
 #lumadock-ai-monitor .ch-hist div{flex:1;min-width:0;display:flex;flex-direction:column}
-#lumadock-ai-monitor .ch-hist b{font:600 12.5px "Segoe UI",sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lumadock-ai-monitor .ch-hist small{font:11px "Segoe UI",sans-serif;color:rgba(255,236,226,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lumadock-ai-monitor .ch-hist b{font:600 12.5px "Inter Variable","Segoe UI",sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lumadock-ai-monitor .ch-hist small{font:11px "Inter Variable","Segoe UI",sans-serif;color:rgba(255,236,226,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lumadock-ai-monitor .ch-hist-mark{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:rgba(255,255,255,.08);color:#fff}
 #lumadock-ai-monitor .ch-hist-mark.done{background:rgba(94,232,138,.16);color:#7ef0a4}
 #lumadock-ai-monitor .ch-hist-mark.question{background:rgba(255,179,92,.18);color:#ffc27a}
 #lumadock-ai-monitor .ch-hist-mark.error{background:rgba(255,92,92,.16);color:#ff9a9a}
-#lumadock-ai-monitor .ch-hist i{flex:none;font:600 11px "Segoe UI",sans-serif;font-style:normal;color:rgba(255,236,226,.55)}
+#lumadock-ai-monitor .ch-hist i{flex:none;font:600 11px "Inter Variable","Segoe UI",sans-serif;font-style:normal;color:rgba(255,236,226,.55)}
 #lumadock-ai-monitor .ch-hist i.done{color:#7ef0a4}#lumadock-ai-monitor .ch-hist i.question{color:#ffc27a}#lumadock-ai-monitor .ch-hist i.error{color:#ff9a9a}
 @media(prefers-reduced-motion:reduce){#lumadock-ai-monitor .ch-typing i{animation:none}#lumadock-ai-monitor .cx-light i.blink,#lumadock-ai-monitor .am-blink,#lumadock-ai-monitor .am-wave{animation:none}}
 `; document.head.appendChild(style);
@@ -380,6 +380,11 @@
     selected = next; choosing = false; error = ''; render();
     setView('monitor'); setMode('expanded'); lastActivity = performance.now();
   }
+  // For ld.apps (apps.js): the AI app's status, colour and open action.
+  window.__lumadockAgentTop = () => top() || null;
+  window.__lumadockAgentLabel = stateLabel;
+  window.__lumadockAgentColour = colourOf;
+  window.__lumadockOpenAgent = provider => open(provider || 'claudecode');
   function small() {
     if (root.contains(document.activeElement)) document.activeElement.blur();
     markSeen(); currentView = 'home'; setMode('rest');
@@ -1038,7 +1043,7 @@
             ctx.restore();
           }
           const lrcText = '♪ ' + activeLyric.text;
-          ctx.font = '600 11px "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif';
+          ctx.font = '600 11px "Inter Variable","Segoe UI Variable Text", "Segoe UI", Arial, sans-serif';
           const tw = ctx.measureText ? ctx.measureText(lrcText).width : 100;
           let ox = 0;
           if (tw > availW) {
@@ -1281,7 +1286,7 @@
           ctx.restore();
         }
         const lrcText = '♪ ' + activeLyric.text;
-        ctx.font = '600 11.5px "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif';
+        ctx.font = '600 11.5px "Inter Variable","Segoe UI Variable Text", "Segoe UI", Arial, sans-serif';
         const tw = ctx.measureText ? ctx.measureText(lrcText).width : 100;
         let ox = 0;
         if (tw > availW) {
@@ -1301,7 +1306,7 @@
         lastRenderedLyric = ''; prevRenderedLyric = '';
         const titleAvail = Math.max(40, (mid1 - textStart - timer - privW - ctrlW) * 0.55);
         text(tr.name || 'Spotify', textStart, cy + 4, 11.5, '#f2f5ed', 700, 'left', titleAvail);
-        const nameW = Math.min(titleAvail, (ctx.measureText ? (ctx.font = '700 11.5px "Segoe UI"', ctx.measureText(tr.name || 'Spotify').width) : 80));
+        const nameW = Math.min(titleAvail, (ctx.measureText ? (ctx.font = '700 11.5px "Inter Variable","Segoe UI"', ctx.measureText(tr.name || 'Spotify').width) : 80));
         if (tr.artist) text(tr.artist, textStart + nameW + 10, cy + 4, 11, 'rgba(235,240,230,.55)', 600, 'left', Math.max(0, mid1 - timer - privW - ctrlW - textStart - nameW - 10));
       }
       if (focus?.active()) text(focus.label(), mid1 - 8 - privW - ctrlW, cy + 4, 11.5, '#ffd28a', 700, 'right');
@@ -1687,7 +1692,7 @@
     if (live) hit[key] = b;
   }
   function wrapLines(str, maxW, size, max) {
-    ctx.save(); ctx.font = `500 ${size}px "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif`;
+    ctx.save(); ctx.font = `500 ${size}px "Inter Variable","Segoe UI Variable Text", "Segoe UI", Arial, sans-serif`;
     const out = [];
     for (const para of String(str || '').split('\n')) {
       let line = '';
@@ -2345,7 +2350,6 @@
   }, true);
 
   // ---- Apps: spacious 3-column vector Robo tiles with smooth wheel scroll so every full name & sub-tools read clearly ----
-  const TILE_TINT = { music: '#1ed760', terminal: '#c6e994', timer: '#ffb35c', tray: '#8ab4ff', gear: '#b9c2b4' };
   let appsScroll = 0, appsMaxScroll = 0;
   canvas.addEventListener('wheel', e => {
     if (currentView === 'apps' && mode === 'expanded' && appsMaxScroll > 0) {
@@ -2372,31 +2376,11 @@
     const wx = window.__lumadockWeather?.(), tel = window.__lumadockTelemetry?.(), mkt = window.__lumadockMarket?.()?.items?.[0], git = window.__lumadockGit?.(), ports = window.__lumadockPorts?.() || [];
     const spd = b => b >= 1048576 ? `${(b / 1048576).toFixed(1)}M` : b >= 1024 ? `${Math.round(b / 1024)}K` : `${b || 0}B`;
     const gh = window.__lumadockGitHubData?.();
-    const tiles = [
-      ['music', 'Spotify', spotifyState.track ? short(spotifyState.track.name, 22) : (spotifyConnected ? t('home.noMusic') : t('status.notConnected')), 'spotifyApp', window.__lumadockAlbumColour || TILE_TINT.music],
-      ['terminal', t('appsDir.aiName'), p ? p.name + ' · ' + (p.detail || stateLabel(p.state)) : 'Claude, Codex, Gemini', 'monitor_claudecode', p ? colourOf(p.state) : TILE_TINT.terminal],
-      ['timer', t('appsDir.focusName'), focus?.active() ? `${focus.label()}` : t('appsDir.focusShort'), 'focusApp', TILE_TINT.timer],
-      ['tray', t('appsDir.trayName'), tray ? tn('monitor.files', tray) : t('appsDir.trayShort'), 'trayApp', TILE_TINT.tray],
-      ['copy', t('appsDir.clipsName'), t('appsDir.clipsShort'), 'clipsApp', '#5ad1c4'],
-      ['note', t('appsDir.noteName'), t('appsDir.noteShort'), 'noteApp', '#ffd166'],
-      ['mixer', t('appsDir.mixerName'), window.__lumadockContextState?.()?.ducked ? t('studio.duckShort') : t('studio.mixerShort'), 'mixerApp', '#7fd8ff'],
-      ['pin', t('appsDir.studioName'), t('appsDir.studioShort'), 'studioApp', '#ff9a9e'],
-      ['shield', t('appsDir.relayName'), t('appsDir.relayShort'), 'relayApp', '#ffd166'],
-      ['net', t('appsDir.sysNetName'), st && tel ? `${st.cpuPct}% CPU · ${st.memPct}% RAM · D ${spd(tel.rxBps)}` : 'System & Net', 'netApp', '#5ef2b6'],
-      ['github', t('appsDir.githubName'), gh?.ok ? `${gh.currentStreak || 0}d streak · ${(gh.prs || []).length} PR` : (git ? `${git.branch}` : 'Streak, PR, Git'), 'githubApp', '#c6e994'],
-      ['ports', t('appsDir.portsName'), ports.length ? `${ports.length} ports` : t('appsDir.portsShort'), 'portsApp', '#ff9d6c'],
-      ['translate', t('appsDir.translateName'), t('appsDir.translateShort'), 'translateApp', '#7fb2ff'],
-      ['devtools', t('appsDir.devtoolsName'), t('appsDir.devtoolsShort'), 'devtoolsApp', '#b98cff'],
-      ['vault', t('appsDir.vaultName'), t('appsDir.vaultShort'), 'vaultApp', '#38f8b2'],
-      ['weather', t('appsDir.weatherName'), wx ? `${wx.temp}° ${wx.place}` : t('weatherPage.noCityShort'), 'weatherApp', '#ffd470'],
-      ['market', t('appsDir.marketName'), mkt ? `${mkt.pair} ${mkt.symbol}${mkt.price}` : 'FX & Crypto', 'marketApp', '#a8ff78'],
-      ['command', t('appsDir.commandName'), 'Ctrl+Alt+Space', 'commandApp', '#c6e994'],
-      ['picker', t('appsDir.pickerName'), lastPickedColour || t('home.pickScreenColor'), 'pickerApp', lastPickedColour || '#ff85b3'],
-      ['gear', t('home.appsLabels.settings'), t('home.colorsSoundMore'), 'settingsApp', TILE_TINT.gear]
-    ];
+    // Every app from the registry (apps.js), already without the ones you switched off.
+    const tiles = (window.ld?.apps?.list() || []).map(a => { const v = window.ld.apps.view(a.id); return [v.canvasIcon, v.name, v.status, v.key, v.tint]; });
     // apps you removed in LumaDock Settings -> Apps are not here (Settings itself always is)
-    const off = window.__lumadockAppsOff?.() || new Set(), shown = tiles.filter(tileItem => !off.has(APP_OF_KEY[tileItem[3]]));
-    for (const tileItem of tiles) if (!shown.includes(tileItem)) delete hit[tileItem[3]];
+    const shown = tiles;
+    for (const a of window.ld?.apps?.list({ includeDisabled: true }) || []) if (!window.ld.apps.isEnabled(a.id)) delete hit[a.key || `${a.id}App`];
     const cols = 3;
     const x = area.x + PAGE.contentX, gap = 10, w = Math.floor((area.width - PAGE.contentX * 2 - gap * (cols - 1)) / cols);
     const rows = Math.max(2, Math.ceil((shown.length + 1) / cols));
@@ -2472,37 +2456,14 @@
     clock: { icon: 'clock', get label() { return t('home.appsLabels.clock'); }, key: 'clockApp', tint: () => '#8ab4ff' }
   };
   const APP_ALIAS = { cpu: 'net', dev: 'github' };
-  const APP_OF_KEY = Object.fromEntries(Object.entries(APPS).map(([id, a]) => [a.key, id]));
   const MAX_SHORTCUTS = 4, DEFAULT_SHORTCUTS = ['spotify', 'focus', 'tray', 'settings'];
   const installed = id => !(window.__lumadockAppsOff?.() || new Set()).has(APP_ALIAS[id] || id);
   const shortcuts = () => { try { const v = JSON.parse(localStorage.getItem('lumadock:shortcuts')); if (Array.isArray(v) && v.length) return [...new Set(v.map(id => APP_ALIAS[id] || id))].filter(id => APPS[id] && installed(id)).slice(0, MAX_SHORTCUTS); } catch {} return DEFAULT_SHORTCUTS.filter(installed); };
   const saveShortcuts = list => { try { localStorage.setItem('lumadock:shortcuts', JSON.stringify(list)); } catch {} };
   window.__lumadockShortcuts = shortcuts;
   let editShortcuts = false;
-  function appStatus(id) {
-    const focus = window.__lumadockFocus, p = top(), tray = window.__lumadockTrayCount?.() || 0, st = window.__lumadockStats?.();
-    if (id === 'spotify') return spotifyState.track ? short(spotifyState.track.name, 20) : t('home.appsLabels.music');
-    if (id === 'claude') return p ? p.detail || stateLabel(p.state) : t('status.idle');
-    if (id === 'focus') return focus?.active() ? focus.label() : t('focus.minutesUnit', { n: focus?.minutes?.() || 25 });
-    if (id === 'tray') return tray ? tn('monitor.files', tray) : t('home.empty');
-    if (id === 'clips') return t('home.recentClips');
-    if (id === 'note') return t('home.writeNote');
-    if (id === 'net') { const tel = window.__lumadockTelemetry?.(); return st && tel ? `CPU ${st.cpuPct}% · Disk ${tel.diskPct}%` : 'System & Net'; }
-    if (id === 'github') { const gh = window.__lumadockGitHubData?.(); return gh?.ok ? `${gh.currentStreak || 0}d · ${(gh.prs || []).length} PR` : 'GitHub & Git'; }
-    if (id === 'ports') { const pts = window.__lumadockPorts?.() || []; return pts.length ? `${pts.length} ports` : t('appsDir.portsShort'); }
-    if (id === 'translate') return t('appsDir.translateShort');
-    if (id === 'devtools') return t('appsDir.devtoolsShort');
-    if (id === 'vault') return t('appsDir.vaultShort');
-    if (id === 'weather') { const wx = window.__lumadockWeather?.(); return wx ? `${wx.temp}° ${wx.place}` : t('weatherPage.noCityShort'); }
-    if (id === 'market') { const mkt = window.__lumadockMarket?.()?.items?.[0]; return mkt ? `${mkt.pair} ${mkt.symbol}${mkt.price}` : 'FX & Crypto'; }
-    if (id === 'command') return 'Ctrl+Alt+Space';
-    if (id === 'mixer') return t('studio.mixerShort');
-    if (id === 'studio') return 'Snip & Pin';
-    if (id === 'relay') return 'AI & Build';
-    if (id === 'picker') return lastPickedColour || t('home.pickColor');
-    if (id === 'clock') return new Date().toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
-    return t('home.colorsAndSound');
-  }
+  // Short status under a shortcut/widget: the same text the app shows everywhere (apps.js).
+  const appStatus = id => window.ld?.apps?.view(APP_ALIAS[id] || id)?.status || '';
   function drawShortcuts(area) {
     const PAGE = window.__lumadockPage, list = shortcuts();
     PAGE.title(area, t('home.shortcuts'), editShortcuts ? t('home.shortcutsEditSub', { max: MAX_SHORTCUTS }) : t('home.shortcutsSub'));
@@ -2568,21 +2529,27 @@
     ctx.restore();
     text(w.used + '%', x - 10, y + r + 16, 10, '#d9e2d3', 600);
   }
+  // Screen colour picker (the Picker app): copies the colour and remembers it for the tile.
+  function pickColor() {
+    const runPicker = api.eyedropperStart ? api.eyedropperStart('picker') : api.buddyPickColor?.();
+    runPicker?.then(res => {
+      if (res?.ok && res.hex) {
+        lastPickedColour = res.hex;
+        window.dispatchEvent(new CustomEvent('lumadock:badge', { detail: 'picker_pro' }));
+        window.__lumadockFlash?.(t('home.copiedColor', { hex: res.hex }), 2500);
+        window.__lumadockChime?.('pop');
+      }
+    }).catch(() => {});
+  }
+  window.__lumadockPickColor = pickColor;
+  window.__lumadockLastColour = () => lastPickedColour;
   canvas.addEventListener('click', event => {
     // A tap on Robo himself is for Robo (he hops, gets angry, gets dizzy), not for the card he stands on.
     if (mode === 'expanded' && inside(event.clientX, event.clientY, hit.ghost)) return;
     if (mode === 'expanded' && !['home', 'apps', 'shortcuts'].includes(currentView)) return;
     if (mode === 'expanded' && inside(event.clientX, event.clientY, hit.pickerApp)) {
       event.preventDefault(); event.stopImmediatePropagation(); sound('click');
-      const runPicker = api.eyedropperStart ? api.eyedropperStart('picker') : api.buddyPickColor?.();
-      runPicker?.then(res => {
-        if (res?.ok && res.hex) {
-          lastPickedColour = res.hex;
-          window.dispatchEvent(new CustomEvent('lumadock:badge', { detail: 'picker_pro' }));
-          window.__lumadockFlash?.(t('home.copiedColor', { hex: res.hex }), 2500);
-          window.__lumadockChime?.('pop');
-        }
-      }).catch(() => {});
+      pickColor();
       return;
     }
     if (mode === 'expanded' && inside(event.clientX, event.clientY, hit.cpuApp)) {

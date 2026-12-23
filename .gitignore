@@ -6,3 +6,4 @@ src/main/build-config.json
 src/native/bin/
 
 dist/
+shots/

@@ -53,6 +53,7 @@ function setStartsWithWindows(on) {
     return;
   }
   try {
+    if (app.lumadockIsolated) return;
     app.setLoginItemSettings({ ...loginOptions(), openAtLogin: !!on });
   } catch {}
   buildMenu();
@@ -60,7 +61,25 @@ function setStartsWithWindows(on) {
 }
 
 function quit() { app.quit(); } // main.js shows the goodbye first
-function restart() { app.relaunch(); app.quit(); }
+// With a downloaded update waiting, "Restart" goes through the installer (which starts LumaDock again):
+// relaunching the old exe while the installer replaces it left LumaDock closed.
+function restart() {
+  if (update?.status === 'ready' && update.installable) { app.emit('lumadock-update-install'); return; }
+  app.relaunch(); app.quit();
+}
+
+// A downloaded update (updater.cjs): restart into it from here, or a link when this copy can't update itself.
+let update = null, updateKey = '';
+app.on('lumadock-update-state', s => {
+  const key = `${s?.status}:${s?.version}:${s?.installable}`;
+  if (key === updateKey) return;
+  updateKey = key; update = s; buildMenu();
+});
+function updateItems() {
+  if (update?.status === 'ready' && update.installable) return [{ label: i18n.t('updater.trayRestart', { version: update.version }), click: () => app.emit('lumadock-update-install') }];
+  if (update?.status === 'available' && !update.installable) return [{ label: i18n.t('updater.trayDownload', { version: update.version }), click: () => app.emit('lumadock-update-open') }];
+  return [];
+}
 
 function buildMenu() {
   if (!tray) return;
@@ -72,6 +91,7 @@ function buildMenu() {
     { label: i18n.t('tray.settings'), click: () => app.emit('lumadock-open-settings') },
     { label: i18n.t('tray.startWithWindows'), type: 'checkbox', checked: startsWithWindows(), click: item => setStartsWithWindows(item.checked) },
     { type: 'separator' },
+    ...updateItems(),
     { label: i18n.t('tray.restart'), click: restart },
     { label: i18n.t('tray.quit'), click: quit }
   ]));
@@ -88,7 +108,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     // Windows shows the name and icon of a notification from a Start menu shortcut with the same app id.
     // Without it, notifications said "Electron". Made (or fixed) on every start, it costs nothing.
-    if (process.platform === 'win32') {
+    if (process.platform === 'win32' && !app.lumadockIsolated) {
       try {
         const { shell } = require('electron');
         const programs = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');

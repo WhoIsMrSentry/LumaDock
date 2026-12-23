@@ -4,6 +4,7 @@
 // LumaDock only appears where he does something (Spotify: dancing, Tray: catching files). The other UI files use window.__lumadockPage.
 (function pageLayout() {
   const PAGES = ['apps', 'settings', 'spotify', 'monitor', 'assistant', 'tray', 'mirror', 'focus', 'clips', 'note', 'chat', 'command', 'github', 'ports', 'translate', 'devtools', 'vault', 'weather', 'net', 'market', 'mixer', 'studio', 'relay'];
+  const HEIGHTS = {};
   const PAGE = {
     height: 300,
     contentX: 24,   // left edge of titles and content: LumaDock only appears on pages where he does something
@@ -12,6 +13,9 @@
     bodyY: 62,      // where content starts
     ghost: { x: 46, y: 58, size: 60 },
     isPage: view => PAGES.includes(view),
+    // New DOM pages (ld.pages.define in shell.js) join the list and may ask for their own height.
+    addView(view, height) { if (!PAGES.includes(view)) PAGES.push(view); if (height) HEIGHTS[view] = height; },
+    heightOf: view => HEIGHTS[view] || PAGE.height,
     // LumaDock in its standard spot (moved, e.g. while catching a file, when a position is given).
     drawGhost(area, at) {
       const x = at?.x ?? area.x + PAGE.ghost.x, y = at?.y ?? area.y + PAGE.ghost.y;
@@ -52,7 +56,7 @@
     return currentView === 'spotify'
       ? (window.__lumadockSpotifyHeight?.() || 196) + notchExtra
       : PAGE.isPage(currentView)
-        ? PAGE.height + notchExtra
+        ? PAGE.heightOf(currentView) + notchExtra
         : baseHeight();
   };
 
@@ -111,8 +115,8 @@
 .tc-page-head{display:flex;align-items:flex-start;gap:10px;height:${PAGE.bodyY - 6}px;flex:none}
 .tc-page-head > div{flex:1;min-width:0}
 /* Same Windows 11 font in every panel */
-#lumadock-ai-monitor,#lumadock-ai-monitor *,#lumadock-settings-v2,#lumadock-settings-v2 *,#lumadock-extras,#lumadock-extras *,#lumadock-focus,#lumadock-focus *,#lumadock-tools,#lumadock-tools *:not(.tl-clip),#lumadock-studio,#lumadock-studio *{font-family:"Segoe UI Variable Text","Segoe UI",sans-serif !important}
-.tc-page-title{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif !important;letter-spacing:-.2px}
+#lumadock-ai-monitor,#lumadock-ai-monitor *,#lumadock-settings-v2,#lumadock-settings-v2 *,#lumadock-extras,#lumadock-extras *,#lumadock-focus,#lumadock-focus *,#lumadock-tools,#lumadock-tools *:not(.tl-clip),#lumadock-studio,#lumadock-studio *{font-family:"Inter Variable","Segoe UI Variable Text","Segoe UI",sans-serif !important}
+.tc-page-title{font-family:"Inter Variable","Segoe UI Variable Display","Segoe UI",sans-serif !important;letter-spacing:-.2px}
 .tc-enter{animation:tc-enter .24s cubic-bezier(.2,.8,.2,1)}
 @keyframes tc-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 /* Calmer, more refined settings rows and buttons */

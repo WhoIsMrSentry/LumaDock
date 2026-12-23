@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LumaDock character gallery</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; --bg: #0d1117; --panel: #161b22; --line: #2a313c; --text: #d7dde5; --dim: #8b95a3; --hi: #5cc8ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 12px 18px; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: baseline; }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+  header .meta { color: var(--dim); }
+  main { display: grid; grid-template-columns: minmax(0, 800px) minmax(280px, 1fr); gap: 18px; padding: 18px; align-items: start; }
+  #stage { position: relative; width: 100%; max-width: 800px; }
+  #face { width: 100%; aspect-ratio: 2 / 1; display: block; border-radius: 14px; border: 1px solid var(--line); }
+  #caption { position: absolute; left: 12px; top: 10px; font: 600 12px ui-monospace, Consolas, monospace; color: #fff; opacity: .7; pointer-events: none; text-shadow: 0 1px 2px #000; }
+  #status { margin-top: 8px; color: var(--dim); font: 12px ui-monospace, Consolas, monospace; white-space: pre-wrap; min-height: 3.2em; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 0 0 8px; font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+  select, input[type=text], input[type=number] { background: #0d1117; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }
+  select { min-width: 220px; }
+  button { background: #21262d; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--hi); }
+  button.on { background: #1f6feb33; border-color: var(--hi); }
+  .chips button { font-size: 12px; padding: 2px 7px; }
+  .group-title { color: var(--dim); font-size: 11px; margin: 8px 0 4px; text-transform: uppercase; letter-spacing: .05em; }
+  label { color: var(--dim); }
+  input[type=color] { width: 34px; height: 24px; border: 1px solid var(--line); background: none; padding: 0; border-radius: 4px; }
+  #refs img { width: 100%; image-rendering: pixelated; border-radius: 6px; margin-top: 6px; border: 1px solid var(--line); }
+  #all { max-height: 52vh; overflow: auto; }
+  /* contact-sheet mode (?sheet=name) */
+  body.sheet { background: #222; }
+  body.sheet header, body.sheet main { display: none; }
+  #sheet { display: none; padding: 6px; gap: 6px; }
+  body.sheet #sheet { display: grid; }
+  #sheet figure { margin: 0; }
+  #sheet figcaption { font: 11px ui-monospace, Consolas, monospace; color: #ccc; padding: 2px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LumaDock character engine — gallery</h1>
+  <span class="meta" id="meta">loading…</span>
+</header>
+<main>
+  <section>
+    <div id="stage">
+      <canvas id="face"></canvas>
+      <div id="caption"></div>
+    </div>
+    <div id="status"></div>
+    <div class="panel" style="margin-top:10px">
+      <h2>Gestures &amp; reactions (play over the current face)</h2>
+      <div class="row chips" id="moves"></div>
+    </div>
+  </section>
+  <aside>
+    <div class="panel">
+      <h2>Effect</h2>
+      <div class="row">
+        <select id="pick"></select>
+        <button id="prev" title="previous">◀</button>
+        <button id="next" title="next">▶</button>
+      </div>
+      <div class="row">
+        <button id="idle">idle (clear loop)</button>
+        <button id="neutral">neutral</button>
+        <button id="notify">notify()</button>
+        <button id="vibe">random vibe</button>
+      </div>
+      <div class="row">
+        <button id="playall">▶ play all</button>
+        <label>loop dwell <input type="number" id="dwell" value="6" min="1" max="60" step="0.5" style="width:56px"> s</label>
+        <label>mood dwell <input type="number" id="mdwell" value="2.5" min="0.5" max="30" step="0.5" style="width:56px"> s</label>
+      </div>
+      <div class="row">
+        <button id="pause">❚❚ pause</button>
+        <button id="step">+1 frame</button>
+        <label>speed <select id="speed" style="min-width:0"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select></label>
+        <label><input type="checkbox" id="glow" checked> glow</label>
+        <button id="restart">restart effect</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Palette</h2>
+      <div class="row" id="presets"></div>
+      <div class="row">
+        <label>eye <input type="color" id="c-eye"></label>
+        <label>glow <input type="color" id="c-glow"></label>
+        <label>accent <input type="color" id="c-accent"></label>
+        <label>background <input type="color" id="c-bg"></label>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Demo data providers</h2>
+      <div class="row"><label>battery <input type="range" id="d-batt" min="-1" max="100" value="-1"></label><label><input type="checkbox" id="d-chg"> charging</label><span id="d-batt-v" class="meta">demo sweep</span></div>
+      <div class="row"><label>5h usage <input type="number" id="d-5h" value="42" min="0" max="100" style="width:56px">%</label><label>weekly <input type="number" id="d-wk" value="67" min="0" max="100" style="width:56px">%</label></div>
+      <div class="row"><label>weather °C <input type="number" id="d-temp" value="" placeholder="demo" style="width:64px"></label><label>WMO code <input type="number" id="d-code" value="" placeholder="demo" style="width:64px"></label></div>
+      <div class="row"><label>ping ms <input type="number" id="d-ping" value="" placeholder="demo" style="width:64px"></label><label>notifs <input type="number" id="d-notif" value="3" min="0" max="99" style="width:56px"></label></div>
+    </div>
+    <div class="panel">
+      <h2>All effects</h2>
+      <div id="all" class="chips"></div>
+    </div>
+    <div class="panel" id="refs">
+      <h2>Original reference GIFs</h2>
+      <div class="row"><button id="loadrefs">load from GitHub (esplink-mcp-robot/docs)</button></div>
+    </div>
+  </aside>
+</main>
+<div id="sheet"></div>
+
+<script src="core.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  const LC = window.LumaCharacter;
+  const params = new URLSearchParams(location.search);
+  const PRESETS = {
+    'OLED (1-bit)': { eye: '#ffffff', glow: '#9fdcff', accent: '#ffffff', background: '#000000' },
+    'Luma cyan': { eye: '#8ff3ff', glow: '#3fc8ff', accent: '#ff8a3d', background: '#04080e' },
+    'Amber': { eye: '#ffc46b', glow: '#ff9a2e', accent: '#ff5d6c', background: '#0b0703' },
+    'Mint': { eye: '#a6ffd8', glow: '#43e6a0', accent: '#ff7ac6', background: '#03100b' },
+    'Violet': { eye: '#d9c2ff', glow: '#9b6bff', accent: '#ffd166', background: '#09061a' },
+    'Light': { eye: '#18202c', glow: 'transparent', accent: '#ff6a00', background: '#f2f4f7' },
+  };
+  let palette = Object.assign({}, PRESETS['Luma cyan']);
+
+  // demo providers from the gallery's controls: an empty control removes its provider so the
+  // effect falls back to its own synthetic default (a provider that returns null means "no data").
+  const $ = (id) => document.getElementById(id);
+  const num = (id) => { const v = $(id) && $(id).value; return v === '' || v == null ? null : +v; };
+  function currentProviders() {
+    const p = {
+      ccUsage: () => {
+        const now = Date.now() / 1000;
+        return { five_hour: { used_percentage: num('d-5h'), resets_at: now + 2 * 3600 + 17 * 60 },
+          seven_day: { used_percentage: num('d-wk'), resets_at: now + 3 * 86400 + 5 * 3600 } };
+      },
+      notifCount: () => (num('d-notif') == null ? 3 : num('d-notif')),
+    };
+    if (num('d-batt') != null && num('d-batt') >= 0) p.battery = () => ({ level: num('d-batt') / 100, charging: $('d-chg').checked });
+    if (num('d-temp') != null || num('d-code') != null) {
+      p.weather = () => ({ temp: num('d-temp'), code: num('d-code') == null ? 0 : num('d-code'), day: 1, place: 'Eskişehir' });
+    }
+    if (num('d-ping') != null) p.ping = () => num('d-ping');
+    return p;
+  }
+  function syncProviders() {
+    if (!face) return;
+    for (const k of Object.keys(face.providers)) delete face.providers[k];
+    Object.assign(face.providers, currentProviders());
+  }
+
+  // ------------------------------------------------------------- contact-sheet mode (?sheet=name)
+  function renderSheet(name) {
+    document.body.classList.add('sheet');
+    const times = (params.get('times') || '0.3,0.8,1.5,2.5,4,6').split(',').map(Number);
+    const cols = +(params.get('cols') || 3);
+    const scale = +(params.get('scale') || 3);
+    const fps = +(params.get('fps') || 30);
+    if (params.get('palette') && PRESETS[params.get('palette')]) palette = PRESETS[params.get('palette')];
+    if (params.get('mono')) palette = PRESETS['OLED (1-bit)'];
+    const sheet = $('sheet');
+    sheet.style.gridTemplateColumns = `repeat(${cols}, ${128 * scale}px)`;
+    const face = LC.createFace({ random: LC.mulberry32(+(params.get('seed') || 1)), providers: currentProviders() });
+    face.update(0);
+    face.play(name, params.get('gesture') || 'none');
+    let t = 0;
+    const t0 = performance.now();
+    for (const tt of times) {
+      while (t + 1e-9 < tt) { t = Math.min(tt, t + 1 / fps); face.update(t); if (t < tt) face.draw(scratch(), { width: 128, height: 64, palette, pixelRatio: scale }); }
+      const fig = document.createElement('figure');
+      const cv = document.createElement('canvas');
+      cv.width = 128 * scale; cv.height = 64 * scale;
+      face.draw(cv.getContext('2d'), { width: cv.width, height: cv.height, palette, pixelRatio: 1, glow: params.get('glow') !== '0' });
+      const cap = document.createElement('figcaption');
+      cap.textContent = `${name} t=${tt}s  [${face.state().face}${face.state().activity ? ` / ${face.state().activity}` : ''}]`;
+      fig.append(cap, cv);
+      sheet.append(fig);
+    }
+    document.title = `done ${(performance.now() - t0).toFixed(0)}ms`;
+  }
+  let scratchCanvas = null;
+  function scratch() {
+    if (!scratchCanvas) { scratchCanvas = document.createElement('canvas'); scratchCanvas.width = 128; scratchCanvas.height = 64; }
+    return scratchCanvas.getContext('2d');
+  }
+
+  // ------------------------------------------------------------- live gallery
+  const canvas = $('face');
+  const ctx = canvas.getContext('2d');
+  let face = null;
+  let cat = null;
+  let flat = [];
+  let paused = false;
+  let speed = 1;
+  let simT = 0;
+  let lastReal = null;
+  let current = 'neutral';
+  let seq = null;
+  let frameMs = 0;
+
+  function kindOf(name) {
+    for (const t of LC.TYPES) if (cat[t].includes(name)) return t;
+    return null;
+  }
+
+  function start(name) {
+    current = name;
+    $('pick').value = name;
+    const k = kindOf(name);
+    if (k === 'moods') face.setMood(name);
+    else if (k === 'gestures' || k === 'reactions') face.playGesture(name);
+    else face.play(name);
+    markAll();
+  }
+
+  function markAll() {
+    for (const b of document.querySelectorAll('#all button')) b.classList.toggle('on', b.dataset.name === current);
+  }
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const r = canvas.getBoundingClientRect();
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+  }
+
+  function tick(ts) {
+    const real = ts / 1000;
+    if (lastReal === null) lastReal = real;
+    const dt = Math.min(0.1, real - lastReal);
+    lastReal = real;
+    if (!paused) simT += dt * speed;
+    if (seq) seq.step(simT);
+    const t0 = performance.now();
+    face.update(simT);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    face.draw(ctx, { x: 0, y: 0, width: canvas.width, height: canvas.height, palette, pixelRatio: 1, glow: $('glow').checked });
+    frameMs = frameMs * 0.9 + (performance.now() - t0) * 0.1;
+    const s = face.state();
+    $('status').textContent =
+      `t=${simT.toFixed(2)}s  mood=${s.mood}${s.pending ? ` (pending ${s.pending})` : ''}  face=${s.face}  activity=${s.activity || '-'}\n` +
+      `move=${s.gesture ? s.gesture.kind : s.blink ? `blink[${s.blink.eyes.join(',')}]` : '-'}  gaze=(${s.gaze[0].toFixed(1)}, ${s.gaze[1].toFixed(1)})  ` +
+      `eye=${s.size[0].toFixed(1)}x${s.size[1].toFixed(1)}  render ${frameMs.toFixed(2)} ms/frame`;
+    requestAnimationFrame(tick);
+  }
+
+  // play-all: the showcase walk (moods, then each move on a neutral face, then every loop)
+  function playAll() {
+    const items = [];
+    const md = +$('mdwell').value || 2.5;
+    const ld = +$('dwell').value || 6;
+    for (const n of cat.moods) items.push({ n, k: 'moods', dur: md });
+    for (const t of ['gestures', 'reactions']) for (const n of cat[t]) items.push({ n, k: t, dur: LC.get(t, n).dur + 0.9 });
+    for (const t of ['actions', 'vibes', 'widgets']) for (const n of cat[t]) items.push({ n, k: t, dur: ld });
+    let i = -1;
+    let until = 0;
+    seq = {
+      step(t) {
+        if (t < until) return;
+        i++;
+        if (i >= items.length) { seq = null; $('playall').classList.remove('on'); $('caption').textContent = ''; return; }
+        const it = items[i];
+        if (it.k === 'gestures' || it.k === 'reactions') { face.setMood('neutral'); face.clear(); }
+        else if (it.k === 'moods') face.clear();
+        start(it.n);
+        $('caption').textContent = `${it.k.replace(/s$/, '')}: ${it.n}  (${i + 1}/${items.length})`;
+        until = t + it.dur;
+      },
+    };
+    $('playall').classList.add('on');
+  }
+
+  function buildUI() {
+    cat = LC.catalog();
+    flat = LC.TYPES.flatMap((t) => cat[t]);
+    $('meta').textContent = LC.TYPES.map((t) => `${t} ${cat[t].length}`).join(' · ') + ` · total ${flat.length}`;
+    const pick = $('pick');
+    for (const t of LC.TYPES) {
+      const g = document.createElement('optgroup');
+      g.label = `${t} (${cat[t].length})`;
+      for (const n of cat[t]) { const o = document.createElement('option'); o.value = n; o.textContent = n; g.append(o); }
+      pick.append(g);
+    }
+    pick.onchange = () => { seq = null; start(pick.value); };
+    $('prev').onclick = () => { seq = null; start(flat[(flat.indexOf(current) - 1 + flat.length) % flat.length]); };
+    $('next').onclick = () => { seq = null; start(flat[(flat.indexOf(current) + 1) % flat.length]); };
+    $('idle').onclick = () => { seq = null; face.clear(); };
+    $('neutral').onclick = () => { seq = null; face.setMood('neutral'); current = 'neutral'; markAll(); };
+    $('notify').onclick = () => face.notify('gallery');
+    $('vibe').onclick = () => { seq = null; face.play('vibe'); current = face.state().activity; markAll(); };
+    $('playall').onclick = () => { if (seq) { seq = null; $('playall').classList.remove('on'); $('caption').textContent = ''; } else playAll(); };
+    $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? '▶ resume' : '❚❚ pause'; };
+    $('step').onclick = () => { paused = true; $('pause').textContent = '▶ resume'; simT += 1 / 30; };
+    $('speed').onchange = () => { speed = +$('speed').value; };
+    $('restart').onclick = () => start(current);
+    const moves = $('moves');
+    for (const t of ['gestures', 'reactions']) {
+      for (const n of cat[t]) {
+        const b = document.createElement('button');
+        b.textContent = n;
+        b.title = t;
+        b.onclick = () => face.playGesture(n);
+        moves.append(b);
+      }
+    }
+    const all = $('all');
+    for (const t of LC.TYPES) {
+      const h = document.createElement('div');
+      h.className = 'group-title';
+      h.textContent = `${t} · ${cat[t].length}`;
+      all.append(h);
+      const row = document.createElement('div');
+      row.className = 'row';
+      for (const n of cat[t]) {
+        const b = document.createElement('button');
+        b.textContent = n;
+        b.dataset.name = n;
+        b.onclick = () => { seq = null; start(n); };
+        row.append(b);
+      }
+      all.append(row);
+    }
+    const presets = $('presets');
+    for (const [k, v] of Object.entries(PRESETS)) {
+      const b = document.createElement('button');
+      b.textContent = k;
+      b.onclick = () => { palette = Object.assign({}, v); syncColors(); };
+      presets.append(b);
+    }
+    const map = { 'c-eye': 'eye', 'c-glow': 'glow', 'c-accent': 'accent', 'c-bg': 'background' };
+    for (const [id, key] of Object.entries(map)) $(id).oninput = () => { palette[key] = $(id).value; };
+    syncColors();
+    $('d-batt').oninput = () => { $('d-batt-v').textContent = +$('d-batt').value < 0 ? 'demo sweep' : `${$('d-batt').value}%`; };
+    for (const id of ['d-batt', 'd-chg', 'd-5h', 'd-wk', 'd-temp', 'd-code', 'd-ping', 'd-notif']) $(id).addEventListener('input', syncProviders);
+    $('loadrefs').onclick = () => {
+      const base = 'https://raw.githubusercontent.com/HamzaYslmn/esplink-mcp-robot/main/docs/';
+      for (const g of ['pip-eyes.gif', 'zen.gif', 'blackhole.gif', 'smoking.gif']) {
+        const img = document.createElement('img');
+        img.src = base + g;
+        img.alt = g;
+        img.title = g;
+        $('refs').append(img);
+      }
+      $('loadrefs').disabled = true;
+    };
+    window.addEventListener('resize', resize);
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.key === 'ArrowRight') $('next').click();
+      if (e.key === 'ArrowLeft') $('prev').click();
+      if (e.key === ' ') { e.preventDefault(); $('pause').click(); }
+    });
+  }
+
+  function syncColors() {
+    const hex = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#000000');
+    $('c-eye').value = hex(palette.eye);
+    $('c-glow').value = hex(palette.glow);
+    $('c-accent').value = hex(palette.accent);
+    $('c-bg').value = hex(palette.background);
+  }
+
+  LC.loadEffects().then(() => {
+    if (params.get('sheet')) { renderSheet(params.get('sheet')); return; }
+    face = LC.createFace({ providers: currentProviders() });
+    window.face = face;
+    buildUI();
+    resize();
+    face.update(0);
+    start(params.get('fx') || 'neutral');
+    requestAnimationFrame(tick);
+  });
+})();
+</script>
+</body>
+</html>

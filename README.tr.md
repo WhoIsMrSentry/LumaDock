@@ -79,7 +79,7 @@ LumaDock, Apple'ın popüler "Dynamic Island" (Dinamik Ada) deneyimini Windows 1
 | **GitHub Merkezi & CI Analizi** | Canlı katkı haritası ve seriler (PAT, `gh` CLI veya herkese açık profil), inceleme bekleyen PR'lar, son yıldızlar, hatalı Actions CI logu -> AI aktarım ve Uptime izleyici. |
 | **2FA Kasası & Dev Araçları** | Çevrimdışı şifreli TOTP (ekrandan QR okuma ve AES-256-GCM `.lumavault` yedekleme), API istemcisi, Webhook dinleyici, Cron/Regex test, Port/Docker/SSH Tünelleri ve Dosya Kilitleri. |
 | **Pencere Stüdyosu, Kesit & Ses** | Çizim/Sansür destekli Ekran Kesiti (Kutu, Ok, Adım `1,2,3`, Bulanıklaştırma, Sabitleme, OCR/AI), Renk Seçici & Cetvel, Mikrofonlu Ekran Kaydedici ve Uygulama Bazlı Ses Mikseri. |
-| **Özel Ayarlar Uygulaması** | Canlı maskot önizlemesi, açık/koyu tema, özel HEX Buddy renkleri, ses paketleri ve SHA-256 doğrulamalı otomatik güncelleyici. |
+| **Özel Ayarlar Uygulaması** | Canlı maskot önizlemesi, açık/koyu tema, özel HEX Buddy renkleri, ses paketleri ve arka planda otomatik güncelleme (yalnızca değişen bloklar, kapanışta kurulum; beta kanalı). |
 
 ---
 

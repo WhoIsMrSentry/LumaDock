@@ -22,6 +22,7 @@ const {
 } = require('./src/main/darwin-helpers.cjs');
 if (process.platform === 'linux') guardStdioStreams();
 if (process.platform === 'darwin') enhanceMacPath();
+require('./src/main/dev-isolation.cjs'); // LUMADOCK_USER_DATA: a separate userData for dev/screenshot runs
 require('./src/main/tray-main.cjs'); // first: tray icon + only one LumaDock at a time
 require('./src/main/island-window-main');
 const {
@@ -52,6 +53,7 @@ const {
   buildLyricsQueries,
   parseLrcLines,
   classifySpotifyPlaylistsError,
+  describeSpotifyForbidden,
   renderSpotifyCallbackHtml,
   parseSpotifyPlaylistInput,
   collectPagedSpotifyTracks,
@@ -63,6 +65,7 @@ require('./src/main/project-mode-main');
 require('./src/main/ai-monitor-main.cjs');
 require('./src/main/extras-main.cjs');
 require('./src/main/settings-app-main.cjs'); // LumaDock Settings: settings as their own app
+require('./src/main/updater.cjs').start(); // updates from GitHub releases (electron-updater; old updater on macOS)
 require('./src/main/license-main.cjs'); // packs bought on lumadock.app: which extra apps are open
 
 if (process.platform === 'win32') {
@@ -2308,8 +2311,10 @@ function clampNumber(
 // SPOTIFY
 // ============================================================
 
+const SPOTIFY_CALLBACK_PORT = 8888;
+
 const SPOTIFY_REDIRECT_URI =
-  'http://127.0.0.1:8888/callback';
+  `http://127.0.0.1:${SPOTIFY_CALLBACK_PORT}/callback`;
 
 
 const SPOTIFY_SCOPES = [
@@ -3216,10 +3221,11 @@ async function exchangeSpotifyCode(
   if (
     !response.ok
   ) {
+    const detail = String(data?.error_description || data?.error || '');
     throw new Error(
-      data?.error_description ||
-      data?.error ||
-      i18n.t('spotify.errors.connectFailed')
+      /redirect/i.test(detail)
+        ? i18n.t('spotify.errors.redirectUriMismatch', { uri: SPOTIFY_REDIRECT_URI })
+        : detail || i18n.t('spotify.errors.connectFailed')
     );
   }
 
@@ -3649,7 +3655,7 @@ async function spotifyConnect(options = {}) {
                 reject,
 
                 new Error(
-                  i18n.t('spotify.errors.authTimedOut')
+                  i18n.t('spotify.errors.authTimedOut', { uri: SPOTIFY_REDIRECT_URI })
                 )
               );
             },
@@ -3662,16 +3668,19 @@ async function spotifyConnect(options = {}) {
           'error',
 
           error => {
+            // The redirect URI registered at Spotify names this exact port, so another port cannot be used.
             finish(
               reject,
-              error
+              error?.code === 'EADDRINUSE' || error?.code === 'EACCES'
+                ? new Error(i18n.t('spotify.errors.callbackPortInUse', { port: SPOTIFY_CALLBACK_PORT }))
+                : error
             );
           }
         );
 
 
         server.listen(
-          8888,
+          SPOTIFY_CALLBACK_PORT,
           '127.0.0.1',
 
           async () => {
@@ -3848,12 +3857,19 @@ async function spotifyApi(
     !response.ok
   ) {
     const plainErr = typeof data === 'string' ? data.trim().slice(0, 140) : '';
-    const err = new Error(
+    const rawMessage =
       data?.error?.message ||
       plainErr ||
-      `Spotify HTTP ${response.status}`
-    );
+      `Spotify HTTP ${response.status}`;
+    const friendly = response.status === 403
+      ? describeSpotifyForbidden(
+          `${rawMessage} ${data?.error?.reason || ''}`,
+          { isCustom: isCustomSpotifyClientId(), redirectUri: SPOTIFY_REDIRECT_URI }
+        )
+      : '';
+    const err = new Error(friendly || rawMessage);
     err.status = response.status;
+    if (friendly) err.friendly = true;
     throw err;
   }
 

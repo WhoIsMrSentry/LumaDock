@@ -22,6 +22,16 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
+      - name: Tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/v') && matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          # latest.yml carries package.json's version: a different tag would publish an update no copy ever sees.
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [ "v$PKG_VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $PKG_VERSION"
+            exit 1
+          fi
       - name: Compile macOS native helpers
         if: matrix.os == 'macos-latest'
         run: npm run build:mac-native
@@ -55,12 +65,21 @@ jobs:
           if ($env:SPOTIFY_ID) {
             @{ spotifyClientId = $env:SPOTIFY_ID.Trim() } | ConvertTo-Json | Set-Content -Encoding UTF8 src/main/build-config.json
           }
-      - run: npx electron-builder --win nsis portable zip --publish never
+      - name: Keep only the Windows x64 Codex runtime
+        run: node scripts/ci/prepare-codex-runtime.cjs win32 x64
+      - run: npx electron-builder --win nsis portable zip --x64 --publish never
+      - name: Verify packed app (Codex + hook scripts unpacked)
+        run: node scripts/ci/verify-packaged-app.cjs dist/win-unpacked/resources win32 x64
+      # Auto-update (electron-updater): latest.yml says which installer is newest, the .blockmap files let
+      # installed copies download only the changed blocks, and app-update.yml inside the app points at the feed.
       - name: Prepare upload directory
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release-win | Out-Null
-          Get-ChildItem dist -File | Where-Object { $_.Extension -in '.exe', '.zip' } | Copy-Item -Destination release-win/
+          Get-ChildItem dist -File | Where-Object { $_.Extension -in '.exe', '.zip', '.blockmap' -or $_.Name -like 'latest*.yml' } | Copy-Item -Destination release-win/
+          foreach ($f in 'dist/win-unpacked/resources/app-update.yml', 'release-win/latest.yml') { if (-not (Test-Path $f)) { throw "update metadata missing: $f" } }
+          if (-not (Get-ChildItem release-win -Filter 'LumaDock-Setup-*.exe.blockmap')) { throw 'NSIS .blockmap missing' }
+          Get-ChildItem release-win | Format-Table Name, Length
       - uses: actions/upload-artifact@v4
         with:
           name: win-dist
@@ -126,13 +145,27 @@ jobs:
           if [ -n "$SPOTIFY_ID" ]; then
             node -e 'require("fs").writeFileSync("src/main/build-config.json", JSON.stringify({ spotifyClientId: process.env.SPOTIFY_ID.trim() }) + "\n")'
           fi
-      - name: Build Linux packages (AppImage, deb, rpm, pacman, tar.gz)
-        run: npx electron-builder --linux --publish never
+      # One architecture per run: each installer must carry the Codex binary (ChatGPT) for its own CPU,
+      # and npm ci on this x64 runner only installs the x64 one.
+      - name: Build Linux x64 packages (AppImage, deb, rpm, pacman, tar.gz)
+        run: |
+          node scripts/ci/prepare-codex-runtime.cjs linux x64
+          npx electron-builder --linux --x64 --publish never
+          node scripts/ci/verify-packaged-app.cjs dist/linux-unpacked/resources linux x64
+      - name: Build Linux arm64 packages (AppImage, deb, rpm, tar.gz)
+        run: |
+          node scripts/ci/prepare-codex-runtime.cjs linux arm64
+          npx electron-builder --linux AppImage deb rpm tar.gz --arm64 --publish never
+          node scripts/ci/verify-packaged-app.cjs dist/linux-arm64-unpacked/resources linux arm64
       - name: Prepare upload directory
         shell: bash
         run: |
           mkdir -p release-linux
-          find dist -maxdepth 1 -type f \( -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' -o -name '*.pacman' -o -name '*.tar.gz' \) -exec cp {} release-linux/ \;
+          find dist -maxdepth 1 -type f \( -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' -o -name '*.pacman' -o -name '*.tar.gz' -o -name '*.blockmap' -o -name 'latest*.yml' \) -exec cp {} release-linux/ \;
+          # auto-update metadata for the AppImages (their blockmap is inside the AppImage itself)
+          for f in release-linux/latest-linux.yml release-linux/latest-linux-arm64.yml dist/linux-unpacked/resources/app-update.yml dist/linux-arm64-unpacked/resources/app-update.yml; do
+            test -f "$f" || { echo "update metadata missing: $f"; exit 1; }
+          done
           ls -lh release-linux/
       - uses: actions/upload-artifact@v4
         with:
@@ -178,8 +211,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
+          # v2.0.0-beta.1 and the like are prereleases: only copies on the beta channel update to them
+          PRERELEASE=""
+          case "$TAG" in *-*) PRERELEASE="--prerelease" ;; esac
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber --repo "${{ github.repository }}"
+            # an existing release keeps the right channel too (stable copies must never get a beta)
+            gh release edit "$TAG" --repo "${{ github.repository }}" --prerelease="$([ -n "$PRERELEASE" ] && echo true || echo false)"
           else
-            gh release create "$TAG" release-assets/* --repo "${{ github.repository }}" --title "LumaDock $TAG" --generate-notes
+            gh release create "$TAG" release-assets/* --repo "${{ github.repository }}" --title "LumaDock $TAG" --generate-notes $PRERELEASE
           fi

@@ -287,18 +287,7 @@ async function getNews() {
 }
 handleIpc('settings-app:news', e => fromApp(e) ? getNews() : null);
 
-const compareVersions = (a, b) => {
-  const parse = v => {
-    const clean = String(v || '').trim().replace(/^v/i, '');
-    const [core, pre = ''] = clean.split('-', 2);
-    const nums = core.split('.').map(n => parseInt(n, 10) || 0);
-    const preNum = pre ? (parseInt((pre.match(/(\d+)/) || [])[1], 10) || 0) : Number.MAX_SAFE_INTEGER;
-    return [nums[0] || 0, nums[1] || 0, nums[2] || 0, pre ? 0 : 1, preNum];
-  };
-  const x = parse(a), y = parse(b);
-  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
-  return 0;
-};
+const { compareVersions } = require('./updater.cjs');
 const isAllowedExternalUrl = url => /^https:\/\/(github\.com\/(WhoIsMrSentry\/LumaDock|lumadock\/lumadock)|lumadock\.app)(\/|$)/.test(String(url || ''));
 
 async function verifyInstallerChecksum({ buf, installerAsset, assets = [], fetchText }) {
@@ -334,7 +323,9 @@ async function verifyInstallerChecksum({ buf, installerAsset, assets = [], fetch
   return true;
 }
 
-// Auto-Updater: checks latest GitHub release/commit, verifies checksum & downloads installer
+// The old updater, now for macOS only (updater.cjs calls it there; Windows and Linux use electron-updater).
+// It stays as it was until LumaDock has its own mac updater: checks the latest GitHub release/commit,
+// verifies the checksum, downloads the dmg and opens it.
 let updateState = { status: 'idle', tag: '', hash: '', progress: 0, error: '' };
 async function checkAndApplyUpdate(silent = false) {
   try {
@@ -357,30 +348,16 @@ async function checkAndApplyUpdate(silent = false) {
     }
 
     const assets = latest?.assets || [];
-    const pickAsset = () => {
-      const archTag = process.arch === 'arm64' ? 'arm64' : 'x64';
-      if (process.platform === 'darwin') {
-        return assets.find(a => new RegExp(`${archTag}\\.dmg$`, 'i').test(a.name))
-          || assets.find(a => /\.dmg$/i.test(a.name));
-      }
-      if (process.platform === 'win32') {
-        return assets.find(a => /setup.*\.exe$/i.test(a.name))
-          || assets.find(a => /\.exe$/i.test(a.name));
-      }
-      if (process.platform === 'linux' && process.env.APPIMAGE) {
-        return assets.find(a => new RegExp(`${archTag}\\.AppImage$`, 'i').test(a.name))
-          || assets.find(a => /\.AppImage$/i.test(a.name));
-      }
-      return null;
-    };
-    const installerAsset = pickAsset();
+    const archTag = process.arch === 'arm64' ? 'arm64' : 'x64';
+    const installerAsset = assets.find(a => new RegExp(`${archTag}\\.dmg$`, 'i').test(a.name))
+      || assets.find(a => /\.dmg$/i.test(a.name));
     if (!installerAsset?.url) {
       updateState = { status: 'available_web', tag: latestTag, hash: remoteHash, progress: 0, url: latest?.url || `https://github.com/${GITHUB_REPO}/releases` };
       return { ok: true, status: 'available_web', tag: latestTag, hash: remoteHash, url: updateState.url };
     }
 
     updateState = { status: 'downloading', tag: latestTag, hash: remoteHash, progress: 10, error: '' };
-    const ext = path.extname(installerAsset.name) || (process.platform === 'darwin' ? '.dmg' : '.exe');
+    const ext = path.extname(installerAsset.name) || '.dmg';
     const targetFile = path.join(os.tmpdir(), `LumaDock-Setup-${latestTag.replace(/[^\w.-]/g, '_')}${ext}`);
     const resp = await net.fetch(installerAsset.url, { headers: { 'User-Agent': 'LumaDock' } });
     if (!resp.ok) throw new Error(t('settings.downloadFailed', { status: resp.status }));
@@ -399,38 +376,20 @@ async function checkAndApplyUpdate(silent = false) {
     });
 
     fs.writeFileSync(targetFile, buf);
-    if (process.platform === 'linux') { try { fs.chmodSync(targetFile, 0o755); } catch {} }
     updateState = { status: 'ready', tag: latestTag, hash: remoteHash, progress: 100, targetFile };
-    if (!silent) {
-      if (process.platform === 'darwin') {
-        await shell.openPath(targetFile);
-      } else if (process.platform === 'linux') {
-        const { spawn } = require('node:child_process');
-        spawn(targetFile, [], { detached: true, stdio: 'ignore' }).unref();
-        setTimeout(() => app.quit(), 1500);
-      } else {
-        const { spawn } = require('node:child_process');
-        spawn(targetFile, ['/SILENT'], { detached: true, stdio: 'ignore' }).unref();
-        setTimeout(() => app.quit(), 1500);
-      }
-    }
+    if (!silent) await shell.openPath(targetFile);
     return { ok: true, status: 'ready', tag: latestTag, hash: remoteHash, targetFile };
   } catch (err) {
     updateState = { status: 'error', error: err?.message || String(err) };
     return { ok: false, error: updateState.error };
   }
 }
-handleIpc('settings-app:update-check', async (_e, silent) => checkAndApplyUpdate(silent));
-handleIpc('settings-app:update-state', () => updateState);
-if (app && ipcMain) {
-  // Auto-check periodically in background every 4 hours
-  setInterval(() => { checkAndApplyUpdate(true).catch(() => {}); }, 4 * 60 * 60 * 1000).unref?.();
-  setTimeout(() => { checkAndApplyUpdate(true).catch(() => {}); }, 30000).unref?.(); // 30s after startup
-}
+// settings-app:update-check / update-state, the 30 s and 4 h checks: updater.cjs (it calls this on macOS)
+const legacyMacUpdater = { check: silent => checkAndApplyUpdate(silent), state: () => updateState };
 // only our own pages (GitHub releases/commits, download, site)
 onIpc('settings-app:open-url', (e, url) => { if (fromApp(e) && isAllowedExternalUrl(url)) shell.openExternal(url); });
 
-module.exports = { open, isAllowedExternalUrl, compareVersions, verifyInstallerChecksum };
+module.exports = { open, isAllowedExternalUrl, compareVersions, verifyInstallerChecksum, legacyMacUpdater };
 
 // tests: SETTINGS_DEBUG=<folder> opens the app on Home and Connections and saves pictures (never touches Claude Code or Codex files)
 if (process.env.SETTINGS_DEBUG) app.whenReady().then(() => setTimeout(async () => {

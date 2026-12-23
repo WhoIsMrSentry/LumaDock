@@ -168,9 +168,12 @@ test('status line prints usage and forwards it to the ring; your own status line
     hub.apply({ session_id: 's', hook_event_name: 'UserPromptSubmit' });
     const input = JSON.stringify({ session_id: 's', context_window: { used_percentage: 8.4 },
       rate_limits: { five_hour: { used_percentage: 23.5, resets_at: Math.floor(Date.now() / 1000) + 3600 }, seven_day: { used_percentage: 41.2 } } });
-    const { execFileSync } = require('node:child_process');
-    const isolatedEnv = { ...process.env, APPDATA: t.dir, XDG_CONFIG_HOME: t.dir };
-    const out = execFileSync(process.execPath, [path.join(__dirname, '..', 'src', 'main', 'lumadock-statusline.cjs'), token], { input, encoding: 'utf8', env: isolatedEnv });
+    // Async: the hook server runs in this process and answers with the status line text.
+    const { execFile } = require('node:child_process');
+    const out = await new Promise((resolve, reject) => {
+      const child = execFile(process.execPath, [path.join(__dirname, '..', 'src', 'main', 'lumadock-statusline.cjs'), token], { encoding: 'utf8' }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
+      child.stdin.end(input);
+    });
     assert.equal(out.trim(), 'LumaDock · 5h: 24% · week: 41% · context: 8% used');
     const usage = await waitFor(() => {
       const u = hub.view().usage;

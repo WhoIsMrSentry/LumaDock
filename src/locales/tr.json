@@ -57,6 +57,13 @@
     "settingsDescription": "LumaDock Ayarları: bağlantılar, Robo, gardırop ve fazlası",
     "bringToFront": "Adayı Öne Getir"
   },
+  "updater": {
+    "downloading": "Güncelleme indiriliyor %{pct}",
+    "ready": "Güncelleme hazır · Yeniden başlat",
+    "availableManual": "LumaDock v{version} çıktı · İndir",
+    "trayRestart": "Yeniden Başlat ve Güncelle (v{version})",
+    "trayDownload": "v{version} Sürümünü İndir…"
+  },
   "status": {
     "working": "Çalışıyor",
     "busy": "Meşgul",
@@ -531,15 +538,20 @@
     "callbackBodySuccess": "Bu sekmeyi kapatıp LumaDock'a dönebilirsiniz.",
     "callbackBodyFail": "Lütfen LumaDock üzerinden tekrar deneyin.",
     "errors": {
+      "premiumRequired": "Spotify, çalma kontrolüne yalnızca Premium hesaplarda izin veriyor.",
+      "userNotRegisteredCustom": "Bu Spotify hesabı, Spotify uygulamanızın kullanıcı listesinde değil. developer.spotify.com/dashboard → uygulamanız → User Management bölümünden bu Spotify hesabının e-posta adresini ekleyin.",
+      "userNotRegistered": "Bu Spotify hesabı, LumaDock'un ortak Spotify uygulamasının kullanıcı listesinde değil (Spotify, Development Mode'da en fazla 5 kullanıcıya izin veriyor). Kendi Spotify uygulamanızı oluşturup (Spotify bunun için Premium hesap istiyor) Client ID'sini Ayarlar → Bağlantılar bölümüne girin (Redirect URI: {uri}).",
+      "redirectUriMismatch": "Spotify yönlendirme adresini reddetti. developer.spotify.com/dashboard üzerindeki Spotify uygulamanıza Redirect URI olarak tam olarak şunu ekleyin: {uri}",
+      "callbackPortInUse": "{port} numaralı port başka bir program tarafından kullanılıyor (örneğin Jupyter Notebook). Spotify girişi tam olarak bu portu gerektiriyor: o programı kapatıp tekrar deneyin.",
       "invalidClientId": "Geçersiz Client ID formatı (32 karakterlik hexadecimal kod olmalı).",
-      "dpapiUnavailable": "Windows güvenli depolama kullanılamıyor.",
+      "dpapiUnavailable": "Sistemin güvenli depolama alanı (Keychain, Credential Manager veya Secret Service) kullanılamıyor.",
       "connectFailed": "Spotify bağlantısı kurulamadı.",
       "refreshFailed": "Spotify token yenileme başarısız.",
       "setClientIdFirst": "Önce Ayarlar → Bağlantılar bölümünden Spotify Client ID girin.",
       "invalidCallback": "Geçersiz Spotify geri çağrısı.",
       "authCancelled": "Spotify bağlantısı iptal edildi.",
       "noAuthCode": "Spotify yetkilendirme kodu alınamadı.",
-      "authTimedOut": "Spotify bağlantısı zaman aşımına uğradı.",
+      "authTimedOut": "Spotify girişi zaman aşımına uğradı. Tarayıcıda bir Spotify hatası gördüyseniz (örneğin \"Invalid redirect URI\"), Spotify uygulamanızın Redirect URI listesine {uri} adresini ekleyip tekrar deneyin.",
       "rateLimited": "Spotify istek sınırı aşıldı, lütfen biraz bekleyin.",
       "notConnected": "Spotify henüz bağlanmadı.",
       "invalidPlaylistClip": "Panoda geçerli Spotify çalma listesi bağlantısı bulunamadı. Spotify'da playlist'e sağ tık -> Paylaş -> Bağlantıyı Kopyala yapın.",
@@ -991,6 +1003,10 @@
     "loginAlreadyOpen": "Zaten açık bir ChatGPT girişi var.",
     "loginCancelled": "ChatGPT girişi iptal edildi.",
     "noDeviceCode": "ChatGPT giriş kodu döndürmedi. Cihaz kodu ile girişin hesabınız veya çalışma alanınız için açık olduğunu doğrulayın.",
+    "codexRuntimeMissing": "Bu LumaDock kurulumunda ChatGPT bileşeni eksik ({platform}). Lütfen LumaDock'un en son sürümünü yeniden kurun.",
+    "browserLoginDialogMessage": "ChatGPT'ye tarayıcınızdan giriş yapın",
+    "browserLoginDialogDetail": "Bu hesapta cihaz kodu ile giriş açık değil; LumaDock bu yüzden normal OpenAI giriş sayfasını açıyor. Bağlantı tamamlanana kadar LumaDock'u açık tutun.",
+    "browserLoginDialogOpenBtn": "Tarayıcıyı Aç",
     "untrustedLoginUrl": "Giriş bağlantısı OpenAI'a ait değil.",
     "loginDialogTitle": "LumaDock · ChatGPT Bağlama",
     "loginDialogMessage": "Tek kullanımlık giriş kodunuz: {code}",
@@ -1574,17 +1590,35 @@
         "Şifreli 2FA TOTP kodları, gizli kasa ve parola üretici."
       ]
     },
-    "updateAvailable": "Yeni sürüm / commit mevcut: {version}",
+    "updateAvailable": "Yeni sürüm mevcut: {version}",
     "upToDateVersion": "Güncelsiniz: v{version}{hash}",
     "currentUpdating": "Mevcut: v{version}{hash} · Otomatik güncelleniyor",
-    "syncedWithGithub": "GitHub WhoIsMrSentry/LumaDock ile senkronize{remoteHash}",
-    "remoteHashTag": "(uzak: {hash})",
+    "releasesOnly": "WhoIsMrSentry/LumaDock etiketli sürümleri 4 saatte bir kontrol edilir",
     "updateNowBtn": "Şimdi Güncelle",
     "checkUpdatesBtn": "Güncelleme Kontrol",
-    "checkingGithubToast": "GitHub kontrol ediliyor (sürüm & commit hash)…",
+    "checkingGithubToast": "GitHub sürümleri kontrol ediliyor…",
     "upToDateToast": "Güncelsiniz: v{version}{hash} doğrulandı.",
     "downloadingUpdate": "Güncelleme indiriliyor…",
-    "updateReady": "Güncelleme hazır, yükleniyor…",
+    "updateReady": "Güncelleme kurulmaya hazır.",
+    "updateDownloadingTitle": "v{version} indiriliyor: %{pct}",
+    "updateReadyTitle": "v{version} kurulmaya hazır",
+    "installsOnQuit": "LumaDock kapanınca kurulur ya da şimdi yeniden başlatın.",
+    "restartToUpdateBtn": "Yeniden Başlat ve Güncelle",
+    "manualUpdateHint": "Bu kopya ({type}) kendini güncelleyemez: yeni sürümü GitHub'dan indirin.",
+    "downloadBtn": "İndir",
+    "betaChannel": "Beta güncellemeler",
+    "betaOnToast": "Beta güncellemeler açık",
+    "betaOffToast": "Beta güncellemeler kapalı: yalnızca kararlı sürümler",
+    "updateCheckFailed": "Güncelleme kontrolü başarısız: {error}",
+    "installTypes": {
+      "portable": "taşınabilir",
+      "zip": "zip",
+      "archive": "tar.gz",
+      "deb": "deb",
+      "rpm": "rpm",
+      "pacman": "pacman",
+      "dev": "kaynak kod"
+    },
     "downloadFailed": "İndirme başarısız: {status}",
     "checksumUnavailable": "Güncelleme doğrulama toplamı alınamadı.",
     "checksumMismatch": "İndirilen kurulum dosyasının doğrulama toplamı eşleşmiyor.",
@@ -1822,5 +1856,24 @@
     "browse": "Gözat",
     "scan": "Tara",
     "uptimeEmpty": "Henüz izlenen servis yok."
+  },
+  "nav": {
+    "now": "Şimdi",
+    "media": "Medya",
+    "ai": "AI",
+    "shelf": "Raf",
+    "tools": "Araçlar"
+  },
+  "launcher": {
+    "title": "Araçlar",
+    "subtitle": "Tüm araçlar tek yerde, gruplu. Ctrl+Alt+Space her şeyi bulur.",
+    "search": "Araç ara…",
+    "groups": {
+      "dev": "Geliştirici",
+      "screen": "Ekran",
+      "everyday": "Günlük"
+    },
+    "empty": "“{q}” ile eşleşen araç yok.",
+    "edit": "Uygulamaları seç"
   }
 }

@@ -8,6 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 const readline = require('readline');
 const { t } = require('../shared/i18n.cjs');
+const { toUnpackedPath } = require('./bundled-runtime.cjs');
 
 let child = null;
 let starting = null;
@@ -61,9 +62,7 @@ function nativeRuntime() {
       projectRequire.resolve('@openai/codex/package.json')
     );
   } catch {
-    throw new Error(
-      t('ai.installCodex')
-    );
+    throw runtimeMissing(platform);
   }
 
   const roots = [];
@@ -94,7 +93,8 @@ function nativeRuntime() {
       ['bin', 'codex-path'],
       ['codex', 'path']
     ]) {
-      const executable = path.join(base, bin, name);
+      // Packaged builds: the binary sits in app.asar.unpacked, and spawn() cannot start it from app.asar.
+      const executable = toUnpackedPath(path.join(base, bin, name));
 
       if (
         fs.existsSync(executable) &&
@@ -102,14 +102,21 @@ function nativeRuntime() {
       ) {
         return {
           executable,
-          helpers: path.join(base, helpers)
+          helpers: toUnpackedPath(path.join(base, helpers))
         };
       }
     }
   }
 
-  throw new Error(
-    'Codex binary missing. Run: npm.cmd install @openai/codex --save --include=optional'
+  throw runtimeMissing(platform);
+}
+
+// End users cannot run npm: tell them the build is incomplete. Developers get the install hint.
+function runtimeMissing(platform) {
+  return new Error(
+    app.isPackaged
+      ? t('ai.codexRuntimeMissing', { platform })
+      : t('ai.installCodex')
   );
 }
 
@@ -390,7 +397,7 @@ async function start(retry = false) {
 
     const overrides = [
       'forced_login_method="chatgpt"',
-      'cli_auth_credentials_store="keyring"',
+      'cli_auth_credentials_store="auto"',
       'model_provider="openai"',
       'features.shell_tool=false',
       'features.unified_exec=false',
@@ -614,6 +621,56 @@ function peek() {
   return null;
 }
 
+// Only OpenAI's own sign-in pages may be opened.
+function trustedLoginUrl(value) {
+  let url;
+
+  try {
+    url = new URL(String(value || ''));
+  } catch {
+    throw new Error(t('ai.untrustedLoginUrl'));
+  }
+
+  if (
+    url.protocol !== 'https:' ||
+    ![
+      'auth.openai.com',
+      'chatgpt.com'
+    ].includes(url.hostname)
+  ) {
+    throw new Error(
+      t('ai.untrustedLoginUrl')
+    );
+  }
+
+  return url;
+}
+
+// Starts one sign-in attempt and listens for its completion before the request is sent
+// (the notification may arrive before the RPC response).
+async function beginLogin(attempt, params) {
+  const waiter = waitFor(
+    'account/login/completed',
+    params =>
+      !attempt.id ||
+      params.loginId === attempt.id,
+    900000
+  );
+
+  attempt.waiter = waiter;
+
+  try {
+    return await request(
+      'account/login/start',
+      params,
+      60000
+    );
+  } catch (error) {
+    waiter.cancel(error);
+    throw error;
+  }
+}
+
 async function login() {
   if (loginPending) {
     throw new Error(
@@ -637,24 +694,26 @@ async function login() {
 
   const attempt = loginPending;
 
-  const waiter = waitFor(
-    'account/login/completed',
-    params =>
-      !attempt.id ||
-      params.loginId === attempt.id,
-    900000
-  );
-
-  attempt.waiter = waiter;
-
   try {
-    const result = await request(
-      'account/login/start',
-      { type: 'chatgptDeviceCode' },
-      60000
-    );
+    let result;
 
-    attempt.id = result.loginId;
+    try {
+      result = await beginLogin(
+        attempt,
+        { type: 'chatgptDeviceCode' }
+      );
+    } catch (error) {
+      // Device code sign-in must be switched on in ChatGPT's security settings (or by a workspace
+      // admin). Many new accounts have it off: fall back to the regular browser sign-in.
+      if (attempt.cancelled || child == null) throw error;
+
+      result = await beginLogin(
+        attempt,
+        { type: 'chatgpt' }
+      );
+    }
+
+    attempt.id = result?.loginId || null;
 
     if (attempt.cancelled) {
       throw new Error(
@@ -662,45 +721,57 @@ async function login() {
       );
     }
 
-    if (
-      result.type !== 'chatgptDeviceCode' ||
-      !attempt.id ||
-      !result.userCode
-    ) {
+    const deviceCode =
+      result?.type === 'chatgptDeviceCode' &&
+      attempt.id &&
+      result.userCode;
+
+    const browser =
+      result?.type === 'chatgpt' &&
+      attempt.id &&
+      result.authUrl;
+
+    if (!deviceCode && !browser) {
       throw new Error(
         t('ai.noDeviceCode')
       );
     }
 
-    const url = new URL(result.verificationUrl);
+    const url = trustedLoginUrl(
+      deviceCode ? result.verificationUrl : result.authUrl
+    );
 
-    if (
-      url.protocol !== 'https:' ||
-      ![
-        'auth.openai.com',
-        'chatgpt.com'
-      ].includes(url.hostname)
-    ) {
-      throw new Error(
-        t('ai.untrustedLoginUrl')
-      );
-    }
-
-    const choice = await dialog.showMessageBox({
-      type: 'info',
-      title: t('ai.loginDialogTitle'),
-      message:
-        t('ai.loginDialogMessage', { code: result.userCode }),
-      detail:
-        t('ai.loginDialogDetail'),
-      buttons: [
-        t('ai.loginDialogCopyBtn'),
-        t('common.cancel')
-      ],
-      defaultId: 0,
-      cancelId: 1,
-      noLink: true
-    });
+    const choice = await dialog.showMessageBox(
+      deviceCode
+        ? {
+            type: 'info',
+            title: t('ai.loginDialogTitle'),
+            message:
+              t('ai.loginDialogMessage', { code: result.userCode }),
+            detail:
+              t('ai.loginDialogDetail'),
+            buttons: [
+              t('ai.loginDialogCopyBtn'),
+              t('common.cancel')
+            ],
+            defaultId: 0,
+            cancelId: 1,
+            noLink: true
+          }
+        : {
+            type: 'info',
+            title: t('ai.loginDialogTitle'),
+            message: t('ai.browserLoginDialogMessage'),
+            detail: t('ai.browserLoginDialogDetail'),
+            buttons: [
+              t('ai.browserLoginDialogOpenBtn'),
+              t('common.cancel')
+            ],
+            defaultId: 0,
+            cancelId: 1,
+            noLink: true
+          }
+    );
 
     if (
       choice.response !== 0 ||
@@ -712,11 +783,13 @@ async function login() {
       );
     }
 
-    clipboard.writeText(result.userCode);
+    if (deviceCode) {
+      clipboard.writeText(result.userCode);
+    }
 
     await shell.openExternal(url.href);
 
-    const completed = await waiter.promise;
+    const completed = await attempt.waiter.promise;
 
     if (!completed.success) {
       throw new Error(
@@ -741,7 +814,7 @@ async function login() {
 
     return account;
   } catch (error) {
-    waiter.cancel(error);
+    attempt.waiter?.cancel(error);
 
     if (attempt.id) {
       await request('account/login/cancel', {
@@ -934,7 +1007,7 @@ function fixInFolder(dir, prompt, images = [], sandbox = 'workspace-write') {
   }
   const out = path.join(folder(), `fix-${Date.now()}.txt`);
   const args = ['exec', '--skip-git-repo-check', '--ephemeral', '--sandbox', sandbox === 'read-only' ? 'read-only' : 'workspace-write', '-C', dir, '-o', out,
-    '-c', 'forced_login_method="chatgpt"', '-c', 'cli_auth_credentials_store="keyring"', '-c', 'features.hooks=false', '-c', 'web_search="disabled"',
+    '-c', 'forced_login_method="chatgpt"', '-c', 'cli_auth_credentials_store="auto"', '-c', 'features.hooks=false', '-c', 'web_search="disabled"',
     ...images.flatMap(file => ['-i', file]), '-'];
   return new Promise((resolve, reject) => {
     const running = spawn(runtime.executable, args, { cwd: dir, env, windowsHide: true, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });

@@ -11,10 +11,10 @@
 
   const style = document.createElement('style');
   style.textContent = `
-#lumadock-github{position:absolute;z-index:60;display:none;color:#f4f7ef;font:12px/1.4 "Segoe UI Variable Text","Segoe UI",sans-serif;pointer-events:auto}
+#lumadock-github{position:absolute;z-index:60;display:none;color:#f4f7ef;font:12px/1.4 "Inter Variable","Segoe UI Variable Text","Segoe UI",sans-serif;pointer-events:auto}
 #lumadock-github *{box-sizing:border-box}
 #lumadock-github .gh-tabs{display:flex;gap:4px;margin-top:8px;flex-wrap:nowrap;flex:none}
-#lumadock-github .gh-btn{border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#171c17;color:#dfe7da;padding:4px 8px;font:600 10.5px "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
+#lumadock-github .gh-btn{border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#171c17;color:#dfe7da;padding:4px 8px;font:600 10.5px "Inter Variable","Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
 #lumadock-github .gh-btn:hover{background:#232b22;color:#fff}
 #lumadock-github .gh-btn.on,#lumadock-github .gh-btn.pri{background:#c6e994;color:#11180d;border-color:#c6e994}
 #lumadock-github .gh-btn.bad{background:rgba(255,95,86,.14);border-color:rgba(255,95,86,.35);color:#ffaba3}
@@ -32,7 +32,7 @@
 #lumadock-github .gh-row:hover{background:rgba(255,255,255,.08)}
 #lumadock-github .gh-row b{font-size:11.5px;color:#f2f5ef}
 #lumadock-github .gh-row small{color:#8f998d;font-size:10px}
-#lumadock-github input{border:1px solid rgba(255,255,255,.11);border-radius:9px;background:#0b0e0b;color:#fff;padding:5px 8px;font:11.5px "Segoe UI",sans-serif;outline:none;user-select:text}`;
+#lumadock-github input{border:1px solid rgba(255,255,255,.11);border-radius:9px;background:#0b0e0b;color:#fff;padding:5px 8px;font:11.5px "Inter Variable","Segoe UI",sans-serif;outline:none;user-select:text}`;
   document.head.appendChild(style);
 
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

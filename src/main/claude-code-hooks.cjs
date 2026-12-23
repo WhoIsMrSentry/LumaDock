@@ -9,6 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { randomBytes, timingSafeEqual } = require('node:crypto');
 const { questionFrom } = require('./ai-monitor-model.cjs');
+const { nodeScriptCommand, detectScriptRunner } = require('./bundled-runtime.cjs');
 const { t } = require('../shared/i18n.cjs');
 
 const PORT = Number(process.env.LUMADOCK_HOOK_PORT) || 47823;
@@ -111,10 +112,33 @@ function createHub(options = {}) {
     return fresh;
   }
 
+  // ---- hook scripts ----
+  // Claude Code runs our two scripts with its own shell, outside LumaDock. They are copied to userData so
+  // their path never points into app.asar (unreadable for outside programs), a translocated or AppImage mount
+  // (a new random path on every launch) or an install folder that an update replaces.
+  let runner = options.scriptRunner || null;
+  const scriptRunner = () => (runner ||= detectScriptRunner());
+  const hookScriptsDir = () => path.join(userData, 'hooks');
+  const installedScript = source => path.join(hookScriptsDir(), path.basename(source));
+  function ensureHookScripts() {
+    fs.mkdirSync(hookScriptsDir(), { recursive: true });
+    for (const source of [REPLY_SCRIPT, STATUS_SCRIPT]) {
+      const target = installedScript(source);
+      const content = fs.readFileSync(source, 'utf8');
+      let current = null;
+      try { current = fs.readFileSync(target, 'utf8'); } catch {}
+      if (current !== content) {
+        fs.writeFileSync(target + '.tmp', content, { mode: 0o644 });
+        fs.renameSync(target + '.tmp', target);
+      }
+    }
+  }
+  const scriptCommand = source => nodeScriptCommand(installedScript(source), [token()], scriptRunner());
+
   // ---- settings.json ----
   const isReplyHook = hook => hook?.type === 'command' && typeof hook.command === 'string' && hook.command.includes('lumadock-reply');
   const isOurs = hook => (typeof hook?.url === 'string' && hook.url.startsWith('http://127.0.0.1:') && hook.url.includes(ROUTE)) || isReplyHook(hook);
-  const replyCommand = () => `node "${REPLY_SCRIPT}" ${token()}`;
+  const replyCommand = () => scriptCommand(REPLY_SCRIPT);
   function readSettings() {
     try { return JSON.parse(fs.readFileSync(settingsFile, 'utf8')); }
     catch (error) { if (error.code === 'ENOENT') return {}; throw new Error(t('monitor.errors.claudeSettingsInvalidJson')); }
@@ -127,7 +151,7 @@ function createHub(options = {}) {
   }
   // Our status line forwards your 5-hour / weekly usage. A status line you made yourself is never replaced.
   const isOurStatus = line => typeof line?.command === 'string' && line.command.includes('lumadock-statusline');
-  const statusCommand = () => `node "${STATUS_SCRIPT}" ${token()}`;
+  const statusCommand = () => scriptCommand(STATUS_SCRIPT);
   function statusOk() {
     try { const line = readSettings().statusLine; return !line || !isOurStatus(line) ? Boolean(line) : line.command === statusCommand(); }
     catch { return false; }
@@ -165,7 +189,7 @@ function createHub(options = {}) {
     if (settings.hooks && !Object.keys(settings.hooks).length) delete settings.hooks;
   }
   function install() {
-    const settings = readSettings(); strip(settings); settings.hooks ||= {};
+    const settings = readSettings(); ensureHookScripts(); strip(settings); settings.hooks ||= {};
     for (const event of EVENTS) {
       const hook = { type: 'http', url: hookUrl(), timeout: event === 'PermissionRequest' ? PERMISSION_WAIT_S + 5 : 2, headers: { 'X-LumaDock-Token': token() } };
       (settings.hooks[event] ||= []).push({ hooks: [hook] });
@@ -476,6 +500,7 @@ function createHub(options = {}) {
   }
   function start(fallbackQueue = null) {
     if (server) return;
+    if (ours().length) { try { ensureHookScripts(); } catch {} } // refresh the copied scripts after an update
     if (ours().length && !installed()) { try { install(); } catch {} } // upgrade an older LumaDock install
     const expected = Buffer.from(token());
     server = http.createServer((req, res) => {
@@ -496,7 +521,12 @@ function createHub(options = {}) {
             if (s) learnPid(s, data.pid); // for "jump to terminal"
             holdReply(String(data.session_id || ''), res); held = true;
           }
-          else if (route === STATUS_ROUTE) applyUsage(data);
+          else if (route === STATUS_ROUTE) {
+            applyUsage(data);
+            // The status line script prints this; it has no translations of its own.
+            res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }).end(JSON.stringify({ line: statusLineText(data) }));
+            held = true;
+          }
           else {
             const m = /[?&]agent=(codex|gemini|cursor)(?:&|$)/.exec(String(req.url));
             held = apply(data, res, m ? m[1] : 'claude');
@@ -576,6 +606,17 @@ function createHub(options = {}) {
 }
 
 // Groups for "what Claude did" (read 3 · edited 2 · ran 1 ...).
+// Text the Claude Code status line shows, in the island's language (the script itself has no translations).
+function statusLineText(usage = {}) {
+  const parts = ['LumaDock'];
+  const num = value => (Number.isFinite(value) ? Math.round(value) : null);
+  const fiveHour = num(usage.five_hour?.used), week = num(usage.seven_day?.used), context = num(usage.context);
+  if (fiveHour != null) parts.push(t('monitor.statusLineFiveHour', { pct: fiveHour }));
+  if (week != null) parts.push(t('monitor.statusLineWeek', { pct: week }));
+  if (context != null) parts.push(t('monitor.statusLineContext', { pct: context }));
+  return parts.join(' · ');
+}
+
 function toolKind(tool) {
   if (tool === 'Read') return 'read';
   if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(tool)) return 'edit';
@@ -630,4 +671,4 @@ function errorLabel(type) {
   return key ? t(key) : String(type || t('status.unknown'));
 }
 
-module.exports = { createHub, EVENTS, CODEX_EVENTS, GEMINI_EVENTS, CURSOR_EVENTS, PORT, HOOK_URL };
+module.exports = { createHub, statusLineText, EVENTS, CODEX_EVENTS, GEMINI_EVENTS, CURSOR_EVENTS, PORT, HOOK_URL };
