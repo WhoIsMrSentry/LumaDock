@@ -167,7 +167,7 @@ function parsePublicContributionsHtml(html) {
 }
 
 function setupGitHub(electron, deps) {
-  const { safeStorage, net, BrowserWindow } = electron;
+  const { app, safeStorage, net, BrowserWindow } = electron;
   const { handleBoth, send, readJson, writeJson, resolvedRepoDir } = deps;
 
   const encrypt = val => {
@@ -203,6 +203,7 @@ function setupGitHub(electron, deps) {
     if (manualToken) {
       return { token: manualToken, username: cfg.username || '', source: 'token' };
     }
+    if (app?.lumadockIsolated) ghCliToken = ''; // a test run (dev-isolation.cjs): not the account of whoever runs it
     if (ghCliToken === null) {
       ghCliToken = await execFileText('gh', ['auth', 'token'], 2500);
       if (ghCliToken && !cfg.username) {

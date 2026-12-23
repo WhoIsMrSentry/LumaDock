@@ -284,7 +284,7 @@ function createLanDropManager(i18n) {
 
 function setupDevTools(electron, deps) {
   const { app, clipboard } = electron;
-  const { handle, send, readJson, writeJson, getTray, onAppQuit } = deps;
+  const { handle, send, readJson, writeJson, shelf, onAppQuit } = deps;
   const i18n = require('../shared/i18n.cjs');
   const lanDrop = createLanDropManager(i18n);
 
@@ -472,10 +472,8 @@ function setupDevTools(electron, deps) {
 
   // ---------- 5. LAN AirDrop QR Drop ----------
   handle('extras:lan-share-start', async payload => {
-    const tray = getTray ? getTray() : [];
-    const reqPaths = Array.isArray(payload?.paths) && payload.paths.length ? payload.paths : (payload?.path ? [payload.path] : tray);
-    const valid = reqPaths.filter(p => tray.includes(p));
-    return { share: await lanDrop.start(valid.length ? valid : reqPaths) };
+    // Only what is on the shelf can be shared, never any path that is asked for.
+    return { share: await lanDrop.start(shelf.mine(Array.isArray(payload?.paths) && payload.paths.length ? payload.paths : shelf.paths())) };
   });
   handle('extras:lan-share-stop', async () => ({ share: await lanDrop.stop() }));
   handle('extras:lan-share-status', async () => ({ share: lanDrop.status() }));

@@ -4,8 +4,10 @@
 //
 //   ld.pages.define('tools', {
 //     height: 300,                         // island height while this page is open (optional)
+//     views: ['more'],                     // other views this same page shows as well (optional)
+//     shouldShow(view) {},                 // false hides the page for a moment (optional)
 //     render(root) { root.innerHTML = … }, // once, on first open
-//     onEnter(root) {}, onLeave(root) {},  // every open / close
+//     onEnter(root, view) {}, onLeave(root) {},  // every open / close (and every change between its views)
 //     onTick(root) {}                      // every frame while shown (keep it cheap)
 //   });
 //   ld.pages.open('tools')                 // = setView('tools'), expanding the island if needed
@@ -24,22 +26,24 @@
     root.dataset.view = view;
     Object.assign(root.style, { position: 'absolute', display: 'none', zIndex: '12', overflow: 'hidden' });
     document.body.appendChild(root);
-    PAGE.addView(view, page.height);
+    const views = [view, ...(page.views || [])];
+    for (const v of views) PAGE.addView(v, page.height);
     let rendered = false;
     PAGE.mount({
       root,
-      views: [view],
+      views,
       minHeight: page.minHeight || 200,
-      onEnter: () => {
+      shouldShow: page.shouldShow,
+      onEnter: shown => {
         if (!rendered) { rendered = true; page.render?.(root); }
         ld.motion?.enter(root);
-        page.onEnter?.(root);
-        ld.bus?.emit('page:enter', { view });
+        page.onEnter?.(root, shown);
+        ld.bus?.emit('page:enter', { view: shown });
       },
-      onLeave: () => { page.onLeave?.(root); ld.bus?.emit('page:leave', { view }); },
+      onLeave: left => { page.onLeave?.(root); ld.bus?.emit('page:leave', { view: left }); },
       onTick: shown => { if (shown && rendered) page.onTick?.(root); }
     });
-    defined.set(view, { root, page });
+    for (const v of views) defined.set(v, { root, page });
     return root;
   }
 

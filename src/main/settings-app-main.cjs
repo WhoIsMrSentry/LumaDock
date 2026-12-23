@@ -1,8 +1,8 @@
 // @ts-nocheck
-// LumaDock Settings: settings as their own app, with a big live Robo who shows off every choice.
+// LumaDock Settings: settings as their own app, with your character live next to every choice.
 // Opened from the island's gear (settings-bridge-ui.js) or from the tray menu (tray-main.cjs).
-// The settings code itself stays in the island: this window asks it for the lists and passes clicks on.
-const { app, BrowserWindow, ipcMain, net, shell, dialog } = require('electron');
+// The options themselves live in the island: this window (src/ui/settings/) asks for them and sends back what you change.
+const { app, BrowserWindow, ipcMain, net, shell, dialog, globalShortcut } = require('electron');
 const path = require('node:path');
 const { t, setLanguage } = require('../shared/i18n.cjs');
 
@@ -20,9 +20,10 @@ const fromIsland = e => /mascot\.html/.test(e.senderFrame?.url || '');
 const faceWanted = on => island()?.webContents.executeJavaScript(`window.__lumadockFaceForSettings = ${on ? 'true' : 'false'}`).catch(() => {});
 
 let theme = 'dark';
-const TABS = ['home', 'connect', 'apps', 'news', 'character', 'wardrobe', 'general', 'ai'];
+const TABS = ['home', 'connect', 'ai', 'apps', 'studio', 'character', 'general', 'island', 'notify', 'news'];
 function open(tab) {
   if (tab === 'karakter') tab = 'character';
+  if (tab === 'wardrobe') tab = 'studio';
   tab = TABS.includes(tab) ? tab : '';
   if (win && !win.isDestroyed()) {
     if (win.isMinimized()) win.restore();
@@ -50,6 +51,7 @@ function open(tab) {
   }
   win.loadFile(path.join(ROOT, 'settings-app.html'), tab ? { query: { tab } } : {});
   win.once('ready-to-show', () => { win.show(); win.focus(); });
+  win.on('blur', () => pauseShortcuts(false));
   win.on('show', () => faceWanted(true));
   win.on('hide', () => faceWanted(false));
   win.on('minimize', () => faceWanted(false));
@@ -74,30 +76,34 @@ function open(tab) {
       });
   });
   win.on('closed', () => {
-    win = null; dirty = false; closing = false; faceWanted(false);
+    win = null; dirty = false; closing = false; faceWanted(false); pauseShortcuts(false);
     island()?.webContents.executeJavaScript('window.__lumadockSettingsClosed?.()').catch(() => {}); // an unsaved draft is gone
   });
   // links in settings (for example "how to get your calendar link") open in the browser
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) require('electron').shell.openExternal(url); return { action: 'deny' }; });
 }
 
-// Ask the island: a list, or a click on one of its options (it answers with the fresh list).
+// Ask the island, or give it a change; it always answers with how things are now.
 async function relay(req) {
   const isl = island();
   if (!isl) return { ok: false, error: t('settings.wait') };
   try { return { ok: true, ...(await isl.webContents.executeJavaScript(`window.__lumadockRemoteSettings(${JSON.stringify(req)})`)) }; }
   catch (error) { const msg = error instanceof Error ? error.message : String(error); return { ok: false, error: msg.slice(0, 200) }; }
 }
+// Only plain data of a sensible size; the island decides what is a real option, colour or accessory (settings/options.js, character/look.js).
+const cleanLook = look => { try { const s = JSON.stringify(look); return look && typeof look === 'object' && !Array.isArray(look) && s.length < 4000 ? JSON.parse(s) : undefined; } catch { return undefined; } };
+const KINDS = ['options', 'set', 'reset', 'demo', 'test', 'shortcut', 'power', 'save', 'discard', 'look', 'play', 'sound', 'apps'];
+const word = (v, max) => (typeof v === 'string' ? v.slice(0, max) : undefined);
 const clean = req => ({
-  kind: ['click', 'apps', 'app', 'save', 'discard', 'set-pref'].includes(req?.kind) ? req.kind : 'list',
-  id: typeof req?.id === 'string' ? req.id.slice(0, 20) : undefined,
+  kind: KINDS.includes(req?.kind) ? req.kind : 'options',
+  id: word(req?.id, 24),
+  key: word(req?.key, 32),
+  value: typeof req?.value === 'boolean' || Number.isFinite(req?.value) ? req.value : word(req?.value, 2000),
   on: req?.on === true,
-  which: (req?.which === 'character' || req?.which === 'karakter') ? 'character' : 'general',
-  index: Number.isInteger(req?.index) ? req.index : undefined,
-  row: Number.isInteger(req?.row) ? req.row : undefined,
-  key: typeof req?.key === 'string' ? req.key.slice(0, 32) : undefined,
-  value: typeof req?.value === 'string' ? req.value.slice(0, 40) : undefined,
-  values: Object.fromEntries(Object.entries(req?.values || {}).filter(([k, v]) => /^tc-in-[\w-]+$/.test(k) && typeof v === 'string').map(([k, v]) => [k, v.slice(0, 2000)]))
+  look: cleanLook(req?.look),
+  name: word(req?.name, 24),
+  gesture: word(req?.gesture, 24),
+  ms: Number.isFinite(req?.ms) ? req.ms : undefined
 });
 
 onIpc('settings-app:open', (e, tab) => { if (fromIsland(e)) open(tab); });
@@ -110,7 +116,9 @@ handleIpc('settings-app:get', async (e, req) => {
   }
   return r;
 });
-onIpc('settings-app:dirty', (e, on) => { if (fromApp(e)) dirty = !!on; }); // the AI choice is a draft in the app itself
+// While you press a new shortcut the current ones must not go off.
+const pauseShortcuts = on => { try { globalShortcut?.setSuspended?.(on); } catch {} };
+onIpc('settings-app:recording', (e, on) => { if (fromApp(e)) pauseShortcuts(on === true); });
 onIpc('settings-app:theme', (e, name) => {
   if (!fromApp(e) || !THEMES[name]) return;
   theme = name;
@@ -391,35 +399,6 @@ onIpc('settings-app:open-url', (e, url) => { if (fromApp(e) && isAllowedExternal
 
 module.exports = { open, isAllowedExternalUrl, compareVersions, verifyInstallerChecksum, legacyMacUpdater };
 
-// tests: SETTINGS_DEBUG=<folder> opens the app on Home and Connections and saves pictures (never touches Claude Code or Codex files)
-if (process.env.SETTINGS_DEBUG) app.whenReady().then(() => setTimeout(async () => {
-  const fs = require('node:fs'), wait = ms => new Promise(r => setTimeout(r, ms));
-  const shot = async name => { const img = await win.webContents.capturePage(); fs.writeFileSync(path.join(process.env.SETTINGS_DEBUG, name + '.png'), img.toPNG()); console.log('SETTINGS shot', name); };
-  const js = code => win.webContents.executeJavaScript(code);
-  open(); await wait(4000); await js(`setTheme('dark'); 1`); await wait(300); await shot('h1-home');
-  await js(`document.querySelector('nav button[data-tab="connect"]').click(); 1`); await wait(1500); await shot('h2-connect');
-  await js(`document.querySelector('[data-cx="chatgpt"]')?.click(); 1`); await wait(3000); await shot('h3-chatgpt-on');
-  console.log('SETTINGS cx', await js(`JSON.stringify(cxs.list.map(c => c.id + ':' + c.on + ':' + c.state))`));
-  await js(`document.querySelector('[data-cx="chatgpt"]')?.click(); 1`); await wait(1000);
-  await js(`document.querySelector('nav button[data-tab="ai"]').click(); 1`); await wait(2500); await shot('h4-ai');
-  console.log('SETTINGS done'); app.exit(0);
-}, 6000));
-
-// tests: SETTINGS_TOUR=<folder> saves a picture of every page, dark and light (only looks, never clicks options)
-if (process.env.SETTINGS_TOUR) app.whenReady().then(() => setTimeout(async () => {
-  const fs = require('node:fs'), wait = ms => new Promise(r => setTimeout(r, ms)), out = process.env.SETTINGS_TOUR;
-  const js = code => win.webContents.executeJavaScript(code);
-  open(); await wait(4000);
-  for (const mode of (process.env.SETTINGS_TOUR_THEMES || 'dark,light').split(',')) {
-    await js(`setTheme(${JSON.stringify(mode)}); 1`);
-    for (const t of TABS) {
-      await js(`document.querySelector('nav [data-tab="${t}"]')?.click(); 1`); await wait(t === 'news' ? 3500 : 1600);
-      const img = await win.webContents.capturePage(); fs.writeFileSync(path.join(out, `${mode}-${t}.png`), img.toPNG());
-    }
-  }
-  console.log('TOUR done'); app.exit(0);
-}, 6000));
-
 // video: VIDEO_REC=<folder> opens the app and plays a short tour while saving every frame (for the LumaDock reel).
 // Only the test profile is used for this; Claude Code and Codex are never switched (that would change their files).
 if (process.env.VIDEO_REC) app.whenReady().then(() => setTimeout(async () => {
@@ -427,21 +406,20 @@ if (process.env.VIDEO_REC) app.whenReady().then(() => setTimeout(async () => {
   fs.mkdirSync(path.join(out, 'app'), { recursive: true });
   const js = code => win.webContents.executeJavaScript(code);
   open(); await wait(4500);
-  await js(`setTheme('dark'); 1`); await wait(500);
+  await js(`LumaSettings.setTheme('dark'); 1`); await wait(500);
   const marks = [], frames = [], t0 = Date.now(); let n = 0, rec = true;
   const mark = name => { marks.push({ name, t: (Date.now() - t0) / 1000 }); console.log('VIDEO', name); };
   (async () => { while (rec) { const img = await win.webContents.capturePage(); const file = String(n++).padStart(5, '0') + '.jpg'; fs.writeFileSync(path.join(out, 'app', file), img.toJPEG(92)); frames.push((Date.now() - t0) / 1000); } })();
   const click = sel => js(`document.querySelector(${JSON.stringify(sel)})?.click(); 1`);
   mark('home'); await wait(4200);
-  mark('connect'); await click('nav button[data-tab="connect"]'); await wait(1600);
+  mark('connect'); await click('nav [data-tab="connect"]'); await wait(1600);
   await click('[data-cx="chatgpt"]'); await wait(1300); await click('[data-cx="claude"]'); await wait(2200);
-  mark('wardrobe'); await click('nav button[data-tab="wardrobe"]'); await wait(1400);
-  await click('.paint[data-value="rose"]'); await wait(1100); await click('.outfit[data-value="hat"]'); await wait(1100);
-  await click('.outfit[data-value="shades"]'); await wait(1100); await click('.outfit[data-value="crown"]'); await wait(1100);
-  await click('.paint[data-value="ice"]'); await wait(1300);
-  mark('theme'); await click('nav button[data-tab="home"]'); await wait(1200); await js(`setTheme('light'); 1`); await wait(2000); await js(`setTheme('dark'); 1`); await wait(1500);
+  mark('studio'); await click('nav [data-tab="studio"]'); await wait(1800);
+  await click('[data-species="fox"]'); await wait(1200); await click('[data-species="penguin"]'); await wait(1200);
+  await click('[data-panel="clothes"]'); await wait(700); await click('[data-item="head:crown"]'); await wait(1100); await click('[data-item="neck:scarf"]'); await wait(1300);
+  mark('theme'); await click('nav [data-tab="home"]'); await wait(1200); await js(`LumaSettings.setTheme('light'); 1`); await wait(2000); await js(`LumaSettings.setTheme('dark'); 1`); await wait(1500);
   mark('end'); rec = false; await wait(400);
   fs.writeFileSync(path.join(out, 'app.json'), JSON.stringify({ marks, frames }));
-  await js(`cancelAll && cancelAll(); 1`).catch(() => {}); await click('[data-cx="chatgpt"]'); await click('[data-cx="claude"]'); await wait(800);
+  await js(`LumaSettings.cancel(); 1`).catch(() => {}); await click('[data-cx="chatgpt"]'); await click('[data-cx="claude"]'); await wait(800);
   app.exit(0);
 }, 6000));

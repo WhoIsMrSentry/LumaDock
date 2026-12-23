@@ -289,7 +289,7 @@
 
   /** A per-play 'L' scratch layer for the swatter (rebuilt if the device scale changes). */
   function _layer(store, W, H) {
-    if (!store.lay || store.lay.scale !== LC.FRAME.scale) store.lay = LC.newImage('L', [W, H]);
+    if (!store.lay || store.lay.scale !== LC.FRAME.scale) store.lay = LC.newImage('L', [W, H], 0, { persistent: true });
     return store.lay.clear();
   }
 

@@ -1,11 +1,11 @@
-// The settings app (settings-app.html): the island's lists and clicks, the AI choice, our news, and Robo's live face.
+// The Settings window (settings-app.html): the options that live in the island, the AI choice, our news, and your character's live face.
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('settingsApp', {
   i18nBundle: () => ipcRenderer.sendSync('i18n:get-bundle'),
   i18nSetLang: lang => ipcRenderer.invoke('i18n:set-lang', lang),
   onI18nChanged: callback => { const fn = (_e, data) => callback(data); ipcRenderer.on('i18n:lang-changed', fn); return () => ipcRenderer.removeListener('i18n:lang-changed', fn); },
   get: req => ipcRenderer.invoke('settings-app:get', req),
-  dirty: on => ipcRenderer.send('settings-app:dirty', !!on),
+  recording: on => ipcRenderer.send('settings-app:recording', on === true), // a new shortcut is being pressed
   theme: name => ipcRenderer.send('settings-app:theme', name),
   news: () => ipcRenderer.invoke('settings-app:news'),
   updateCheck: silent => ipcRenderer.invoke('settings-app:update-check', silent),
@@ -37,7 +37,6 @@ contextBridge.exposeInMainWorld('settingsApp', {
     chatgptCancel: () => ipcRenderer.invoke('ai-settings:chatgpt-cancel'),
     chatgptLogout: () => ipcRenderer.invoke('ai-settings:chatgpt-logout')
   },
-  displays: () => ipcRenderer.invoke('island:displays'),
   github: {
     summary: force => ipcRenderer.invoke('github:summary', { force: Boolean(force) }),
     configGet: () => ipcRenderer.invoke('github:config-get'),

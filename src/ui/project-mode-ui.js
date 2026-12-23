@@ -527,17 +527,7 @@
     }
   }
 
-  function settings() {
-    localStorage.setItem('lumadock:settings-tab', 'ai');
-
-    window.dispatchEvent(
-      new CustomEvent('lumadock:open-ai-settings')
-    );
-
-    try {
-      setView('settings');
-    } catch {}
-  }
+  function settings() { window.lumadock.settingsOpen?.('ai'); }
 
   function render() {
     const ready = Boolean(ai?.ready);

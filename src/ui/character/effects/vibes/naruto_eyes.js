@@ -69,7 +69,7 @@
     const rw = pyRound(w);
     const rh = pyRound(h);
     if (!img || rw < 4 || rh < 3) return;                           // mid-blink sliver: leave it plain
-    if (!store.mask || store.mask.scale !== img.scale) store.mask = new LC.Surface(LC.W, LC.H, { scale: img.scale });
+    if (!store.mask || store.mask.scale !== img.scale) store.mask = new LC.Surface(LC.W, LC.H, { scale: img.scale, persistent: true });
     const mask = store.mask;
     mask.clear();
     paint(new Pen(mask.draw, x + w / 2, y + h / 2, w / 38, Math.min(w, h * 1.05) / 38), eye);

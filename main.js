@@ -4828,9 +4828,10 @@ function createMascot() {
   );
 
 
-  setMascotInteractive(
-    false
-  );
+  // Clicks beside the island go to the apps below from the start. (The whole invisible window caught them until
+  // the mouse had been on the island once.) macOS manages its own regions, see darwinHitRegionsManaged.
+  mascotInteractive = false;
+  if (process.platform !== 'darwin') mascotWindow.setIgnoreMouseEvents(true, { forward: true });
 
 
   positionMascot();

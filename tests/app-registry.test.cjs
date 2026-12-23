@@ -22,18 +22,16 @@ test('apps are listed by section, Tools group, then order; disabled apps are lef
   assert.deepEqual(reg.list({ section: 'media' }).map(a => a.id), ['spotify']);
 });
 
-test('open() navigates to the view or runs the action; aliases and legacy keys resolve', () => {
+test('open() navigates to the view or runs the action; aliases resolve', () => {
   const { reg, opened } = registry();
   let ran = 0;
-  reg.register({ id: 'net', view: 'net', aliases: ['cpu'], key: 'netApp' });
+  reg.register({ id: 'net', view: 'net', aliases: ['cpu'] });
   reg.register({ id: 'picker', run: () => { ran++; } });
   assert.equal(reg.open('cpu'), true);
   assert.equal(reg.open('picker'), true);
   assert.equal(reg.open('nope'), false);
   assert.deepEqual(opened, ['net']);
   assert.equal(ran, 1);
-  assert.equal(reg.byKey('netApp').id, 'net');
-  assert.equal(reg.byKey('pickerApp').id, 'picker');
   assert.equal(reg.byView('net').id, 'net');
 });
 
@@ -45,7 +43,7 @@ test('view() resolves live values and never throws on a broken status', () => {
   assert.equal(reg.view('tray').status, '1 files');
   n = 3;
   assert.equal(reg.view('tray').status, '3 files');
-  assert.equal(reg.view('tray').key, 'trayApp');
+  assert.equal(reg.view('tray').tint, '#7ab8ff');
   assert.equal(reg.view('broken').status, '');
 });
 

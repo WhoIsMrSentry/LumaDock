@@ -192,7 +192,7 @@
   }
   function snapshot(st, img) {
     if (!st.snap || st.snap.scale !== img.scale || st.snap.pw !== img.pw || st.snap.ph !== img.ph) {
-      st.snap = new LC.Surface(img.w, img.h, { mode: img.mode, scale: img.scale });
+      st.snap = new LC.Surface(img.w, img.h, { mode: img.mode, scale: img.scale, persistent: true });
     }
     const c = st.snap.ctx;
     c.setTransform(1, 0, 0, 1, 0, 0);

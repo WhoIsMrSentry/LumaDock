@@ -1,9 +1,9 @@
 'use strict';
-// The one list of LumaDock apps. Every surface (Tools launcher, home widgets, shortcuts, command palette,
+// The one list of LumaDock apps. Every surface (Tools launcher, command palette, back buttons of the tool pages,
 // Settings → Apps, compact live activities) reads apps from here instead of keeping its own copy.
 //
-//   ld.apps.register({ id, name, icon, canvasIcon, tint, section, group, view | run, key, status, live, order })
-//   ld.apps.list({ section, group, includeDisabled })   ld.apps.get(id)   ld.apps.byKey(key)   ld.apps.open(id)
+//   ld.apps.register({ id, name, icon, tint, section, group, view | run, status, live, order })
+//   ld.apps.list({ section, group, includeDisabled })   ld.apps.get(id)   ld.apps.open(id)
 //
 // section: where it lives in the island ('media' | 'ai' | 'shelf' | 'tools' | 'system').
 // group:   for the Tools launcher ('dev' | 'screen' | 'everyday').
@@ -53,8 +53,8 @@
       if (!a) return null;
       let status = '';
       try { status = String(read(a.status) ?? ''); } catch { status = ''; }
-      return { id: a.id, name: String(read(a.name) ?? a.id), icon: a.icon, canvasIcon: a.canvasIcon || a.icon, tint: read(a.tint) || '#c6e994',
-        status, section: a.section, group: a.group || '', key: a.key || `${a.id}App`, view: a.view || '' };
+      return { id: a.id, name: String(read(a.name) ?? a.id), icon: a.icon, tint: read(a.tint) || '#c6e994',
+        status, section: a.section, group: a.group || '', view: a.view || '' };
     }
 
     function open(id, ...args) {
@@ -74,7 +74,6 @@
     return {
       SECTIONS, GROUPS, register, list, view, open, live, isEnabled,
       get: id => resolve(id),
-      byKey: key => [...apps.values()].find(a => (a.key || `${a.id}App`) === key) || null,
       byView: v => [...apps.values()].find(a => a.view === v) || null,
       ids: () => sort([...apps.values()]).map(a => a.id)
     };

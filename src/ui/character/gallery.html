@@ -52,6 +52,16 @@
     </div>
     <div id="status"></div>
     <div class="panel" style="margin-top:10px">
+      <h2>Species &amp; Accessories (6 species + 6 slots)</h2>
+      <div class="row" id="species-bar"></div>
+      <div class="row" id="acc-bar"></div>
+      <div class="row">
+        <label>body <input type="color" id="c-body" value="#f2f7ff"></label>
+        <button id="acc-clear">clear accessories</button>
+        <button id="species-reset">species defaults</button>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:10px">
       <h2>Gestures &amp; reactions (play over the current face)</h2>
       <div class="row chips" id="moves"></div>
     </div>
@@ -114,6 +124,9 @@
 
 <script src="core.js"></script>
 <script src="engine.js"></script>
+<script src="draw.js"></script>
+<script src="accessories.js"></script>
+<script src="species.js"></script>
 <script>
 (function () {
   'use strict';
@@ -128,6 +141,16 @@
     'Light': { eye: '#18202c', glow: 'transparent', accent: '#ff6a00', background: '#f2f4f7' },
   };
   let palette = Object.assign({}, PRESETS['Luma cyan']);
+  let currentSpecies = params.get('species') || 'face';
+  let bodyColor = '#f2f7ff';
+  const accessories = {
+    head: params.get('head') || 'none',
+    face: params.get('face') || 'none',
+    neck: params.get('neck') || 'none',
+    hand: params.get('hand') || 'none',
+    back: params.get('back') || 'none',
+    aura: params.get('aura') || 'none',
+  };
 
   // demo providers from the gallery's controls: an empty control removes its provider so the
   // effect falls back to its own synthetic default (a provider that returns null means "no data").
@@ -171,14 +194,36 @@
     face.play(name, params.get('gesture') || 'none');
     let t = 0;
     const t0 = performance.now();
+    const sheetSpecies = params.get('species') || '';
     for (const tt of times) {
       while (t + 1e-9 < tt) { t = Math.min(tt, t + 1 / fps); face.update(t); if (t < tt) face.draw(scratch(), { width: 128, height: 64, palette, pixelRatio: scale }); }
       const fig = document.createElement('figure');
       const cv = document.createElement('canvas');
       cv.width = 128 * scale; cv.height = 64 * scale;
-      face.draw(cv.getContext('2d'), { width: cv.width, height: cv.height, palette, pixelRatio: 1, glow: params.get('glow') !== '0' });
+      const g2 = cv.getContext('2d');
+      if (sheetSpecies && sheetSpecies !== 'face' && LC.species) {
+        g2.fillStyle = palette.background || '#04080e';
+        g2.fillRect(0, 0, cv.width, cv.height);
+        const meta = LC.species.SPECIES_META[sheetSpecies] || {};
+        LC.species.drawCharacter(g2, {
+          species: sheetSpecies,
+          face,
+          nowSec: t,
+          x: cv.width / 2,
+          y: cv.height / 2,
+          size: Math.min(cv.width, cv.height) * 0.84,
+          bodyColor: params.get('body') || meta.body,
+          eyeColor: params.get('mono') ? '#ffffff' : (params.get('eye') || meta.eye),
+          accentColor: params.get('accent') || meta.accent,
+          glowColor: params.get('mono') ? '#9fdcff' : (params.get('eye') || meta.eye),
+          accessories,
+          glow: params.get('glow') !== '0',
+        });
+      } else {
+        face.draw(g2, { width: cv.width, height: cv.height, palette, pixelRatio: 1, glow: params.get('glow') !== '0' });
+      }
       const cap = document.createElement('figcaption');
-      cap.textContent = `${name} t=${tt}s  [${face.state().face}${face.state().activity ? ` / ${face.state().activity}` : ''}]`;
+      cap.textContent = `${sheetSpecies || name} t=${tt}s  [${face.state().face}${face.state().activity ? ` / ${face.state().activity}` : ''}]`;
       fig.append(cap, cv);
       sheet.append(fig);
     }
@@ -241,7 +286,26 @@
     face.update(simT);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    face.draw(ctx, { x: 0, y: 0, width: canvas.width, height: canvas.height, palette, pixelRatio: 1, glow: $('glow').checked });
+    if (currentSpecies !== 'face' && LC.species) {
+      ctx.fillStyle = palette.background || '#04080e';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      LC.species.drawCharacter(ctx, {
+        species: currentSpecies,
+        face,
+        nowSec: simT,
+        x: canvas.width / 2,
+        y: canvas.height / 2,
+        size: Math.min(canvas.width, canvas.height) * 0.82,
+        bodyColor,
+        eyeColor: palette.eye,
+        accentColor: palette.accent,
+        glowColor: palette.glow,
+        accessories,
+        glow: $('glow').checked,
+      });
+    } else {
+      face.draw(ctx, { x: 0, y: 0, width: canvas.width, height: canvas.height, palette, pixelRatio: 1, glow: $('glow').checked });
+    }
     frameMs = frameMs * 0.9 + (performance.now() - t0) * 0.1;
     const s = face.state();
     $('status').textContent =
@@ -300,6 +364,57 @@
     $('step').onclick = () => { paused = true; $('pause').textContent = '▶ resume'; simT += 1 / 30; };
     $('speed').onchange = () => { speed = +$('speed').value; };
     $('restart').onclick = () => start(current);
+    const sBar = $('species-bar');
+    if (sBar && LC.species) {
+      const choices = ['face', ...LC.species.SPECIES_LIST];
+      const applySpeciesDefaults = (sp) => {
+        const meta = LC.species.SPECIES_META[sp];
+        if (!meta) return;
+        bodyColor = meta.body;
+        palette.eye = meta.eye;
+        palette.glow = meta.eye;
+        palette.accent = meta.accent;
+        $('c-body').value = bodyColor;
+        syncColors();
+      };
+      for (const sp of choices) {
+        const b = document.createElement('button');
+        b.textContent = sp === 'face' ? 'Face only (OLED)' : sp;
+        b.dataset.sp = sp;
+        b.classList.toggle('on', currentSpecies === sp);
+        b.onclick = () => {
+          currentSpecies = sp;
+          for (const x of sBar.querySelectorAll('button')) x.classList.toggle('on', x.dataset.sp === sp);
+          if (sp !== 'face') applySpeciesDefaults(sp);
+        };
+        sBar.append(b);
+      }
+      $('species-reset').onclick = () => { if (currentSpecies !== 'face') applySpeciesDefaults(currentSpecies); };
+    }
+    const aBar = $('acc-bar');
+    if (aBar && LC.accessories) {
+      for (const [slot, items] of Object.entries(LC.accessories.SLOTS)) {
+        const lab = document.createElement('label');
+        lab.textContent = slot + ' ';
+        const sel = document.createElement('select');
+        sel.style.minWidth = '110px';
+        for (const it of items) {
+          const o = document.createElement('option');
+          o.value = it; o.textContent = it;
+          sel.append(o);
+        }
+        sel.value = accessories[slot] || 'none';
+        sel.onchange = () => { accessories[slot] = sel.value; };
+        lab.append(sel);
+        aBar.append(lab);
+      }
+      $('acc-clear').onclick = () => {
+        for (const k of Object.keys(accessories)) accessories[k] = 'none';
+        for (const s of aBar.querySelectorAll('select')) s.value = 'none';
+      };
+    }
+    $('c-body').oninput = () => { bodyColor = $('c-body').value; };
+
     const moves = $('moves');
     for (const t of ['gestures', 'reactions']) {
       for (const n of cat[t]) {

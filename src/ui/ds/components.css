@@ -101,6 +101,8 @@ ld-icon svg { width: 100%; height: 100%; display: block; fill: none; stroke: cur
 }
 .ld-input::placeholder { color: var(--ld-text-4); }
 .ld-input:focus { border-color: var(--ld-accent-line); box-shadow: 0 0 0 3px var(--ld-accent-soft); }
+/* the browser's own arrow ignores the theme */
+select.ld-input { appearance: none; padding-right: 30px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; }
 textarea.ld-input { height: auto; min-height: 72px; padding: var(--ld-space-2) var(--ld-space-3); line-height: var(--ld-lh); resize: vertical; }
 
 /* ------------------------------------------------------------------ ld-page */
@@ -223,6 +225,18 @@ ld-empty .ld-empty__icon { width: 44px; height: 44px; border-radius: 14px; displ
 ld-empty .ld-empty__title { color: var(--ld-text-strong); font-weight: var(--ld-fw-semibold); font-size: var(--ld-fs-lg); }
 ld-empty .ld-empty__text { max-width: 320px; font-size: var(--ld-fs-sm); }
 ld-empty .ld-empty__actions { display: flex; gap: var(--ld-space-2); margin-top: var(--ld-space-2); }
+
+/* ------------------------------------------------------------------ ld-hold (hold to confirm) */
+ld-hold { display: inline-flex; --tint: var(--ld-bad); }
+ld-hold .ld-hold__btn {
+  position: relative; overflow: hidden; height: var(--ld-control-h); padding: 0 var(--ld-space-4); border-radius: var(--ld-radius-sm); cursor: pointer; touch-action: none; user-select: none;
+  border: 1px solid color-mix(in srgb, var(--tint) 45%, transparent); background: color-mix(in srgb, var(--tint) 14%, transparent); color: var(--ld-text-strong);
+  font: var(--ld-fw-semibold) var(--ld-fs-sm) / 1 var(--ld-font);
+}
+ld-hold .ld-hold__fill { position: absolute; inset: 0; background: color-mix(in srgb, var(--tint) 70%, transparent); transform: scaleX(0); transform-origin: left center; }
+ld-hold:not(.is-holding) .ld-hold__fill { transition: transform var(--ld-dur) var(--ld-ease-out); }
+ld-hold .ld-hold__label { position: relative; }
+ld-hold .ld-hold__btn:disabled { opacity: .45; cursor: default; }
 
 /* ------------------------------------------------------------------ toast / sheet */
 .ld-toasts { position: fixed; z-index: var(--ld-z-toast); left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }

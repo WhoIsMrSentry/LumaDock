@@ -371,8 +371,8 @@
   /** Per-play scratch layers (rebuilt if the device scale changes). */
   function _layers(store) {
     if (!store.pool || store.pool.scale !== LC.FRAME.scale) {
-      store.pool = LC.newImage('1', [_W, _H]);
-      store.cut = LC.newImage('1', [_W, _H]);
+      store.pool = LC.newImage('1', [_W, _H], 0, { persistent: true });
+      store.cut = LC.newImage('1', [_W, _H], 0, { persistent: true });
     }
     return store;
   }

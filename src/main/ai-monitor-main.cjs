@@ -393,7 +393,11 @@ function setup(electron, options = {}) {
     'ai-monitor:hooks-seen':async () => { if (!hub) throw new Error(t('monitor.errors.notAvailable')); hub.seen(); return view(); },
     'ai-monitor:hooks-decide': async payload => {
       if (!hub) throw new Error(t('monitor.errors.notAvailable'));
-      hub.decide(String(payload?.sessionId || ''), payload?.behavior); return view();
+      hub.decide(String(payload?.sessionId || ''), payload?.behavior, { requestId: String(payload?.requestId || ''), held: payload?.held === true }); return view();
+    },
+    'ai-monitor:hooks-decide-many': async payload => {
+      if (!hub) throw new Error(t('monitor.errors.notAvailable'));
+      const r = hub.decideMany(payload?.requestIds); return { ...view(), allowed: r.allowed, skipped: r.skipped };
     },
     'ai-monitor:auto-get': async () => ({ ok: true, auto: chatSoon ? { claude: false, chatgpt: false } : { ...auto } }),
     'ai-monitor:auto-set': async payload => {

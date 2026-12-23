@@ -33,7 +33,7 @@
   function qrSprite(now) {
     const st = now.store;
     if (st.qr && st.qrKey === LC.FRAME.key) return st.qr;
-    const im = LC.newImage('1', [QR_PX, QR_PX], 0);
+    const im = LC.newImage('1', [QR_PX, QR_PX], 0, { persistent: true });
     for (let r = 0; r < N; r++) {
       const bits = QR[r];
       for (let c = 0; c < N; c++) {

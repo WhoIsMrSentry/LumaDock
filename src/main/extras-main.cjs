@@ -8,10 +8,11 @@ const os = require('node:os');
 const path = require('node:path');
 const { fileURLToPath } = require('node:url');
 const { setupDevTools } = require('./dev-tools-main.cjs');
-const { setupStudio } = require('./studio-main.cjs');
+const { setupStudio, clipPinId } = require('./studio-main.cjs');
 const { setupGitHub } = require('./github-main.cjs');
 const { setupPowerTools } = require('./power-tools-main.cjs');
 const { setupStickyNotes } = require('./sticky-notes-main.cjs');
+const { setupShelf } = require('./shelf-main.cjs');
 const { getSystemVolume, applyVolumeCommand, readLinuxBluetooth } = require('./linux-helpers.cjs');
 const { readLinuxFullscreenState } = require('./linux-window.cjs');
 const {
@@ -23,10 +24,9 @@ const {
 const { normalizeAccelerator } = require('../shared/slash-commands.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-const BLANK_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 function setup(electron) {
-  const { app, ipcMain, shell, nativeImage, BrowserWindow, dialog } = electron;
+  const { app, ipcMain, shell, nativeImage, BrowserWindow } = electron;
   const i18n = require('../shared/i18n.cjs');
   const file = name => path.join(app.getPath('userData'), name);
   const readJson = (name, fallback) => { try { return JSON.parse(fs.readFileSync(file(name), 'utf8')); } catch { return fallback; } };
@@ -51,40 +51,7 @@ function setup(electron) {
   });
   const send = (channel, data) => { for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed() && trusted({ sender: win.webContents })) win.webContents.send(channel, data); };
 
-  // ---------- file tray: remembers paths of files you drop on the island ----------
-  let tray = readJson('tray.json', []).filter(p => typeof p === 'string' && fs.existsSync(p));
-  const icons = new Map();
-  const trayView = async () => ({ files: await Promise.all(tray.map(async p => {
-    let icon = icons.get(p);
-    if (!icon) { try { icon = await app.getFileIcon(p, { size: 'normal' }); icons.set(p, icon); } catch {} }
-    let size = 0; try { size = fs.statSync(p).size; } catch {}
-    return { path: p, name: path.basename(p), icon: icon ? icon.toDataURL() : '', size };
-  })) });
-  handle('extras:tray-get', trayView);
-  handle('extras:tray-add', async payload => {
-    for (const p of (Array.isArray(payload?.paths) ? payload.paths : []).slice(0, 20)) {
-      if (typeof p === 'string' && path.isAbsolute(p) && fs.existsSync(p) && !tray.includes(p)) tray.unshift(p);
-    }
-    tray = tray.slice(0, 24); writeJson('tray.json', tray); return trayView();
-  });
-  handle('extras:tray-pick-files', async () => {
-    const pick = await dialog.showOpenDialog({ properties: ['openFile', 'multiSelections'] });
-    if (pick.canceled || !pick.filePaths?.length) return { cancelled: true, ...(await trayView()) };
-    for (const p of pick.filePaths.slice(0, 20)) {
-      if (typeof p === 'string' && path.isAbsolute(p) && fs.existsSync(p) && !tray.includes(p)) tray.unshift(p);
-    }
-    tray = tray.slice(0, 24); writeJson('tray.json', tray);
-    return trayView();
-  });
-  handle('extras:tray-remove', async payload => { tray = tray.filter(p => p !== payload?.path); writeJson('tray.json', tray); return trayView(); });
-  handle('extras:tray-open', async payload => {
-    if (!tray.includes(payload?.path)) throw new Error(i18n.t('extras.fileNotInTray'));
-    const problem = await shell.openPath(payload.path); if (problem) throw new Error(problem); return {};
-  });
-  ipcMain.on('extras:tray-drag', (event, p) => {
-    if (!trusted(event) || !tray.includes(p) || !fs.existsSync(p)) return;
-    event.sender.startDrag({ file: p, icon: icons.get(p) || nativeImage.createFromDataURL(BLANK_PNG) });
-  });
+  const shelf = setupShelf(electron, { handle, send, trusted, readJson, writeJson });
 
   // ---------- settings for calendar, weather and language ----------
   let config = readJson('extras.json', { calendarUrl: '', city: '', lang: 'en' });
@@ -442,11 +409,13 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
   });
 
   // ---------- clipboard history: last 10 copied texts & screenshots/images (memory only) ----------
-  let clips = [], lastClipText = '', lastClipImgHash = '';
+  // Every entry has an id: the list moves whenever something is copied, so a position could hit the wrong one.
+  let clips = [], clipSeq = 0, lastClipText = '', lastClipImgHash = '';
+  const clipOf = payload => { const item = clips.find(c => c.id === payload?.id); if (!item) throw new Error(i18n.t('common.notFound')); return item; };
   const clipsView = () => ({
     clips: clips.map(c => c.kind === 'image'
-      ? { kind: 'image', thumbUrl: c.thumbUrl, width: c.width, height: c.height, hash: c.hash, ocrText: c.ocrText || '', qrText: c.qrText || '', text: `${c.width}×${c.height}` }
-      : { kind: 'text', text: c.text.slice(0, 400), long: c.text.length > 400 })
+      ? { id: c.id, at: c.at, kind: 'image', thumbUrl: c.thumbUrl, width: c.width, height: c.height, hash: c.hash, ocrText: c.ocrText || '', qrText: c.qrText || '', text: `${c.width}×${c.height}` }
+      : { id: c.id, at: c.at, kind: 'text', text: c.text.slice(0, 400), long: c.text.length > 400, badge: c.kindTag || '', pinId: clipPinId(c.text) })
   });
   let clipReading = false, suppressClipHistoryUntil = 0;
   async function readClipboard(ownerProc = '') {
@@ -470,7 +439,7 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
           const res = studio?.onClipboardText?.(text, ownerProc);
           if (res?.skip) return;
           if (text.trim() && text.length <= 20000) {
-            clips = [{ kind: 'text', text, kindTag: res?.analysis?.badge || '' }, ...clips.filter(c => c.kind !== 'text' || c.text !== text)].slice(0, 10);
+            clips = [{ id: ++clipSeq, at: Date.now(), kind: 'text', text, kindTag: res?.analysis?.badge || '' }, ...clips.filter(c => c.kind !== 'text' || c.text !== text)].slice(0, 10);
             send('extras:clips', clipsView());
             return;
           }
@@ -493,7 +462,7 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
           if (png.length > 0 && png.length <= 8 * 1024 * 1024) {
             const hash = crypto.createHash('sha1').update(png).digest('hex').slice(0, 16);
             const thumb = (size.width > 260 ? img.resize({ width: 260, quality: 'good' }) : img).toDataURL();
-            const entry = { kind: 'image', png, thumbUrl: thumb, width: size.width, height: size.height, hash, sig: preSig, ocrText: '', qrText: '' };
+            const entry = { id: ++clipSeq, at: Date.now(), kind: 'image', png, thumbUrl: thumb, width: size.width, height: size.height, hash, sig: preSig, ocrText: '', qrText: '' };
             clips = [entry, ...clips.filter(c => c.kind !== 'image' || c.hash !== hash)].slice(0, 10);
             send('extras:clips', clipsView());
           }
@@ -505,8 +474,7 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
   }
   handle('extras:clips-get', async () => clipsView());
   handle('extras:clips-copy', async payload => {
-    const item = clips[Number(payload?.index)];
-    if (!item) throw new Error(i18n.t('common.notFound'));
+    const item = clipOf(payload);
     if (item.kind === 'image') {
       electron.clipboard.writeImage(nativeImage.createFromBuffer(item.png));
       lastClipImgHash = item.sig || item.hash;
@@ -518,17 +486,20 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
     return clipsView();
   });
   handle('extras:clips-clear', async () => { clips = []; return clipsView(); });
+  handle('extras:clips-remove', async payload => { clips = clips.filter(c => c.id !== payload?.id); return clipsView(); });
+  // Pinned here and not in the page: the page only knows the first 400 characters of a long text.
+  handle('extras:clips-pin', async payload => { const item = clipOf(payload); if (item.kind !== 'text') throw new Error(i18n.t('common.notFound')); return { vault: studio.pinText(item.text) }; });
 
   const devTools = setupDevTools(electron, {
     handle,
     send,
     readJson,
     writeJson,
-    getTray: () => tray,
+    shelf,
     onAppQuit: fn => app.on('before-quit', fn)
   });
   app.lumadockRecordColor = devTools.recordColor;
-  const studio = setupStudio(electron, { handle, send, readJson, writeJson, devTools, writeVolCmd });
+  const studio = setupStudio(electron, { handle, send, readJson, writeJson, devTools, writeVolCmd, shelf });
   setupGitHub(electron, {
     handleBoth,
     send,
@@ -547,10 +518,9 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
   });
 
   handle('extras:clip-ocr', async payload => {
-    const idx = Number(payload?.index);
-    const item = clips[idx];
-    if (!item || item.kind !== 'image' || !item.png) throw new Error(i18n.t('common.notFound'));
-    const tmp = path.join(os.tmpdir(), `lumadock-clip-ocr-${idx}-${Date.now()}.png`);
+    const item = clipOf(payload);
+    if (item.kind !== 'image' || !item.png) throw new Error(i18n.t('common.notFound'));
+    const tmp = path.join(os.tmpdir(), `lumadock-clip-ocr-${item.id}-${Date.now()}.png`);
     fs.writeFileSync(tmp, item.png);
     try {
       const r = await devTools.runOcrFromFile(tmp, i18n.getLanguage());
@@ -567,7 +537,7 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
     }
   });
   handle('extras:clip-set-qr', async payload => {
-    const item = clips[Number(payload?.index)];
+    const item = clips.find(c => c.id === payload?.id);
     if (item && item.kind === 'image' && typeof payload?.qrText === 'string') {
       item.qrText = payload.qrText.slice(0, 1000);
     }

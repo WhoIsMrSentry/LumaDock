@@ -257,7 +257,8 @@
   // The glow takes the colour of what happens (busy, done, error: your own traffic-light colours), and glides there softly.
   const hexRgb = hex => { const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   let glowNow = null, glowAt = 0;
-  window.__lumadockRoboStage = (area, kind = 'claude', thinking = false, tint = null) => {
+  // at: { x, y, size } where he stands (null: only the light), default bottom left
+  window.__lumadockRoboStage = (area, kind = 'claude', thinking = false, tint = null, at) => {
     const r = stageRect(area), base = STAGES[kind] || STAGES.claude, t = performance.now() / 1000;
     const want = hexRgb(tint) || base[0], dt = Math.min(0.1, t - glowAt || 0.016); glowAt = t;
     glowNow = glowNow ? glowNow.map((v, i) => v + (want[i] - v) * Math.min(1, dt * 3)) : want.slice(); // about a third of a second to change colour
@@ -276,10 +277,11 @@
     light.addColorStop(0, rgba(lightC, 0.1)); light.addColorStop(1, rgba(lightC, 0));
     ctx.fillStyle = light; ctx.fillRect(ib.x, top, ib.width, ib.height - top);
     ctx.restore();
-    const rx = r.x + 54, ry = r.y + r.height - 52;
-    drawGhost(rx, ry, 62);
-    hit.ghost = { x: rx - 36, y: ry - 34, width: 72, height: 64 };
-    if (thinking) { // a little thinking badge on his head
+    if (at === null) { hit.ghost = null; return; }
+    const rx = at?.x ?? r.x + 54, ry = at?.y ?? r.y + r.height - 52, size = at?.size ?? 62;
+    drawGhost(rx, ry, size);
+    hit.ghost = { x: rx - size * 0.58, y: ry - size * 0.55, width: size * 1.16, height: size * 1.03 };
+    if (thinking && !at) { // (at his bigger spot his face already shows it) // a little thinking badge on his head
       const bx = rx - 26, by = ry - 28, pulse = 1 + 0.08 * Math.sin(t * 6), c = rgba(lightC, 1);
       ctx.save(); ctx.beginPath(); ctx.arc(bx, by, 8.5 * pulse, 0, Math.PI * 2); ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 10; ctx.fill(); ctx.restore();
       for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(bx - 3.5 + i * 3.5, by + Math.sin(t * 8 + i) * 0.8, 1.15, 0, Math.PI * 2); ctx.fillStyle = '#2a1408'; ctx.fill(); }

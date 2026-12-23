@@ -61,7 +61,8 @@
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, px, px); ctx.restore();
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     window.__lumadockBuddyDrawing = true;
-    try { if (forApp) window.__lumadockDrawPreview(() => drawGhost(box / 2, box / 2 + 17, 112)); else drawGhost(box / 2, box / 2 + 17, 112); }
+    const size = forApp ? 112 : window.__lumadockCharacter?.size?.().buddy || 112;
+    try { if (forApp) window.__lumadockDrawPreview(() => drawGhost(box / 2, box / 2 + 17, size)); else drawGhost(box / 2, box / 2 + 17, size); }
     finally { window.__lumadockBuddyDrawing = false; ctx.restore(); }
     fctx.clearRect(0, 0, px, px); fctx.drawImage(canvas, 0, 0, px, px, 0, 0, px, px);
     ctx.putImageData(backup, 0, 0);

@@ -96,7 +96,7 @@ test('permission waits for Allow in the island and answers Claude Code; a later 
       return v.state === 'question' && v.permission ? v : null;
     }, 5000, 'permission view did not become ready');
     assert.equal(view.state, 'question'); assert.equal(view.permission.what, 'npm i');
-    hub.decide('p', 'allow');
+    hub.decide('p', 'allow', { requestId: view.permission.id });
     const answer = await (await asking).json();
     assert.deepEqual(answer, { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'allow', updatedInput: { command: 'npm i' } } } });
     assert.throws(() => hub.decide('p', 'allow'), /already answered/);
@@ -105,6 +105,65 @@ test('permission waits for Allow in the island and answers Claude Code; a later 
     await waitFor(() => hub.view().permission, 5000, 'second permission did not arrive');
     await post({ session_id: 'p', hook_event_name: 'PostToolUse', tool_name: 'Edit' });
     assert.equal(await (await second).text(), ''); assert.equal(hub.view().permission, null);
+  } finally { hub.stop(); t.cleanup(); }
+});
+
+test('an approval belongs to one request, dangerous ones must be held, and a batch allows only what was shown', async () => {
+  const t = temp();
+  setLanguage('en');
+  const hub = createHub({ userData: t.dir, settingsFile: t.settingsFile });
+  try {
+    await startListening(hub);
+    const token = fs.readFileSync(path.join(t.dir, 'claude-code-hook-token'), 'utf8');
+    const post = body => fetch('http://127.0.0.1:' + PORT + '/lumadock-hook', { method: 'POST', headers: { 'content-type': 'application/json', 'x-lumadock-token': token }, body: JSON.stringify(body) });
+    const ask = (id, tool_name, tool_input) => post({ session_id: id, cwd: '/w/' + id, hook_event_name: 'PermissionRequest', tool_name, tool_input });
+    const open = n => waitFor(() => (hub.pendingRequests().length === n ? hub.pendingRequests() : null), 5000, `${n} open requests`);
+    const body = async p => (await (await p).json()).hookSpecificOutput.decision.behavior;
+
+    // You read request A; it is answered elsewhere and B takes its place before you click.
+    const a = ask('s', 'Bash', { command: 'npm test' });
+    const [first] = await open(1);
+    assert.deepEqual([first.level, first.full, first.run], ['ok', 'npm test', true]);
+    const b = ask('s', 'Bash', { command: 'npm install evil' });
+    assert.equal(await (await a).text(), ''); // released without an answer
+    const [second] = await waitFor(() => { const l = hub.pendingRequests(); return l[0] && l[0].id !== first.id ? l : null; });
+    assert.throws(() => hub.decide('s', 'allow', { requestId: first.id }), /changed/);
+    assert.throws(() => hub.decide('s', 'allow'), /changed/);
+    hub.decide('s', 'deny', { requestId: second.id });
+    assert.equal(await body(b), 'deny');
+
+    // The danger sits after character 300: judged on all of it, and a plain click is refused.
+    const long = 'cd /w/project && ' + 'npm run build && '.repeat(25) + 'rm -rf ~/projects';
+    const c = ask('s', 'Bash', { command: long });
+    const [danger] = await open(1);
+    assert.equal(danger.level, 'danger'); assert.equal(danger.full, long); assert.ok(danger.what.length <= 300);
+    assert.throws(() => hub.decide('s', 'allow', { requestId: danger.id }), /hold/);
+    assert.throws(() => hub.decide('s', 'allow', { requestId: danger.id, held: 'yes' }), /hold/);
+
+    // Four sessions ask; the button on screen counted two of the harmless ones.
+    const asks = { one: ask('one', 'Bash', { command: 'npm test' }), two: ask('two', 'Edit', { file_path: '/w/two/a.js' }) };
+    const shown = (await open(3)).filter(r => r.level === 'ok').map(r => r.id);
+    assert.equal(shown.length, 2);
+    asks.late = ask('late', 'Bash', { command: 'git status' }); asks.mcp = ask('mcp', 'mcp__db__query', {});
+    const all = await open(5);
+    const r = hub.decideMany([...shown, danger.id, all.find(x => x.sessionId === 'mcp').id, 'made-up']);
+    assert.deepEqual([r.allowed, r.skipped], [2, 3]);
+    assert.equal(await body(asks.one), 'allow'); assert.equal(await body(asks.two), 'allow');
+    assert.deepEqual(hub.pendingRequests().map(x => x.sessionId).sort(), ['late', 'mcp', 's']);
+    assert.equal(hub.decideMany(shown).allowed, 0); // the same click twice
+    assert.throws(() => hub.decideMany([]), /changed/);
+
+    hub.decide('s', 'allow', { requestId: danger.id, held: true });
+    assert.equal(await body(c), 'allow');
+    for (const x of hub.pendingRequests()) hub.decide(x.sessionId, 'deny', { requestId: x.id });
+    await Promise.all([asks.late, asks.mcp]);
+
+    // A question or plan is never "allowed" by the tool button.
+    const q = ask('s', 'AskUserQuestion', { questions: [{ question: 'Which?', options: [{ label: 'A' }] }] });
+    await waitFor(() => hub.view().ask, 5000, 'question');
+    assert.throws(() => hub.decide('s', 'allow'), /changed/);
+    assert.equal(hub.pendingRequests().length, 0);
+    hub.answerQuestions('s', { 'Which?': 'A' }); assert.equal(await body(q), 'allow');
   } finally { hub.stop(); t.cleanup(); }
 });
 

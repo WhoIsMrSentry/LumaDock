@@ -5,7 +5,7 @@
 //   <ld-tile icon tint heading status> <ld-row icon tint heading sub [interactive]>trailing…</ld-row>
 //   <ld-toggle checked>                <ld-segmented value>/<ld-tabs value> with <button value> children
 //   <ld-progress value max variant="bar|ring" indeterminate>   <ld-slider value min max step>
-//   <ld-empty icon heading text>       <ld-sheet open>         ld.toast(text, { icon, tint, ms })
+//   <ld-hold label ms> (fires ld-hold)  <ld-empty icon heading text>       <ld-sheet open>         ld.toast(text, { icon, tint, ms })
 // Also: ld.bus (app-wide events), ld.motion (page transitions that respect "reduce motion"), ld.html (escaping).
 (function (root) {
   const ld = (root.ld ||= {});
@@ -253,12 +253,18 @@
       this.input = document.createElement('input');
       this.input.type = 'range';
       this.append(this.input);
-      this.input.addEventListener('input', () => { this.paint(); this.dispatchEvent(new Event('input', { bubbles: true })); });
-      this.input.addEventListener('change', () => this.dispatchEvent(new Event('change', { bubbles: true })));
+      // Your hand wins over updates from outside only while it is on the slider (not as long as it has focus).
+      this.input.addEventListener('pointerdown', () => { this._held = true; });
+      // One 'input' per move and one 'change' at the end: the inner input's own events stay inside, and dragging
+      // back to where you started (the browser sends no change then) still ends with a change.
+      const done = () => { this._held = false; if (!this._moved) return; this._moved = false; this.dispatchEvent(new Event('change', { bubbles: true })); };
+      this.input.addEventListener('input', e => { e.stopPropagation(); this._moved = true; this.paint(); this.dispatchEvent(new Event('input', { bubbles: true })); });
+      this.input.addEventListener('change', e => { e.stopPropagation(); done(); });
+      for (const type of ['pointerup', 'pointercancel', 'blur']) this.input.addEventListener(type, () => setTimeout(done, 0));
     }
     update() {
       for (const a of ['min', 'max', 'step']) { const v = this.getAttribute(a); if (v != null) this.input[a] = v; }
-      const v = this.getAttribute('value'); if (v != null && document.activeElement !== this.input) this.input.value = v;
+      const v = this.getAttribute('value'); if (v != null && !this._held) this.input.value = v;
       const label = this.getAttribute('label'); if (label) this.input.setAttribute('aria-label', label);
       this.paint();
     }
@@ -298,6 +304,63 @@
     }
     show() { this.setAttribute('open', ''); }
     close() { if (!this.hasAttribute('open')) return; this.removeAttribute('open'); this.dispatchEvent(new Event('close', { bubbles: true })); }
+  });
+
+  // ---------------------------------------------------------------- ld-hold
+  // A button that must be held down: <ld-hold label="Hold to allow" ms="1200"> fires 'ld-hold' once it is full.
+  // Letting go, sliding off, Escape, the window losing focus, or the element leaving the page all cancel it, so a
+  // re-render under your finger can never finish the hold for you. Space / Enter can be held too.
+  define('ld-hold', class extends LdElement {
+    static get observedAttributes() { return ['label', 'disabled']; }
+    build() {
+      this.innerHTML = '<button type="button" class="ld-hold__btn"><span class="ld-hold__fill"></span><span class="ld-hold__label"></span></button>';
+      this.$btn = this.firstElementChild; this.$fill = this.$btn.firstElementChild; this.$label = this.$btn.lastElementChild;
+      this._raf = 0; this._down = false;
+      const b = this.$btn;
+      b.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        try { b.setPointerCapture(e.pointerId); } catch {} // the release arrives here, wherever it happens
+        this.start();
+      });
+      b.addEventListener('pointermove', e => {
+        if (!this._raf) return;
+        const r = b.getBoundingClientRect();
+        if (e.clientX < r.left - 6 || e.clientX > r.right + 6 || e.clientY < r.top - 6 || e.clientY > r.bottom + 6) this.cancel();
+      });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'contextmenu', 'blur']) b.addEventListener(type, () => this.cancel());
+      b.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && this._raf) { e.preventDefault(); e.stopPropagation(); this.cancel(); return; }
+        if (e.key !== ' ' && e.key !== 'Enter') return;
+        e.preventDefault(); if (!e.repeat) this.start();
+      });
+      b.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.cancel(); } });
+      this._lost = () => this.cancel();
+    }
+    connectedCallback() { super.connectedCallback(); root.addEventListener('blur', this._lost); document.addEventListener('visibilitychange', this._lost); }
+    disconnectedCallback() { this.cancel(); root.removeEventListener('blur', this._lost); document.removeEventListener('visibilitychange', this._lost); }
+    update() { this.$label.textContent = this.getAttribute('label') || ''; this.$btn.disabled = this.hasAttribute('disabled'); if (this.$btn.disabled) this.cancel(); }
+    get holding() { return Boolean(this._raf); }
+    start() {
+      if (this._raf || this._down || this.$btn.disabled || !this.isConnected) return;
+      this._down = true; // one hold per press
+      const ms = Math.max(300, Number(this.getAttribute('ms')) || 1200), from = performance.now();
+      this.classList.add('is-holding');
+      const step = () => {
+        if (!this.isConnected || !this._down) { this.cancel(); return; }
+        const k = Math.min(1, (performance.now() - from) / ms);
+        this.$fill.style.transform = `scaleX(${k})`;
+        if (k < 1) { this._raf = requestAnimationFrame(step); return; }
+        this._raf = 0; this.classList.remove('is-holding');
+        this.dispatchEvent(new CustomEvent('ld-hold', { bubbles: true }));
+      };
+      this._raf = requestAnimationFrame(step);
+    }
+    cancel() {
+      this._down = false;
+      if (this._raf) cancelAnimationFrame(this._raf);
+      this._raf = 0; this.classList.remove('is-holding');
+      if (this.$fill) this.$fill.style.transform = 'scaleX(0)';
+    }
   });
 
   // ---------------------------------------------------------------- toast

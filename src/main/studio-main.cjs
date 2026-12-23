@@ -40,9 +40,12 @@ const execPsJson = (scriptPath, args, timeout = 5000) => new Promise((resolve, r
     });
 });
 
+// The id of a pinned text, so the clipboard list can tell which of its entries are pinned.
+const clipPinId = text => 'clip-' + crypto.createHash('sha1').update(String(text).trim().slice(0, 20000)).digest('hex').slice(0, 10);
+
 function setupStudio(electron, deps) {
   const { app, clipboard, nativeImage, powerSaveBlocker, shell } = electron;
-  const { handle, send, readJson, writeJson, devTools, writeVolCmd } = deps;
+  const { handle, send, readJson, writeJson, devTools, writeVolCmd, shelf } = deps;
 
   // ---------- 1. Persistent Vault (Pinned Clips, Prompt Templates, Mini To-Do) ----------
   const rawVault = readJson('vault.json', {});
@@ -58,12 +61,12 @@ function setupStudio(electron, deps) {
   const saveVault = () => writeJson('vault.json', vault);
 
   handle('extras:vault-get', async () => ({ vault }));
-  handle('extras:vault-pin', async payload => {
-    const text = String(payload?.text || '').trim().slice(0, 20000);
-    if (!text) return { vault };
-    const id = payload?.id || 'clip-' + crypto.createHash('sha1').update(text).digest('hex').slice(0, 10);
-    const exists = vault.pinned.find(p => p.id === id);
-    if (exists) {
+  /** Pins a text, or takes it off again when it is pinned already. With the id of a pin it only takes that one off. */
+  function pinText(value, knownId) {
+    const text = String(value || '').trim().slice(0, 20000);
+    if (!text) return vault;
+    const id = knownId || clipPinId(text);
+    if (knownId || vault.pinned.some(p => p.id === id)) {
       vault.pinned = vault.pinned.filter(p => p.id !== id);
     } else {
       const analysis = analyzeClipboardContent(text);
@@ -71,8 +74,9 @@ function setupStudio(electron, deps) {
       vault.pinned = [{ id, text, badge: analysis?.badge || '', at: Date.now() }, ...vault.pinned].slice(0, 30);
     }
     saveVault();
-    return { vault };
-  });
+    return vault;
+  }
+  handle('extras:vault-pin', async payload => ({ vault: pinText(payload?.text, payload?.id) }));
   handle('extras:vault-prompt-save', async payload => {
     const title = String(payload?.title || '').trim().slice(0, 48);
     const body = String(payload?.body || '').slice(0, 8000);
@@ -244,15 +248,14 @@ function setupStudio(electron, deps) {
 
   // ---------- 4. Media Converter & ZIP Bundle (Notch Drop Swiss Army Knife) ----------
   handle('extras:media-zip', async payload => {
-    const paths = Array.isArray(payload?.paths) ? payload.paths.filter(p => typeof p === 'string' && path.isAbsolute(p)) : [];
-    const res = await createZipFromPaths(paths);
+    const res = await createZipFromPaths(shelf.mine(payload?.paths));
+    shelf.add([res.outPath]); // ready to be dragged on
     send('extras:toast', { text: i18n.t('studio.zipCreated', { name: path.basename(res.outPath) }) });
     return res;
   });
   handle('extras:media-convert', async payload => {
-    const filePath = String(payload?.path || '');
+    const [filePath] = shelf.mine(payload?.path);
     const mode = String(payload?.mode || 'compress');
-    if (!filePath || !path.isAbsolute(filePath)) throw new Error(i18n.t('common.notFound'));
     if (mode === 'webp') {
       // Return clean bitmap data URL for Chromium canvas WebP export, or write pre-encoded dataUrl directly
       const img = nativeImage.createFromPath(filePath);
@@ -262,20 +265,22 @@ function setupStudio(electron, deps) {
       return { needsCanvasWebp: true, dataUrl: capped.toDataURL(), filePath, origBytes: fs.statSync(filePath).size };
     }
     const res = await convertImageFile(nativeImage, filePath, mode);
+    shelf.add([res.outPath]);
     send('extras:toast', { text: i18n.t('studio.convertedToast', { name: path.basename(res.outPath), pct: Math.max(0, res.savedPct) }) });
     return res;
   });
   handle('extras:media-write-webp', async payload => {
-    const filePath = String(payload?.filePath || '');
+    const [filePath] = shelf.mine(payload?.filePath);
     const dataUrl = String(payload?.dataUrl || '');
     const m = /^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
-    if (!filePath || !path.isAbsolute(filePath) || !m) throw new Error(i18n.t('common.error'));
+    if (!m) throw new Error(i18n.t('common.error'));
     const parsed = path.parse(filePath);
     let outPath = path.join(parsed.dir, `${parsed.name}-lumadock.webp`);
     let n = 1;
     while (fs.existsSync(outPath) && n < 200) outPath = path.join(parsed.dir, `${parsed.name}-lumadock-${n++}.webp`);
     const buf = Buffer.from(m[1], 'base64');
-    fs.writeFileSync(outPath, buf);
+    fs.writeFileSync(outPath, buf, { flag: 'wx' }); // never over an existing file
+    shelf.add([outPath]);
     const origBytes = fs.existsSync(filePath) ? fs.statSync(filePath).size : buf.length;
     const savedPct = origBytes > 0 ? Math.round((1 - buf.length / origBytes) * 100) : 0;
     send('extras:toast', { text: i18n.t('studio.convertedToast', { name: path.basename(outPath), pct: Math.max(0, savedPct) }) });
@@ -380,6 +385,7 @@ function setupStudio(electron, deps) {
   }
 
   return {
+    pinText,
     onClipboardText,
     onForegroundWindow,
     onPrivacyChange,
@@ -400,4 +406,4 @@ function setupStudio(electron, deps) {
   };
 }
 
-module.exports = { setupStudio };
+module.exports = { setupStudio, clipPinId };

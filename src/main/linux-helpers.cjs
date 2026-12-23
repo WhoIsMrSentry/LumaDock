@@ -503,7 +503,7 @@ function scanLinuxApps() {
         try { parsed = parseDesktopEntry(fs.readFileSync(full, 'utf8'), full); } catch {}
         if (!parsed || /uninstall/i.test(parsed.name) || seen.has(parsed.name.toLowerCase())) continue;
         seen.add(parsed.name.toLowerCase());
-        items.push({ id: 'app-' + items.length, kind: 'app', name: parsed.name, target: full, sub: 'App' });
+        items.push({ id: 'app-' + items.length, kind: 'app', name: parsed.name, target: full });
         if (items.length >= 80) return items;
       }
     } catch {}
