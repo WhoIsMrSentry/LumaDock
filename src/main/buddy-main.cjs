@@ -246,7 +246,7 @@ function grab(info, from = null) { // pulled out of the island, or picked up fro
 }
 function pickUp(at) { // from the taskbar
   if (state !== 'desk') return;
-  grab(null, at); setTimeout(desk.lift, 50); // (the same picture twice for a moment, so nothing blinks)
+  grab(null, at); setTimeout(() => { if (state !== 'desk') desk.lift(); }, 50); // (the same picture twice for a moment, so nothing blinks; let go at once: it already stands there again)
 }
 
 async function drop() {

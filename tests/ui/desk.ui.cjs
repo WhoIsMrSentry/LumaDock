@@ -2,6 +2,8 @@
 // The character living on the taskbar, in the real app: npm run test:ui (needs a screen; not part of npm test).
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
+const { execFile } = require('node:child_process');
 const { launch } = require('../../scripts/dev/island.cjs');
 
 test('the character on the taskbar', { timeout: 120000 }, async t => {
@@ -17,6 +19,9 @@ test('the character on the taskbar', { timeout: 120000 }, async t => {
   const closed = name => app.main(`${WIN(name)} globalThis.__in ||= []; w.setIgnoreMouseEvents(true); w.setIgnoreMouseEvents = (through, how) => { globalThis.__in.push(!through); if (how?.forward) globalThis.__forwarded = true; };`);
   const mouse = (type, x, y, more = {}) => app.main(`${WIN('/desk.html')} w.webContents.sendInputEvent(${JSON.stringify({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: type === 'mouseMove' ? 0 : 1, ...more })})`);
   const spot = async () => { const s = await brain('({ x: b.x, y: innerHeight - D.figure.size * 0.45 })'), o = await app.main(`${WIN('/desk.html')} return w.getBounds()`); return { ...s, sx: o.x + s.x, sy: o.y + s.y, o }; };
+  /** What sendInputEvent cannot see: whether Windows would give this window a click at all. 3: yes, and it does not take the keyboard. */
+  const takesClicks = async () => { if (process.platform !== 'win32') return 3; const id = await app.main(`${WIN('/desk.html')} return w.getNativeWindowHandle().readInt32LE(0)`);
+    return new Promise((resolve, reject) => execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '../../scripts/dev/clicks.ps1'), '-Window', String(id)], { windowsHide: true, timeout: 15000 }, (error, out) => (error ? reject(error) : resolve(Number(out))))); };
   await app.until(() => app.eval('return !window.__lumadockHelloBusy()'), 15000, 'the hello over');
   const work = await app.main("return require('electron').screen.getPrimaryDisplay().workArea");
   await cursor(work.x + 40, work.y + 300);
@@ -40,7 +45,7 @@ test('the character on the taskbar', { timeout: 120000 }, async t => {
     assert.deepEqual([w.visible, w.focusable], [true, false]); assert.equal(w.b.y + w.b.height, work.y + work.height, 'on the taskbar');
     assert.deepEqual(await app.eval("return [__lumadockCarried(), __lumadockPrefs().desk, JSON.parse(localStorage.getItem('lumadock:prefs')).desk, document.querySelector('.now-stage').classList.contains('is-away')]"), [true, true, true, true]);
     await app.until(() => app.main(`${WIN('/buddy.html')} return !w.isVisible()`), 2000, 'only one of it');
-    assert.equal(await brain('D.figure.size'), 128);
+    assert.equal(await brain('D.figure.size'), 128); assert.equal(await takesClicks(), 3, 'it gets your clicks');
   });
 
   await t.test('clicks go through, except on the character', async () => {
@@ -87,7 +92,13 @@ test('the character on the taskbar', { timeout: 120000 }, async t => {
     await app.eval("__lumadockBuddyOut(true); __lumadockDeskSend(); lumadock.buddyGrab({ lang: 'en' })"); // what pulling it out does (buddy-ui.js)
     await cursor(work.x + 600, work.y + work.height - 30); await app.sleep(300);
     await page('buddy.letGo()', '/buddy.html'); await at('desk'); assert.equal(await app.eval('return __lumadockPrefs().desk'), true);
-    assert.ok(Math.abs((await spot()).sx - (work.x + 600)) < 90);
+    assert.ok(Math.abs((await spot()).sx - (work.x + 600)) < 90); assert.equal(await takesClicks(), 3, 'also after it was at home');
+  });
+
+  await t.test('picked up and let go at once: it is still there', async () => {
+    const s = await spot(); await cursor(s.sx, work.y + work.height - 6); await mouse('mouseDown', s.x, s.y); await mouse('mouseMove', s.x + 20, s.y - 5, { modifiers: ['leftButtonDown'] }); await mouse('mouseUp', s.x + 20, s.y - 5);
+    await app.sleep(1200); assert.deepEqual([await where(), await brain('D.shown')], ['desk', true]);
+    await app.until(() => app.main(`${WIN('/buddy.html')} return !w.isVisible()`), 2000, 'only one of it');
   });
 
   await t.test('pulled out of the Now page with the mouse, where a page lies over the picture; clicks there are pokes', async () => {
@@ -109,7 +120,8 @@ test('the character on the taskbar', { timeout: 120000 }, async t => {
 
   await t.test('away while something fills the screen, and back afterwards', async () => {
     const visible = () => app.main(`${WIN('/desk.html')} return w.isVisible()`), full = on => app.main(`require('electron').app.emit('lumadock-fullscreen', ${on})`);
-    await full(true); assert.equal(await visible(), false); await full(false); assert.equal(await visible(), true);
+    await full(true); assert.equal(await visible(), false); await full(false); assert.equal(await visible(), true); await app.sleep(200);
+    assert.equal(await takesClicks(), 3, 'and it gets your clicks again'); // it did not: the menu and carrying were dead from then on
     // Meanwhile it sits in the island: it is never nowhere.
     await app.eval('__lumadockFullscreenActive = true'); assert.equal(await app.eval('return __lumadockCarried()'), false);
     await app.eval('__lumadockFullscreenActive = false'); assert.equal(await app.eval('return __lumadockCarried()'), true);
@@ -118,7 +130,7 @@ test('the character on the taskbar', { timeout: 120000 }, async t => {
   await t.test('it stays in front of your windows: pushed back or hidden, it is there again a moment later', async () => {
     const front = () => app.main(`${WIN('/desk.html')} return Boolean(w) && w.isVisible() && w.isAlwaysOnTop()`);
     await app.main(`${WIN('/desk.html')} w.setAlwaysOnTop(false)`); assert.equal(await front(), false); await app.until(front, 2500, 'in front again');
-    await app.main(`${WIN('/desk.html')} w.hide()`); assert.equal(await front(), false); await app.until(front, 2500, 'visible again');
+    await app.main(`${WIN('/desk.html')} w.hide()`); assert.equal(await front(), false); await app.until(front, 2500, 'visible again'); await app.sleep(200); assert.equal(await takesClicks(), 3);
   });
 
   await t.test('its window is gone: it stands there again; gone once more: it is back in the island', async () => {

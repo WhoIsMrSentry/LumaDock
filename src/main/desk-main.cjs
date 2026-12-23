@@ -31,8 +31,10 @@ module.exports = ({ toIsland, fromIsland, onGrab, onDrop, onLost }) => {
       skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false, focusable: false,
       ...(process.platform === 'darwin' ? { type: 'panel', roundedCorners: false } : {}),
       icon: path.join(ROOT, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon-512.png'),
-      webPreferences: { preload: path.join(ROOT, 'buddy-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false }
+      webPreferences: { preload: path.join(ROOT, 'buddy-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
     });
+    // No backgroundThrottling: false here. With it, the inner window that takes the mouse stays hidden once this one has been
+    // hidden and shown again, and Windows throws away every click on a window that cannot be active (tests/ui/desk.ui.cjs).
     win.setAlwaysOnTop(true, LEVEL);
     win.setVisibleOnAllWorkspaces(true);
     if (process.platform === 'win32') win.setOpacity(0.998); // or windows below it stop drawing (see buddy-main.cjs)
@@ -72,7 +74,7 @@ module.exports = ({ toIsland, fromIsland, onGrab, onDrop, onLost }) => {
     const before = point ? null : remembered();
     if (point) displayId = screen.getDisplayNearestPoint(point).id; else if (before?.display) displayId = before.display;
     await prepare(); if (!win || win.isDestroyed()) return;
-    on = true; const a = area(); lastX = point ? point.x - a.x : a.width * (before && Number.isFinite(before.at) ? before.at : 0.72);
+    on = true; held = false; const a = area(); lastX = point ? point.x - a.x : a.width * (before && Number.isFinite(before.at) ? before.at : 0.72);
     if (state) send('desk:state', state);
     visible();
     await new Promise(resolve => { let done = false; const end = () => { if (!done) { done = true; resolve(); } }; shownDone = end; setTimeout(end, 1500); send('desk:show', { x: lastX, speed, hello }); });

@@ -90,8 +90,8 @@
     if (menuOpen) { toggleMenu(false); return; }
     wake(); bridge.deskTouch(brain.poke());
   };
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
+  addEventListener('pointerup', release); // wherever that is: the picture may already be gone from here
+  addEventListener('pointercancel', release);
   addEventListener('contextmenu', e => { e.preventDefault(); if (shown && !press && !e.target.closest?.('#menu')) toggleMenu(!menuOpen); });
   bubble.addEventListener('click', () => { answered = keyOf(state?.say); bubble.classList.remove('is-in'); bridge.deskMenu('say'); });
 
