@@ -4,11 +4,12 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const readline = require('node:readline');
 const { spawn } = require('node:child_process');
 const { StringDecoder } = require('node:string_decoder');
 const { app } = require('electron');
 const { readLinuxMedia, sendLinuxMediaCommand } = require('./linux-helpers.cjs');
-const { readDarwinMedia, sendDarwinMediaCommand } = require('./darwin-helpers.cjs');
+const { readDarwinMedia, sendDarwinMediaCommand, parseNowPlaying, isNews } = require('./darwin-helpers.cjs');
 const { normalizeTrackMeta } = require('./spotify-helpers.cjs');
 const { sameSong } = require('./song-match.cjs');
 const { toIsland } = require('./mascot-window.cjs');
@@ -75,7 +76,7 @@ function addDetails(media) {
   return media;
 }
 
-/** Linux and macOS: ask the player again and again, tell the island only what changed. */
+/** Linux, and macOS before 15.4: ask the player again and again, tell the island only what changed. */
 function watchByAsking(read, every) {
   if (timer) return;
   let lastKey = '';
@@ -94,6 +95,31 @@ function watchByAsking(read, every) {
   ask();
   timer = setInterval(ask, every);
   timer.unref?.();
+}
+
+/** macOS: a script tells once a second what plays (darwin-media.js); the island hears about it when it is something new. */
+function watchMac() {
+  if (child || app.isQuitting) return;
+  let answered = false, old = false, told = null; // told: what the island knows, and since when
+  child = spawn('/usr/bin/osascript', ['-l', 'JavaScript', nativeFile('darwin-media.js'), 'watch'], { stdio: ['ignore', 'pipe', 'ignore'] });
+  readline.createInterface({ input: child.stdout }).on('line', line => {
+    const media = parseNowPlaying(line);
+    if (!media) return;
+    if (media.unsupported) { old = true; return; }
+    answered = true;
+    latest = { ...media, at: Date.now() };
+    if (media.active) addDetails(latest);
+    if (told && !isNews(told, latest)) return;
+    told = latest; toIsland('media:state-changed', latest);
+  });
+  const ended = () => {
+    child = null;
+    if (app.isQuitting) return;
+    if (old || !answered) watchByAsking(readDarwinMedia, 1400); // an older macOS, or something Apple changed
+    else setTimeout(watchMac, 1500);
+  };
+  child.once('error', () => {}); // (close comes too)
+  child.once('close', ended);
 }
 
 /** Windows: a small helper listens to the media session and prints one line of JSON per change. */
@@ -133,10 +159,10 @@ function start() {
   if (app.lumadockIsolated && !process.env.LUMADOCK_REAL_MEDIA) return; // a test run (dev-isolation.cjs): not the music of whoever runs it
   if (process.platform === 'win32') watchWindows();
   else if (process.platform === 'linux') watchByAsking(readLinuxMedia, 1200);
-  else if (process.platform === 'darwin') watchByAsking(readDarwinMedia, 1400);
+  else if (process.platform === 'darwin') watchMac();
 }
 
-app.on('before-quit', () => { clearInterval(timer); timer = null; });
+app.on('before-quit', () => { clearInterval(timer); timer = null; if (process.platform === 'darwin') child?.kill(); });
 
 
 // ---------- control ----------
@@ -145,7 +171,7 @@ app.on('before-quit', () => { clearInterval(timer); timer = null; });
 function command(cmd) {
   if (app.lumadockIsolated && !process.env.LUMADOCK_REAL_MEDIA) return; // a test run: not the player of whoever runs it
   if (process.platform === 'linux') { sendLinuxMediaCommand(cmd).catch(() => {}); return; }
-  if (process.platform === 'darwin') { sendDarwinMediaCommand(cmd).catch(() => {}); return; }
+  if (process.platform === 'darwin') { sendDarwinMediaCommand(cmd, latest?.source).catch(() => {}); return; }
   try { fs.writeFileSync(COMMAND_FILE, String(cmd).trim(), 'utf8'); } catch {}
   if (child?.stdin && !child.stdin.destroyed) { try { child.stdin.write(cmd + '\n'); } catch {} }
 }

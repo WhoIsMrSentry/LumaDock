@@ -1,15 +1,11 @@
 'use strict';
 // Updates: is there a new version (updater.cjs: tagged releases only, installs when LumaDock quits), and what changed in each one.
-// On macOS the older updater answers; its state has no `installType`.
 (function (root) {
   const W = root.LumaSettings, { h, raw, t, S } = W, REPO = 'https://github.com/WhoIsMrSentry/LumaDock';
   let news = null, update = null, busy = false, newsAt = 0;
 
   const status = () => update?.state || update?.status || 'idle';
-  const parts = v => String(v || '').replace(/^v/i, '').split('-')[0].split('.').map(n => parseInt(n, 10) || 0);
-  const newer = (a, b) => { const x = parts(a), y = parts(b), i = [0, 1, 2].find(n => (x[n] || 0) !== (y[n] || 0)); return i !== undefined && (x[i] || 0) > (y[i] || 0); };
-  const macRelease = () => { const latest = news?.releases?.[0]; return update && !update.installType && latest && news.version && newer(latest.tag, news.version) ? latest : null; };
-  const badge = () => W.dot('news', ['available', 'available_web', 'downloading', 'ready'].includes(status()) || macRelease());
+  const badge = () => W.dot('news', ['available', 'available_web', 'downloading', 'ready'].includes(status()));
 
   async function load() {
     const old = Date.now() - newsAt > 5 * 60000; if (old) newsAt = Date.now();
@@ -33,21 +29,20 @@
   }
 
   function head() {
-    const s = update || {}, now = status(), version = s.currentVersion || news.version || '', mac = macRelease(), hash = news.hash ? ` · git:${news.hash}` : '';
+    const s = update || {}, now = status(), version = s.currentVersion || news.version || '', hash = news.hash ? ` · git:${news.hash}` : '';
     const button = (act, text, icon, look = 'ld-btn--primary') => h`<button type="button" class="ld-btn ${look}" data-act="${act}" ${(busy || now === 'checking') && raw('disabled')}><ld-icon name="${icon}"></ld-icon>${text}</button>`;
     const current = t('currentUpdating', { version, hash });
     let icon = 'download', tint = '#ffb35c', title, sub = current, right = '', bar = '';
     if (now === 'ready' && s.installable) { title = t('updateReadyTitle', { version: s.version }); sub = t('installsOnQuit'); right = button('install', t('restartToUpdateBtn'), 'refresh'); }
     else if (s.installable && ['downloading', 'available'].includes(now)) { const pct = Math.round(s.percent || 0); title = t('updateDownloadingTitle', { version: s.version, pct }); bar = h`<ld-progress value="${pct}" max="100"></ld-progress>`; }
-    else if (['available', 'available_web'].includes(now)) { title = t('updateAvailable', { version: s.version ? 'v' + s.version : s.tag || '' }); if (s.installType) sub = t('manualUpdateHint', { type: t('installTypes')[s.installType] || s.installType }); right = h`<button type="button" class="ld-btn ld-btn--primary" data-url="${s.url || REPO + '/releases'}"><ld-icon name="download"></ld-icon>${t('downloadBtn')}</button>`; }
-    else if (mac) { title = t('updateAvailable', { version: mac.tag }); right = button('check', t('updateNowBtn'), 'download'); }
+    else if (['available', 'available_web'].includes(now)) { title = t('updateAvailable', { version: s.version ? 'v' + s.version : s.tag || '' }); sub = s.installType === 'mac-move' ? t('moveToApplications') : t('manualUpdateHint', { type: t('installTypes')[s.installType] || s.installType }); right = h`<button type="button" class="ld-btn ld-btn--primary" data-url="${s.url || REPO + '/releases'}"><ld-icon name="download"></ld-icon>${t('downloadBtn')}</button>`; }
     else {
       const failed = now === 'error' && s.error;
       icon = failed ? 'close' : 'done'; tint = failed ? '#ff8a8a' : '#c6e994';
       title = failed ? `LumaDock v${version}` : t('upToDateVersion', { version, hash }); sub = failed ? t('updateCheckFailed', { error: s.error }) : t('releasesOnly');
       right = button('check', t('checkUpdatesBtn'), 'refresh', '');
     }
-    const beta = s.installType && s.installType !== 'mac' && typeof s.beta === 'boolean';
+    const beta = typeof s.beta === 'boolean';
     return h`<div class="card" data-key="version"><div class="row row--big"><span class="tile" style="--tint:${tint}"><ld-icon name="${icon}"></ld-icon></span><div class="row__text"><b>${title}</b><small>${sub}</small>${bar}</div><div class="row__trail">${right}</div></div>
       ${beta && h`<div class="row" data-key="beta"><ld-icon class="row__icon" name="flask"></ld-icon><div class="row__text"><b>${t('betaChannel')}</b><small>${t('betaSub')}</small></div><div class="row__trail"><ld-toggle data-beta label="${t('betaChannel')}" ${s.beta && raw('checked')}></ld-toggle></div></div>`}</div>`;
   }

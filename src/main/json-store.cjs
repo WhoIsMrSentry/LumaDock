@@ -1,7 +1,7 @@
 'use strict';
-// Small files in the app's own folder, and text kept with the system's own encryption (DPAPI, Keychain, libsecret).
+// Small files in the app's own folder, and text kept with the system's own encryption (secrets.cjs).
 const fs = require('node:fs');
-const { safeStorage } = require('electron');
+const safeStorage = require('./secrets.cjs').vaultFor(require('electron'));
 const i18n = require('../shared/i18n.cjs');
 
 function writeJson(filePath, data) {

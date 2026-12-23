@@ -3,9 +3,9 @@
 // - Windows installer (NSIS) and Linux AppImage: electron-updater downloads the update in the background
 //   (only the changed blocks when the release carries .blockmap files) and installs it when LumaDock
 //   quits, or right away with "restart" in the island, the tray menu or Settings > News.
-// - Portable exe, zip, tar.gz, deb, rpm, pacman and a source checkout cannot update themselves:
-//   LumaDock only says that a new version is out and links its release page.
-// - macOS keeps its old updater (settings-app-main.cjs) until LumaDock has its own mac updater.
+// - macOS: the same, with LumaDock's own updater (mac-updater.cjs); electron-updater needs an Apple signature there.
+// - Portable exe, zip, tar.gz, deb, rpm, pacman, a source checkout, and a LumaDock.app that is not in Applications
+//   cannot update themselves: LumaDock only says that a new version is out and links its release page.
 // Electron and electron-updater come in through createUpdater(deps), so the tests can fake both.
 const path = require('node:path');
 const nodeFs = require('node:fs');
@@ -25,7 +25,7 @@ const RELEASES_URL = `https://github.com/${OWNER}/${REPO}/releases`;
 const RELEASES_API = `https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=20`;
 const FIRST_CHECK_MS = 30 * 1000;
 const CHECK_EVERY_MS = 4 * 60 * 60 * 1000;
-const AUTO_TYPES = ['nsis', 'appimage']; // these install updates themselves; every other install gets a link
+const AUTO_TYPES = ['nsis', 'appimage', 'mac']; // these install updates themselves; every other install gets a link
 const RELEASE_URL_RE = /^https:\/\/github\.com\/WhoIsMrSentry\/LumaDock\/releases(\/|$)/;
 
 // ---------- versions (semver, as electron-updater compares them) ----------
@@ -56,9 +56,13 @@ function compareVersions(a, b) {
 const betaChannel = (config, version) => (typeof config?.beta === 'boolean' ? config.beta : isPrerelease(version));
 
 // ---------- which kind of install is this ----------
-function detectInstallType({ platform = process.platform, env = process.env, isPackaged = false, execPath = process.execPath, resourcesPath = process.resourcesPath, fs = nodeFs } = {}) {
-  if (platform === 'darwin') return 'mac';
+function detectInstallType({ platform = process.platform, env = process.env, isPackaged = false, execPath = process.execPath, resourcesPath = process.resourcesPath, fs = nodeFs, updateKey } = {}) {
   if (!isPackaged) return 'dev';
+  if (platform === 'darwin') {
+    const mac = require('./mac-updater.cjs'), place = mac.placeOf(mac.appPathOf(execPath), fs);
+    if (place === 'image' || place === 'moved') return 'mac-move'; // still on the disk image or in Downloads
+    return place === 'ok' && (updateKey === undefined ? mac.publicKey(fs) : updateKey) ? 'mac' : 'dmg';
+  }
   if (platform === 'win32') {
     if (env.PORTABLE_EXECUTABLE_FILE || env.PORTABLE_EXECUTABLE_DIR) return 'portable';
     return fs.existsSync(path.join(path.dirname(execPath), `Uninstall ${PRODUCT_NAME}.exe`)) ? 'nsis' : 'zip';
@@ -94,7 +98,7 @@ function pickRelease(releases, { beta, current }) {
     const version = String(r.tag_name || '').replace(/^v/i, '');
     if (!parseVersion(version)) continue;
     if (!beta && (r.prerelease || isPrerelease(version))) continue;
-    if (!best || compareVersions(version, best.version) > 0) best = { version, url: r.html_url, notes: r.body || '', name: r.name || '' };
+    if (!best || compareVersions(version, best.version) > 0) best = { version, url: r.html_url, notes: r.body || '', name: r.name || '', assets: r.assets || [] };
   }
   return best && compareVersions(best.version, current) > 0 ? best : null;
 }
@@ -128,7 +132,7 @@ function defaultFactory(type) {
 
 // ---------- the updater ----------
 // deps: app, fs, platform, env, execPath, resourcesPath, installType, configFile, logger, fetchJson,
-//       updaterFactory(type) -> electron-updater instance, legacyMac { check(silent), state() }, setTimeout, setInterval, now
+//       updaterFactory(type, { findRelease }) -> electron-updater instance (or our MacUpdater), setTimeout, setInterval, now
 function createUpdater(deps = {}) {
   const app = deps.app || null, fs = deps.fs || nodeFs;
   const platform = deps.platform || process.platform, env = deps.env || process.env;
@@ -140,17 +144,17 @@ function createUpdater(deps = {}) {
     execPath: deps.execPath || process.execPath, resourcesPath: deps.resourcesPath || process.resourcesPath
   });
   const auto = AUTO_TYPES.includes(installType);
-  const legacyMac = installType === 'mac' ? deps.legacyMac || null : null;
   const configFile = deps.configFile !== undefined ? deps.configFile : (() => { try { return path.join(app.getPath('userData'), 'updater.json'); } catch { return ''; } })();
   const logger = deps.logger || { info() {}, warn() {}, error() {}, debug() {} };
   let config = configFile ? readConfig(configFile, fs) : {};
   const beta = () => betaChannel(config, currentVersion());
 
-  let state = { status: 'idle', version: '', notes: '', percent: 0, error: '', url: RELEASES_URL, checkedAt: 0 };
+  // manual: this one release has to be fetched by hand, although this copy updates itself otherwise
+  let state = { status: 'idle', version: '', notes: '', percent: 0, error: '', url: RELEASES_URL, checkedAt: 0, manual: false };
   const listeners = new Set();
   const view = () => ({
     status: state.status, version: state.version, currentVersion: currentVersion(), notes: state.notes, percent: state.percent,
-    error: state.error, url: state.url, installable: auto, installType, auto, beta: beta(), checkedAt: state.checkedAt
+    error: state.error, url: state.url, installable: auto && !state.manual, installType, auto, beta: beta(), checkedAt: state.checkedAt
   });
   // What settings-app:update-check / update-state always answered, with the new fields added.
   // Old statuses: up_to_date, downloading, ready, available_web, error (plus idle and checking).
@@ -171,11 +175,17 @@ function createUpdater(deps = {}) {
     return { status: 'error', error: shortError(err), checkedAt: now() };
   }
 
+  /** The release this copy may move to, or null. */
+  async function findRelease(withBeta) {
+    if (typeof deps.fetchJson !== 'function') throw new Error('offline');
+    return pickRelease(await deps.fetchJson(RELEASES_API), { beta: withBeta, current: currentVersion() });
+  }
+
   let engineInstance = null;
   function engine() {
     if (!auto) return null;
     if (engineInstance) return engineInstance;
-    const u = (deps.updaterFactory || defaultFactory)(installType);
+    const u = (deps.updaterFactory || defaultFactory)(installType, { findRelease });
     u.logger = logger;
     u.autoDownload = true;                 // download in the background as soon as a release is found
     u.autoInstallOnAppQuit = true;         // and install it (silently) when LumaDock quits
@@ -187,7 +197,10 @@ function createUpdater(deps = {}) {
     u.on('checking-for-update', () => { if (state.status !== 'ready') set({ status: 'checking', error: '' }); });
     u.on('update-available', info => {
       if (state.status === 'ready' && info?.version === state.version) return;
-      set({ status: 'available', version: String(info?.version || ''), notes: notesText(info?.releaseNotes), percent: 0, error: '', url: releaseUrl(null, info?.version), checkedAt: now() });
+      set({ status: 'available', version: String(info?.version || ''), notes: notesText(info?.releaseNotes), percent: 0, error: '', url: releaseUrl(null, info?.version), checkedAt: now(), manual: false });
+    });
+    u.on('update-manual', info => { // (only MacUpdater says this)
+      if (state.status !== 'ready') set({ status: 'available', version: String(info?.version || ''), notes: notesText(info?.releaseNotes), percent: 0, error: '', url: releaseUrl(null, info?.version), checkedAt: now(), manual: true });
     });
     u.on('update-not-available', () => { if (state.status !== 'ready') set({ status: 'up_to_date', version: '', notes: '', percent: 0, error: '', checkedAt: now() }); });
     u.on('download-progress', p => { if (state.status !== 'ready') set({ status: 'downloading', percent: percentOf(p) }); });
@@ -215,8 +228,7 @@ function createUpdater(deps = {}) {
   async function checkManual() {
     set({ status: 'checking', error: '' });
     try {
-      if (typeof deps.fetchJson !== 'function') throw new Error('offline');
-      const pick = pickRelease(await deps.fetchJson(RELEASES_API), { beta: beta(), current: currentVersion() });
+      const pick = await findRelease(beta());
       if (!pick) return set({ status: 'up_to_date', version: '', notes: '', percent: 0, error: '', checkedAt: now() });
       return set({ status: 'available', version: pick.version, notes: notesText(pick.notes), percent: 0, error: '', url: releaseUrl(pick.url, pick.version), checkedAt: now() });
     } catch (err) {
@@ -225,8 +237,7 @@ function createUpdater(deps = {}) {
     }
   }
   let running = null;
-  function checkNow({ silent = true } = {}) {
-    if (installType === 'mac') return Promise.resolve(legacyMac?.check ? legacyMac.check(silent) : { ok: false, error: 'unsupported' });
+  function checkNow() {
     if (state.status === 'downloading' || state.status === 'ready') return Promise.resolve(view()); // nothing to ask until it is installed
     if (!running) running = (auto ? checkAuto() : checkManual()).finally(() => { running = null; });
     return running;
@@ -244,7 +255,7 @@ function createUpdater(deps = {}) {
     if (configFile) writeConfig(configFile, config, fs);
     if (engineInstance) engineInstance.allowPrerelease = Boolean(on);
     const v = set({});
-    if (installType !== 'mac' && state.status !== 'downloading' && state.status !== 'ready') checkNow().catch(() => {});
+    if (state.status !== 'downloading' && state.status !== 'ready') checkNow().catch(() => {});
     return v;
   }
 
@@ -274,15 +285,8 @@ function createUpdater(deps = {}) {
       try { shell?.openExternal?.(url); return { ok: true, url }; } catch (err) { return { ok: false, error: shortError(err) }; }
     };
     const handle = (ch, fn) => ipcMain?.handle?.(ch, fn);
-    handle('settings-app:update-check', async (e, silent) => {
-      if (!fromOurPages(e)) return null;
-      const r = await checkNow({ silent: Boolean(silent) }); // only the old mac updater uses silent (false: open the dmg)
-      return installType === 'mac' ? r : legacyView(r);
-    });
-    handle('settings-app:update-state', e => {
-      if (!fromOurPages(e)) return null;
-      return installType === 'mac' ? (legacyMac?.state?.() || { status: 'idle' }) : legacyView();
-    });
+    handle('settings-app:update-check', async e => (fromOurPages(e) ? legacyView(await checkNow()) : null));
+    handle('settings-app:update-state', e => (fromOurPages(e) ? legacyView() : null));
     handle('updater:get-state', e => (fromOurPages(e) ? view() : null));
     handle('updater:install-now', e => (fromOurPages(e) ? installNow() : { ok: false, error: 'denied' }));
     handle('updater:open-release', e => (fromOurPages(e) ? openRelease() : { ok: false, error: 'denied' }));
@@ -311,7 +315,7 @@ function start(deps = {}) {
   if (!app || !ipcMain) return null; // plain Node (tests)
   const updater = createUpdater({
     app,
-    legacyMac: process.platform === 'darwin' ? require('./settings-app-main.cjs').legacyMacUpdater : null,
+    updaterFactory: (type, { findRelease }) => (type === 'mac' ? require('./mac-updater.cjs').create({ app, net, findRelease }) : defaultFactory(type)),
     logger: fileLogger(() => path.join(app.getPath('logs'), 'updater.log')),
     fetchJson: async url => {
       const r = await net.fetch(url, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'LumaDock' } });

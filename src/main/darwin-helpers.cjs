@@ -1,11 +1,13 @@
 'use strict';
 // Cross-version macOS (Darwin) helpers: Notch geometry & unconstrained panel positioning,
-// native Swift/AppKit helper bridge, AppleScript media/volume/ducking, Bluetooth battery,
+// native Swift/AppKit helper bridge, media, volume/ducking, Bluetooth battery,
 // GUI PATH normalization, and PID tree resolution.
+// Nothing in here makes macOS ask for a permission by itself: see mac-permissions-main.cjs.
 const { execFile } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { nativeFile } = require('./bundled-runtime.cjs');
 
 const NATIVE_ROOT = path.resolve(__dirname, '..', 'native');
 const DARWIN_WINDOW_NODE = path.join(NATIVE_ROOT, 'bin', 'darwin-window.node');
@@ -250,6 +252,11 @@ function setDarwinHitRegions(win, rects) {
   }
 }
 
+/** The clipboard without reading it: { count, secret, access }, or null without the native part. */
+function darwinPasteboard() {
+  try { return loadDarwinWindowAddon()?.pasteboardState?.() || null; } catch { return null; }
+}
+
 function triggerDarwinHaptic(pattern = 'alignment') {
   if (process.platform !== 'darwin') return false;
   const addon = loadDarwinWindowAddon();
@@ -261,118 +268,67 @@ function triggerDarwinHaptic(pattern = 'alignment') {
   }
 }
 
-function parseAppleScriptMediaOutput(raw) {
-  const s = String(raw || '').trim();
-  if (!s) return { active: false, is_playing: false };
-  const parts = s.split('\t');
-  if (parts.length < 5) return { active: false, is_playing: false };
-  const [appName, stateRaw, title, artist, album, posSecRaw, durSecRaw] = parts;
-  const normState = String(stateRaw || '').toLowerCase();
-  const isPlaying = normState === 'playing';
-  const cleanTitle = String(title || '').trim();
-  if (!cleanTitle) return { active: false, is_playing: false };
-  const posNum = Number(String(posSecRaw || '0').replace(',', '.'));
-  const durNum = Number(String(durSecRaw || '0').replace(',', '.'));
-  // Spotify AppleScript duration is often ms whereas player position is seconds; Music uses seconds for both
-  const isSpotify = /spotify/i.test(appName);
-  const position = Number.isFinite(posNum) ? Math.max(0, Math.round(posNum * 1000)) : 0;
-  const duration = Number.isFinite(durNum)
-    ? Math.max(0, Math.round(isSpotify && durNum > 5000 ? durNum : durNum * 1000))
-    : 0;
+/** One line of darwin-media.js as the island knows it, or null when the line says nothing. */
+function parseNowPlaying(line) {
+  let m;
+  try { m = JSON.parse(String(line || '').trim()); } catch { return null; }
+  if (m?.unsupported) return { unsupported: true };
+  if (!m?.active || !m.title) return { active: false, is_playing: false };
+  const ms = sec => Math.max(0, Math.round((Number(sec) || 0) * 1000));
+  const rate = Number(m.rate) || 0, app = String(m.name || m.id || '');
   return {
-    active: true,
-    is_playing: isPlaying,
-    title: cleanTitle,
-    artist: String(artist || '').trim(),
-    album: String(album || '').trim(),
-    position,
-    duration,
-    app: appName.trim()
+    active: true, is_playing: rate > 0, title: String(m.title).trim(), artist: String(m.artist || '').trim(), album: String(m.album || '').trim(),
+    position: ms(m.position), duration: ms(m.duration), rate: rate > 0 ? rate : 1, app,
+    source: String(m.id || app) // the bundle id: "Music" is called "Müzik" on a Turkish Mac
   };
 }
 
-async function readDarwinMedia() {
-  if (process.platform !== 'darwin') return { active: false, is_playing: false };
-  const script = `
-if application "Spotify" is running then
-  tell application "Spotify"
-    set st to player state as string
-    if st is "playing" or st is "paused" then
-      set tr to current track
-      return "Spotify" & tab & st & tab & (name of tr) & tab & (artist of tr) & tab & (album of tr) & tab & (player position as string) & tab & ((duration of tr) as string)
-    end if
-  end tell
-end if
-if application "Music" is running then
-  tell application "Music"
-    set st to player state as string
-    if st is "playing" or st is "paused" then
-      set tr to current track
-      return "Music" & tab & st & tab & (name of tr) & tab & (artist of tr) & tab & (album of tr) & tab & (player position as string) & tab & ((duration of tr) as string)
-    end if
-  end tell
-end if
-return ""
-`;
-  const out = await execFileText('osascript', ['-e', script], 1600);
-  const direct = parseAppleScriptMediaOutput(out);
-  if (direct.active && direct.is_playing) return direct;
-
-  // System-wide NowPlaying fallback (Safari, Chrome, Arc, Podcasts, VLC, etc.) via MediaRemote bridge
-  const np = await runDarwinHelper('media-nowplaying', [], 900);
-  if (np?.active && np.title && (np.is_playing || !direct.active)) {
-    return {
-      active: true,
-      is_playing: Boolean(np.is_playing),
-      title: String(np.title || '').trim(),
-      artist: String(np.artist || '').trim(),
-      album: String(np.album || '').trim(),
-      position: Math.max(0, Number(np.position) || 0),
-      duration: Math.max(0, Number(np.duration) || 0),
-      app: String(np.app || 'NowPlaying')
-    };
-  }
-  return direct;
+/** Does the island have to hear about this? Another song, paused, or someone moved it. */
+function isNews(told, now) {
+  if (['active', 'is_playing', 'title', 'artist', 'duration'].some(k => told[k] !== now[k])) return true;
+  const expected = told.position + (told.is_playing ? (now.at - told.at) * (told.rate || 1) : 0);
+  return now.active && Math.abs(now.position - expected) > 1500;
 }
 
-async function sendDarwinMediaCommand(cmd) {
+/** Older systems (before 15.4), where darwin-media.js has nothing to ask: our own helper. Needs no permission either. */
+async function readDarwinMedia() {
+  const np = await runDarwinHelper('media-nowplaying', [], 1200);
+  if (!np?.active || !np.title) return { active: false, is_playing: false };
+  return {
+    active: true, is_playing: Boolean(np.is_playing), title: String(np.title).trim(), artist: String(np.artist || '').trim(), album: String(np.album || '').trim(),
+    position: Math.max(0, Number(np.position) || 0), duration: Math.max(0, Number(np.duration) || 0), app: String(np.app || 'NowPlaying')
+  };
+}
+
+/** May LumaDock steer this player? Looked up only, no window opens. → 'granted' | 'denied' | 'ask' | 'closed' */
+async function darwinAutomation(bundleId) {
+  const r = await runDarwinHelper('automation', [bundleId], 2000);
+  return r?.ok ? String(r.state) : 'closed';
+}
+
+const PLAYERS = [
+  { name: 'Spotify', id: 'com.spotify.client', pid: 900001 },
+  { name: 'Music', id: 'com.apple.Music', pid: 900002 }
+];
+const MEDIA_CODES = { play: 0, pause: 1, playpause: 2, toggle: 2, next: 4, previous: 5, prev: 5 };
+const PLAYER_WORDS = { play: 'play', pause: 'pause', playpause: 'playpause', toggle: 'playpause', next: 'next track', previous: 'previous track', prev: 'previous track' };
+
+/** 'play', 'pause', 'next', 'previous' or 'seek <ms>'. source: whoever plays now (its bundle id) */
+async function sendDarwinMediaCommand(cmd, source = '') {
   if (process.platform !== 'darwin') return false;
-  const parts = String(cmd || '').trim().split(/\s+/);
-  const op = parts[0];
-  let appOp = '';
-  if (op === 'play') appOp = 'play';
-  else if (op === 'pause') appOp = 'pause';
-  else if (op === 'playpause' || op === 'toggle') appOp = 'playpause';
-  else if (op === 'next') appOp = 'next track';
-  else if (op === 'previous' || op === 'prev') appOp = 'previous track';
-  else if (op === 'seek' && Number.isFinite(Number(parts[1]))) {
-    const sec = Math.max(0, Number(parts[1]) / 1000).toFixed(2);
-    const seekScript = `
-if application "Spotify" is running then
-  tell application "Spotify" to set player position to ${sec}
-  return "ok"
-else if application "Music" is running then
-  tell application "Music" to set player position to ${sec}
-  return "ok"
-end if
-return ""`;
-    const r = await execFileText('osascript', ['-e', seekScript], 1600);
-    return r.trim() === 'ok';
+  const [op, value] = String(cmd || '').trim().split(/\s+/);
+  const seconds = op === 'seek' && Number.isFinite(Number(value)) ? Math.max(0, Number(value) / 1000).toFixed(2) : '';
+  if (!seconds && !(op in MEDIA_CODES)) return false;
+  // Spotify and Music do as they are told when you allowed that; everything else goes through the system's media keys.
+  const player = PLAYERS.find(p => p.id === source);
+  if (player && await darwinAutomation(player.id) === 'granted') {
+    const words = seconds ? `set player position to ${seconds}` : PLAYER_WORDS[op];
+    if ((await execFileText('osascript', ['-e', `tell application id "${player.id}" to ${words}`, '-e', 'return "ok"'], 2000)).trim() === 'ok') return true;
   }
-  if (!appOp) return false;
-  const script = `
-if application "Spotify" is running then
-  tell application "Spotify" to ${appOp}
-  return "ok"
-else if application "Music" is running then
-  tell application "Music" to ${appOp}
-  return "ok"
-end if
-return ""`;
-  const directRes = await execFileText('osascript', ['-e', script], 1600);
-  if (directRes.trim() === 'ok') return true;
-  const mrRes = await runDarwinHelper('media-command', [op], 1000);
-  return Boolean(mrRes?.ok);
+  const script = nativeFile('darwin-media.js');
+  const out = await execFileText('/usr/bin/osascript', ['-l', 'JavaScript', script, ...(seconds ? ['seek', seconds] : ['send', String(MEDIA_CODES[op])])], 3000);
+  if (/"ok":true/.test(out)) return true;
+  return seconds ? false : Boolean((await runDarwinHelper('media-command', [op], 1000))?.ok);
 }
 
 function parseMacVolumeOutput(raw) {
@@ -431,48 +387,27 @@ async function setDarwinMicMute(muted) {
   return true;
 }
 
+/** The loudness of Spotify and Music (macOS has none per app). locked: open, but you have not allowed LumaDock to steer it yet. */
 async function listDarwinAudioMixer() {
   const devRes = await runDarwinHelper('audio-devices', [], 2000);
   const devices = Array.isArray(devRes?.devices) ? devRes.devices : [];
-  const activeDeviceId = devRes?.activeDeviceId || '';
-  const sessions = [];
-  // Expose Spotify & Apple Music live app volume sliders via AppleScript
-  const playerVol = await execFileText('osascript', ['-e', `
-set lines to ""
-if application "Spotify" is running then
-  tell application "Spotify" to set lines to lines & "Spotify" & tab & (sound volume as string) & linefeed
-end if
-if application "Music" is running then
-  tell application "Music" to set lines to lines & "Music" & tab & (sound volume as string) & linefeed
-end if
-return lines
-`], 1500);
-  for (const row of playerVol.split(/\r?\n/)) {
-    const [name, volRaw] = row.split('\t');
-    const vol = Number(volRaw);
-    if (name && Number.isFinite(vol)) {
-      const pseudoPid = /spotify/i.test(name) ? 900001 : 900002;
-      sessions.push({ pid: pseudoPid, process: name.toLowerCase(), name, volume: Math.max(0, Math.min(100, Math.round(vol))), muted: vol === 0 });
-    }
+  const sessions = [], locked = [];
+  for (const player of PLAYERS) {
+    const state = await darwinAutomation(player.id);
+    if (state === 'closed') continue;
+    if (state !== 'granted') { locked.push(player.name); continue; }
+    const vol = Number(await execFileText('osascript', ['-e', `tell application id "${player.id}" to return sound volume as string`], 1500) || NaN);
+    if (Number.isFinite(vol)) sessions.push({ pid: player.pid, process: player.name.toLowerCase(), name: player.name, volume: Math.max(0, Math.min(100, Math.round(vol))), muted: vol === 0 });
   }
-  return { ok: true, activeDeviceId, devices, sessions, macPartialMixer: true };
+  return { ok: true, activeDeviceId: devRes?.activeDeviceId || '', devices, sessions, locked, macPartialMixer: true };
 }
 
 async function controlDarwinAudioApp(action, target, value) {
-  const targetStr = String(target || '').toLowerCase();
-  const appName = (targetStr === '900001' || targetStr.includes('spotify'))
-    ? 'Spotify'
-    : (targetStr === '900002' || targetStr.includes('music'))
-      ? 'Music'
-      : '';
-  if (!appName) return { ok: false, unsupported: true };
-  if (action === 'set-app') {
-    const vol = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
-    await execFileText('osascript', ['-e', `if application "${appName}" is running then tell application "${appName}" to set sound volume to ${vol}`], 1500);
-  } else if (action === 'mute-app') {
-    const vol = String(value) === '1' ? 0 : 75;
-    await execFileText('osascript', ['-e', `if application "${appName}" is running then tell application "${appName}" to set sound volume to ${vol}`], 1500);
-  }
+  const wanted = String(target || '').toLowerCase();
+  const player = PLAYERS.find(p => String(p.pid) === wanted || wanted.includes(p.name.toLowerCase()));
+  if (!player) return { ok: false, unsupported: true };
+  const vol = action === 'set-app' ? Math.max(0, Math.min(100, Math.round(Number(value) || 0))) : String(value) === '1' ? 0 : 75;
+  if (await darwinAutomation(player.id) === 'granted') await execFileText('osascript', ['-e', `tell application id "${player.id}" to set sound volume to ${vol}`], 1500);
   return listDarwinAudioMixer();
 }
 
@@ -532,12 +467,7 @@ async function readDarwinTelemetrySnapshot() {
       privacy: helperPriv?.ok ? { mic: Boolean(helperPriv.mic), cam: Boolean(helperPriv.cam) } : { mic: false, cam: false }
     };
   }
-  const proc = (await execFileText('osascript', ['-e', 'tell application "System Events" to get name of first application process whose frontmost is true'], 1200)).trim();
-  return {
-    fg: proc ? { hwnd: '', pid: 0, process: proc, title: proc } : null,
-    fullscreen: false,
-    privacy: { mic: false, cam: false }
-  };
+  return { fg: null, fullscreen: false, privacy: { mic: false, cam: false } };
 }
 
 function parsePsParentTree(psText, pid) {
@@ -568,10 +498,7 @@ async function darwinFindWindowPid(pid) {
 
 async function darwinFocusPid(pid) {
   if (!Number.isSafeInteger(pid) || pid <= 0 || process.platform !== 'darwin') return false;
-  const res = await runDarwinHelper('focus-pid', [pid], 2000);
-  if (res?.ok) return true;
-  const ok = await execFileText('osascript', ['-e', `tell application "System Events" to set frontmost of (first process whose unix id is ${Number(pid)}) to true`], 2000);
-  return ok !== '';
+  return Boolean((await runDarwinHelper('focus-pid', [pid], 2000))?.ok);
 }
 
 async function darwinWindowAt(point) {
@@ -655,8 +582,12 @@ module.exports = {
   positionDarwinWindow,
   setDarwinHitRegions,
   triggerDarwinHaptic,
-  parseAppleScriptMediaOutput,
+  darwinPasteboard,
+  runDarwinHelper,
+  parseNowPlaying,
+  isNews,
   readDarwinMedia,
+  darwinAutomation,
   sendDarwinMediaCommand,
   parseMacVolumeOutput,
   getDarwinVolume,
