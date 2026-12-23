@@ -172,4 +172,6 @@ npm install @openai/codex --include=optional
 
 ## Lisans
 
-MIT. [SentryCoderDev](https://github.com/WhoIsMrSentry) tarafından geliştirilir.
+LumaDock'un kendi kodu [MIT](LICENSE) lisanslıdır. [SentryCoderDev](https://github.com/WhoIsMrSentry) tarafından geliştirilir. Katkıda bulunmak için: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Karakterin 110 ifadesi ve onları oynatan motor (`src/ui/character/effects`, `core.js` ve `engine.js`) MIT **değildir**: [HamzaYslmn/esplink-mcp-robot](https://github.com/HamzaYslmn/esplink-mcp-robot) projesinden gelir, burada yazarının izniyle kullanılır ve [o projenin lisansında](https://github.com/HamzaYslmn/esplink-mcp-robot/blob/main/LICENSE) kalır. Başka bir yerde kullanmak isterseniz o lisansa uyun veya yazarına sorun.

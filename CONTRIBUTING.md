@@ -69,9 +69,9 @@ Two rules for every change: no telemetry, and nothing that can do damage happens
 
 ## License
 
-LumaDock is released under the [MIT License](LICENSE), and what you contribute is too. Two parts come from other projects and keep their own licenses:
+LumaDock's own code is under the [MIT License](LICENSE), and what you contribute is too. Two parts are not MIT, because they come from other projects:
 
-- **The expressions** in `src/ui/character` are ported from [HamzaYslmn/esplink-mcp-robot](https://github.com/HamzaYslmn/esplink-mcp-robot). To use them outside LumaDock, ask their author.
+- **The 110 expressions and the engine that plays them** (`effects`, `core.js` and `engine.js` in `src/ui/character`) are ported from [HamzaYslmn/esplink-mcp-robot](https://github.com/HamzaYslmn/esplink-mcp-robot). They are used here with the author's permission and stay under [that project's license](https://github.com/HamzaYslmn/esplink-mcp-robot/blob/main/LICENSE). If you want to use them elsewhere, a device of your own included, follow that license or ask the author.
 - **The Inter typeface** in `assets/fonts` is under the [SIL Open Font License](assets/fonts/Inter-OFL.txt).
 
 Please send only work that is yours, or that you are allowed to share under these terms.

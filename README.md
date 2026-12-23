@@ -172,4 +172,6 @@ npm install @openai/codex --include=optional
 
 ## License
 
-MIT. Made by [SentryCoderDev](https://github.com/WhoIsMrSentry).
+LumaDock's own code is [MIT](LICENSE). Made by [SentryCoderDev](https://github.com/WhoIsMrSentry). Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The character's 110 expressions and the engine that plays them (`src/ui/character/effects`, `core.js` and `engine.js`) are **not** MIT: they come from [HamzaYslmn/esplink-mcp-robot](https://github.com/HamzaYslmn/esplink-mcp-robot), are used here with the author's permission and stay under [that project's license](https://github.com/HamzaYslmn/esplink-mcp-robot/blob/main/LICENSE). If you want to use them elsewhere, follow that license or ask the author.
