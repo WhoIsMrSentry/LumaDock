@@ -49,7 +49,6 @@
   const busy = p => ['running', 'sending'].includes(p.state);
   const key = p => p?.provider + ':' + (p?.questionId || '');
   const colourOf = state => paletteColour(state) || colours[state] || colours.disconnected; // paletteColour: defined below, used after init
-  const lamp = p => `<span class="am-dot ${busy(p) ? 'am-blink' : ''}" style="--lamp:${colourOf(p.state)}"></span>`;
   // After you have looked at Claude Code, green/red/question go quiet again (eyes back to normal).
   function markSeen() {
     if (currentView === 'monitor' && ['claudecode', 'codex', 'gemini', 'cursor'].includes(selected) && api.aiMonitorHooksSeen) api.aiMonitorHooksSeen().then(update).catch(() => {});
@@ -95,12 +94,11 @@
       openConnections() { window.lumadock.settingsOpen?.('connect'); small(); }, // connecting lives in the settings window
       openChat: () => setView('chat'),
       draft: () => drafts.get(key(current())) || '', setDraft: text => drafts.set(key(current()), text),
-      typing(on) { projectInputFocused = on; if (on) sendInteractive(true); }
+      typing(on) { if (on) sendInteractive(true); }
     }) || null;
     render();
   }
   const toolNow = k => t('tools.now.' + (k || 'other'));
-  const clock = sec => sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   const shortWhat = (kind, what) => !what ? '' : ['read', 'edit'].includes(kind) ? what.split(/[\\/]/).pop() : what.replace(/\s+/g, ' ');
   async function hooks(method, ...args) {
     if (pending) return; pending = true; setErr(); render();
@@ -179,18 +177,18 @@
   };
   const needsAnswer = () => { const p = top(); return Boolean(p && (p.permission || p.state === 'question')); };
   // Never drop into tiny pill while music is playing or active downloads run
-  const hasActiveDl = () => Boolean(window.__lumadockDownloads?.()?.active?.length);
+  const hasActiveDl = () => Boolean(window.__lumadockCopying?.() || window.__lumadockDownloads?.()?.active?.length);
   const medium = () => music() || Boolean(window.__lumadockFocus?.active()) || Boolean(window.__lumadockCompactMessage?.()) || Boolean(window.__lumadockNextMeeting?.()) || hasActiveDl() || needsAnswer();
   window.__lumadockStatus = () => top();
   // Several things at once: the usual order is music, timer, download, meeting. A click on the second pill picks another (live-ui.js).
   const wants = kind => { const picked = window.ld?.live?.picked?.() || ''; return !picked || picked === kind; };
   const showsMusic = () => music() && wants('media');
   window.__lumadockAlive = () => { const meeting = Boolean(window.__lumadockNextMeeting?.()); return { media: music(), timer: Boolean(window.__lumadockFocus?.active()), meeting, download: hasActiveDl() && !meeting }; };
-  let holdClosed = false;
-  window.__lumadockHoldClosed = () => { holdClosed = true; };
+  let holdClosed = null; // where the mouse was then
+  window.__lumadockHoldClosed = () => { holdClosed = { x: pointer.x, y: pointer.y }; };
   window.__lumadockPreferSpotifyOnClick = () => showsMusic() && !needsAnswer() && !window.__lumadockCompactMessage?.() && !window.__lumadockNextMeeting?.() && !(top() && performance.now() < attentionUntil);
   // While Claude waits for an answer the small island pops open and gets wider (room for the buttons).
-  let wideFor = '', lastRenderedLyric = '', prevRenderedLyric = '', lyricStartedAt = 0, lyricSwitchedAt = 0;
+  let wideFor = '';
   let compactControlsAnim = 0, compactAnimAt = 0, lastPickedColour = null;
   function askSize() {
     const want = needsAnswer();
@@ -256,7 +254,6 @@
     ctx.save(); ctx.globalAlpha = busy(p) ? .6 + .4 * Math.cos(performance.now() / 205) : 1;
     ctx.beginPath(); ctx.arc(x, y, 3.8, 0, Math.PI * 2); ctx.fillStyle = colour; ctx.shadowColor = colour; ctx.shadowBlur = 6; ctx.fill(); ctx.restore();
   }
-  const short = (value, max) => { const s = String(value || ''); return s.length > max ? s.slice(0, max - 1) + '…' : s; };
   // Medium island: music (or status text) on the left, the ghost with traffic-light eyes far right.
   // Medium island, one clear layout: [left: cover or icon] [middle: wave or text] [right: LumaDock].
   // LumaDock's eyes always show Claude's state; a focus timer is the ring around him.
@@ -308,7 +305,7 @@
   }
   function songLine() {
     if (!showsMusic() || !spotifyState.duration_ms) return;
-    const pos = Math.min(spotifyState.duration_ms, (spotifyState.progress_ms || 0) + (spotifyState.is_playing ? performance.now() - spotifySyncAt : 0));
+    const pos = Math.min(spotifyState.duration_ms, window.LumaSong.position(spotifyState, spotifySyncAt, performance.now()));
     const ib = islandBounds;
     const nz = window.__lumadockNotchZones?.();
     const inset = Math.min(16, ib.width * 0.16);
@@ -365,6 +362,10 @@
     api.volumeStep?.(e.deltaY < 0 ? 4 : -4);
     window.__lumadockHaptic?.('alignment');
   }, { passive: false });
+  // The middle button on the small island: play or pause.
+  const middle = e => e.button === 1 && ['compact', 'rest'].includes(mode) && spotifyConnected && spotifyState.track && (window.__lumadockOverIsland ? window.__lumadockOverIsland(e.clientX, e.clientY) : inside(e.clientX, e.clientY, islandBounds));
+  window.addEventListener('mousedown', e => { if (middle(e)) e.preventDefault(); }, true); // (otherwise Windows starts to scroll)
+  window.addEventListener('auxclick', e => { if (!middle(e)) return; e.preventDefault(); e.stopImmediatePropagation(); window.__lumadockSpotifyControl?.('toggle'); window.__lumadockHaptic?.('level'); sound('click'); }, true);
   // Permission in the small island: show the real command, and offer Allow only when all of it fits and it is
   // not dangerous. Everything else gets "View": you should see what you allow.
   const askText = r => !r.what ? r.tool : r.run ? r.what.replace(/\s+/g, ' ') : r.what.split(/[\\/]/).pop();
@@ -378,18 +379,46 @@
   window.__lumadockAskOf = r => ({ text: askText(r), here: allowHere(r) });
   window.__lumadockDecide = (requestId, sessionId, answer) => { hooks('aiMonitorHooksDecide', sessionId, answer === 'allow' ? 'allow' : 'deny', { requestId }); sound('click'); };
   window.__lumadockAttentionSeen = () => { attentionState = top()?.state || ''; attentionUntil = 0; };
-  // The volume in the small island: the speaker, a bar that glides to the new level, and the percentage.
-  let volumeShown = null;
-  function drawVolume(icon, level, left, cy, right) {
-    const k = Math.max(0, Math.min(1, level / 100));
-    volumeShown = volumeShown == null ? k : volumeShown + (k - volumeShown) * 0.35;
-    text(icon, left + 4, cy + 4, 11.5, '#f2f5ed', 700, 'left');
-    const x = left + 30, w = Math.max(60, right - x - 46), h = 6, y = cy - h / 2;
+  // How loud or how bright: its icon, a bar that glides to the new level, and the number.
+  const SUN = '#ffd166', PAPER = '#f2f5ed';
+  let levelShown = null, levelOf = '';
+  function drawLevel(l, left, cy, right) {
+    const k = l.muted ? 0 : Math.max(0, Math.min(1, l.value / 100)), colour = l.kind === 'brightness' ? SUN : PAPER, label = l.muted ? t('live.muted') : t('live.pct', { n: l.value });
+    if (levelOf !== l.kind) { levelOf = l.kind; levelShown = l.from == null ? k : l.from / 100; }
+    levelShown += (k - levelShown) * 0.3;
+    if (l.kind === 'brightness') window.__lumadockIcon?.('sun', left + 10, cy, 17, colour, k); else window.__lumadockIcon?.('speaker', left + 10, cy, 17, colour, k);
+    ctx.save(); ctx.font = '700 11.5px "Inter Variable","Segoe UI"'; const labelW = Math.max(34, ctx.measureText(label).width + 6); ctx.restore();
+    const x = left + 28, w = Math.max(24, right - labelW - x - 6), h = 6, y = cy - h / 2;
     ctx.save();
     ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill();
-    if (volumeShown > 0.005) { ctx.beginPath(); ctx.roundRect(x, y, Math.max(h, w * volumeShown), h, h / 2); ctx.fillStyle = '#f2f5ed'; ctx.fill(); }
+    if (levelShown > 0.005) { ctx.beginPath(); ctx.roundRect(x, y, Math.max(h, w * levelShown), h, h / 2); ctx.fillStyle = colour; ctx.fill(); }
     ctx.restore();
-    text(`${level}%`, right - 4, cy + 4, 11.5, '#f2f5ed', 700, 'right');
+    text(label, right - 2, cy + 4, 11.5, l.muted ? 'rgba(242,245,237,.6)' : PAPER, 700, 'right');
+  }
+  // The line that is being sung, like karaoke: what was sung is in the album's colour, and a long line moves along with it.
+  let lyric = { key: '', text: '', at: 0, before: '', shift: 0, drawnAt: 0 };
+  function drawLyric(line, x, cy, w, size) {
+    const now = performance.now(), colour = window.__lumadockAlbumColour || '#1ed760', font = `600 ${size}px "Inter Variable","Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif`;
+    if (line.key !== lyric.key) lyric = { key: line.key, text: line.text, at: now, before: now - lyric.drawnAt < 400 ? lyric.text : '', shift: 0, drawnAt: now };
+    const k = Math.min(1, (now - lyric.at) / 220), e = 1 - Math.pow(1 - k, 3);
+    ctx.save(); ctx.beginPath(); ctx.rect(x, cy - 12, w, 24); ctx.clip();
+    if (lyric.before && k < 1) { ctx.save(); ctx.globalAlpha *= (1 - e) * 0.75; text(lyric.before, x, cy + 4 - e * 6, size, colour, 600, 'left'); ctx.restore(); }
+    ctx.font = font; const full = ctx.measureText(line.text).width, head = full * line.part;
+    const want = Math.max(0, Math.min(full - w, head - w * 0.55)); lyric.shift += (want - lyric.shift) * Math.min(1, (now - lyric.drawnAt) / 160); lyric.drawnAt = now;
+    ctx.globalAlpha *= 0.35 + 0.65 * e;
+    const left = x - lyric.shift, y = cy + 4 + (1 - e) * 5;
+    text(line.text, left, y, size, 'rgba(242,245,237,.5)', 600, 'left');
+    ctx.beginPath(); ctx.rect(left, cy - 12, head, 24); ctx.clip();
+    text(line.text, left, y, size, colour, 600, 'left');
+    ctx.restore();
+  }
+  /** A file on its way: the shelf copies it, or a browser downloads it. */
+  function fileJob() {
+    const mb = ld.num.size, copy = window.__lumadockCopying?.();
+    if (copy) return { title: t(copy.move ? 'live.moving' : 'live.copying', { folder: copy.folder }), note: copy.bytes ? mb(copy.bytes) : `${copy.count}` };
+    const d = window.__lumadockDownloads?.()?.active?.[0]; if (!d) return null;
+    const speed = d.speedBps > 1024 ? ld.num.speed(d.speedBps) : '';
+    return { title: `${t('live.downloading')} · ${d.name}`, note: [mb(d.size), speed].filter(Boolean).join(' · ') };
   }
   drawSmall = function () {
     askSize();
@@ -418,7 +447,6 @@
       const message = window.__lumadockCompactMessage?.(), needsYou = p && (p.state === 'question' || p.permission);
       const overCompact = pointer.known && inside(pointer.x, pointer.y, islandBounds);
       compactControlsAnim += (((overCompact && showsMusic()) ? 1 : 0) - compactControlsAnim) * Math.min(1, dt * 14);
-      const musicOnly = showsMusic() && !message && !(p && (needsYou || now < attentionUntil));
       if (p && p.state !== attentionState) { attentionState = p.state; if (['question', 'done', 'error'].includes(p.state)) attentionUntil = now + 4000; }
       if (!p) attentionState = '';
       const iconL = name => window.__lumadockIcon?.(name, lx + cover / 2, cy, Math.min(16, cover - 2));
@@ -431,20 +459,8 @@
       };
 
       if (message) {
-        const volume = /^(\S+) [▮▯]{10} (\d+)%$/u.exec(message);
-        if (volume) {
-          const k = Math.max(0, Math.min(1, Number(volume[2]) / 100));
-          volumeShown = volumeShown == null ? k : volumeShown + (k - volumeShown) * 0.35;
-          text(volume[1], lx + 2, cy + 4, 11, '#f2f5ed', 700, 'left');
-          const bx = lx + 22, bw = Math.max(24, lr - bx), bh = 5, by = cy - bh / 2;
-          ctx.save();
-          ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh / 2); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill();
-          if (volumeShown > 0.005) { ctx.beginPath(); ctx.roundRect(bx, by, Math.max(bh, bw * volumeShown), bh, bh / 2); ctx.fillStyle = '#f2f5ed'; ctx.fill(); }
-          ctx.restore();
-          text(`${Number(volume[2])}%`, rx + 2, cy + 4, 11.5, '#f2f5ed', 700, 'left', rw - 30);
-          drawRightMiniRobo();
-          return;
-        }
+        const level = window.__lumadockLevel?.();
+        if (level) { drawLevel(level, lx, cy, lr); drawRightMiniRobo(); return; }
         const dl = window.__lumadockDownloads?.();
         if (dl?.completed && message.startsWith('⬇') && Date.now() - dl.completed.at < 7000) {
           text(message, lx + 2, cy + 4, 11, '#f2f5ed', 700, 'left', lw);
@@ -519,37 +535,8 @@
         const availW = Math.max(24, lr - textStart);
         const tr = spotifyState.track || {};
         const activeLyric = window.__lumadockGetActiveLyric?.();
-        if (activeLyric && activeLyric.text) {
-          ctx.save();
-          ctx.beginPath(); ctx.rect(textStart, 2, availW, H - 4); ctx.clip();
-          if (activeLyric.text !== lastRenderedLyric) {
-            prevRenderedLyric = lastRenderedLyric; lastRenderedLyric = activeLyric.text; lyricStartedAt = now; lyricSwitchedAt = now;
-          }
-          const swapP = Math.min(1, (now - lyricSwitchedAt) / 220), easeP = 1 - Math.pow(1 - swapP, 3);
-          const lrcColour = window.__lumadockAlbumColour || '#1ed760';
-          if (prevRenderedLyric && swapP < 1) {
-            ctx.save(); ctx.globalAlpha *= (1 - easeP) * 0.75;
-            text('♪ ' + prevRenderedLyric, textStart, cy + 3.5 - easeP * 5, 11, lrcColour, 600, 'left', availW);
-            ctx.restore();
-          }
-          const lrcText = '♪ ' + activeLyric.text;
-          ctx.font = '600 11px "Inter Variable","Segoe UI Variable Text", "Segoe UI", Arial, sans-serif';
-          const tw = ctx.measureText ? ctx.measureText(lrcText).width : 100;
-          let ox = 0;
-          if (tw > availW) {
-            const elapsed = (now - lyricStartedAt) / 1000, maxShift = tw - availW;
-            if (elapsed >= 2.0) {
-              const cycle = (elapsed - 2.0) % 9.0;
-              if (cycle < 4.0) ox = -(0.5 - 0.5 * Math.cos((cycle / 4.0) * Math.PI)) * maxShift;
-              else if (cycle < 6.0) ox = -maxShift;
-              else ox = -(0.5 + 0.5 * Math.cos(((cycle - 6.0) / 3.0) * Math.PI)) * maxShift;
-            }
-          }
-          ctx.globalAlpha *= (0.35 + 0.65 * easeP);
-          text(lrcText, textStart + ox, cy + 3.5 + (1 - easeP) * 4, 11, lrcColour, 600, 'left');
-          ctx.restore();
-        } else {
-          lastRenderedLyric = ''; prevRenderedLyric = '';
+        if (activeLyric) drawLyric(activeLyric, textStart, cy, availW, 11);
+        else {
           text(tr.name || 'Spotify', textStart, cy + 3.5, 11, '#f2f5ed', 700, 'left', availW);
         }
 
@@ -612,16 +599,14 @@
         return;
       }
 
-      const dlActive = window.__lumadockDownloads?.()?.active?.[0];
-      if (dlActive && !window.__lumadockNextMeeting?.() && wants('download')) {
+      const job = !window.__lumadockNextMeeting?.() && wants('download') && fileJob();
+      if (job) {
         const r = cover / 2 - 2, ang = (now / 450) % (Math.PI * 2);
         ctx.save(); ctx.lineWidth = 2.2; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.arc(lx + cover / 2, cy, r, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(198,233,148,.16)'; ctx.stroke();
         ctx.beginPath(); ctx.arc(lx + cover / 2, cy, r, ang, ang + Math.PI * 1.15); ctx.strokeStyle = '#c6e994'; ctx.stroke(); ctx.restore();
-        leftText(`DL ${dlActive.name}`, '#f2f5ed');
-        const mb = (dlActive.size / 1048576).toFixed(1);
-        const spd = dlActive.speedBps > 1048576 ? `${(dlActive.speedBps / 1048576).toFixed(1)} MB/s` : dlActive.speedBps > 1024 ? `${Math.round(dlActive.speedBps / 1024)} KB/s` : '';
-        text(`${mb} MB${spd ? ' · ' + spd : ''}`, rx + 2, cy + 3.5, 10, '#c6e994', 600, 'left', rw - 30);
+        leftText(job.title, '#f2f5ed');
+        text(job.note, rx + 2, cy + 3.5, 10, '#c6e994', 600, 'left', rw - 30);
         drawRightMiniRobo();
         return;
       }
@@ -664,16 +649,17 @@
     compactControlsAnim += (((overCompact && showsMusic()) ? 1 : 0) - compactControlsAnim) * Math.min(1, dt * 14);
     // While music plays the island belongs to the music: no LumaDock, Claude's traffic light becomes a small dot.
     const musicOnly = showsMusic() && !message && !(p && (needsYou || now < attentionUntil));
-    const mid1 = musicOnly ? right - (p ? 34 : 16) : right - 52;
-    if (!musicOnly) { drawGhost(right - 26, cy + 3, Math.min(22, bandH - 12)); hit.ghost = { x: right - 48, y: topSafe, width: 44, height: bandH }; } else hit.ghost = null;
+    const gone = Boolean(window.__lumadockCarried?.()); // the character is on your taskbar: its corner belongs to the words
+    const mid1 = musicOnly ? right - (p ? 34 : 16) : right - (gone ? 16 : 52);
+    if (!musicOnly && !gone) { drawGhost(right - 26, cy + 3, Math.min(22, bandH - 12)); hit.ghost = { x: right - 48, y: topSafe, width: 44, height: bandH }; } else hit.ghost = null;
     if (p && p.state !== attentionState) { attentionState = p.state; if (['question', 'done', 'error'].includes(p.state)) attentionUntil = now + 4000; }
     if (!p) attentionState = '';
     const icon = name => window.__lumadockIcon?.(name, left + cover / 2, cy, 17);
     const line = (s, colour = '#f2f5ed', x = mid0) => text(s, x, cy + 4, 11.5, colour, 700, 'left', mid1 - x);
 
     if (message) {
-      const volume = /^(\S+) [▮▯]{10} (\d+)%$/u.exec(message);
-      if (volume) { drawVolume(volume[1], Number(volume[2]), left, cy, mid1); return; }
+      const level = window.__lumadockLevel?.();
+      if (level) { drawLevel(level, left, cy, mid1); return; }
       const dl = window.__lumadockDownloads?.();
       if (dl?.completed && message.startsWith('⬇') && Date.now() - dl.completed.at < 7000) {
         const bw = 54, bh = 22, bx = mid1 - bw, by = cy - bh / 2;
@@ -758,44 +744,8 @@
       }
       const activeLyric = window.__lumadockGetActiveLyric?.();
       const availW = Math.max(50, mid1 - textStart - timer - privW - ctrlW - 14);
-      if (activeLyric && activeLyric.text) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(textStart, cy - 12, availW, 24);
-        ctx.clip();
-        if (activeLyric.text !== lastRenderedLyric) {
-          prevRenderedLyric = lastRenderedLyric;
-          lastRenderedLyric = activeLyric.text;
-          lyricStartedAt = now;
-          lyricSwitchedAt = now;
-        }
-        const swapP = Math.min(1, (now - lyricSwitchedAt) / 220);
-        const easeP = 1 - Math.pow(1 - swapP, 3);
-        const lrcColour = window.__lumadockAlbumColour || '#1ed760';
-        if (prevRenderedLyric && swapP < 1) {
-          ctx.save(); ctx.globalAlpha *= (1 - easeP) * 0.75;
-          text('♪ ' + prevRenderedLyric, textStart, cy + 4 - easeP * 6, 11.5, lrcColour, 600, 'left', availW);
-          ctx.restore();
-        }
-        const lrcText = '♪ ' + activeLyric.text;
-        ctx.font = '600 11.5px "Inter Variable","Segoe UI Variable Text", "Segoe UI", Arial, sans-serif';
-        const tw = ctx.measureText ? ctx.measureText(lrcText).width : 100;
-        let ox = 0;
-        if (tw > availW) {
-          const elapsed = (now - lyricStartedAt) / 1000;
-          const maxShift = tw - availW;
-          if (elapsed >= 2.0) {
-            const cycle = (elapsed - 2.0) % 9.0;
-            if (cycle < 4.0) ox = -(0.5 - 0.5 * Math.cos((cycle / 4.0) * Math.PI)) * maxShift;
-            else if (cycle < 6.0) ox = -maxShift;
-            else ox = -(0.5 + 0.5 * Math.cos(((cycle - 6.0) / 3.0) * Math.PI)) * maxShift;
-          }
-        }
-        ctx.globalAlpha *= (0.35 + 0.65 * easeP);
-        text(lrcText, textStart + ox, cy + 4 + (1 - easeP) * 5, 11.5, lrcColour, 600, 'left');
-        ctx.restore();
-      } else {
-        lastRenderedLyric = ''; prevRenderedLyric = '';
+      if (activeLyric) drawLyric(activeLyric, textStart, cy, availW, 11.5);
+      else {
         const titleAvail = Math.max(40, (mid1 - textStart - timer - privW - ctrlW) * 0.55);
         text(tr.name || 'Spotify', textStart, cy + 4, 11.5, '#f2f5ed', 700, 'left', titleAvail);
         const nameW = Math.min(titleAvail, (ctx.measureText ? (ctx.font = '700 11.5px "Inter Variable","Segoe UI"', ctx.measureText(tr.name || 'Spotify').width) : 80));
@@ -815,17 +765,15 @@
       if (p?.state === 'running') text(t('monitor.claudeWorkingShort'), mid1, cy + 4, 10, '#8f998d', 600, 'right');
       return;
     }
-    const dlActive = window.__lumadockDownloads?.()?.active?.[0];
-    if (dlActive && !window.__lumadockNextMeeting?.() && wants('download')) {
+    const job = !window.__lumadockNextMeeting?.() && wants('download') && fileJob();
+    if (job) {
       const r = cover / 2 - 2, ang = (now / 450) % (Math.PI * 2);
       ctx.save(); ctx.lineWidth = 2.4; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(left + cover / 2, cy, r, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(198,233,148,.16)'; ctx.stroke();
       ctx.beginPath(); ctx.arc(left + cover / 2, cy, r, ang, ang + Math.PI * 1.15); ctx.strokeStyle = '#c6e994'; ctx.stroke();
       ctx.restore();
-      const mb = (dlActive.size / 1048576).toFixed(1);
-      const spd = dlActive.speedBps > 1048576 ? `${(dlActive.speedBps / 1048576).toFixed(1)} MB/s` : dlActive.speedBps > 1024 ? `${Math.round(dlActive.speedBps / 1024)} KB/s` : '';
-      text(`DL ${dlActive.name}`, mid0, cy + 4, 11.5, '#f2f5ed', 700, 'left', mid1 - mid0 - 90);
-      text(`${mb} MB${spd ? ' · ' + spd : ''}`, mid1, cy + 4, 10.5, '#c6e994', 600, 'right');
+      text(job.title, mid0, cy + 4, 11.5, '#f2f5ed', 700, 'left', mid1 - mid0 - 100);
+      text(job.note, mid1, cy + 4, 10.5, '#c6e994', 600, 'right');
       return;
     }
     const meet = window.__lumadockNextMeeting?.();
@@ -852,8 +800,12 @@
       else { leaveStartedAt ||= now; if (now - leaveStartedAt > (UI.MONITOR_LEAVE_DELAY || 900)) { small(); leaveStartedAt = null; } }
       return;
     }
-    // Folded in with the collapse button: stay closed until the mouse has left the island once.
-    if (holdClosed) { if (pointer.known && inside(pointer.x, pointer.y, islandBounds)) { hoverStartedAt = null; return; } holdClosed = false; }
+    // Folded in with the collapse button, or a card closed: stay closed until the mouse has left the island once.
+    // The island getting smaller under a mouse that rests does not count as leaving.
+    if (holdClosed) {
+      if (pointer.known && inside(pointer.x, pointer.y, islandBounds)) { hoverStartedAt = null; return; }
+      if (!pointer.known || Math.hypot(pointer.x - holdClosed.x, pointer.y - holdClosed.y) > 3) holdClosed = null;
+    }
     // Playback controls on the right side of the compact music bar NEVER trigger expanded hover; rest of bar triggers after delay
     if (mode === 'compact' && showsMusic() && pointer.known && inside(pointer.x, pointer.y, islandBounds)) {
       const pNow = top();
@@ -916,7 +868,7 @@
     }
   }, true);
   window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && ['monitor', 'assistant'].includes(currentView)) { event.preventDefault(); event.stopImmediatePropagation(); small(); }
+    if (event.key === 'Escape' && ['monitor', 'assistant'].includes(currentView)) { event.preventDefault(); event.stopImmediatePropagation(); if (!page?.closeMenu()) small(); }
   }, true);
   api.onAiMonitorState(update); api.onAiMonitorOpen(({ provider }) => open(provider));
   api.aiMonitorGet().then(update).catch(failure => { error = failure.message; render(); });
@@ -926,9 +878,8 @@
     if (show) {
       (window.__lumadockPlaceOnStage || window.__lumadockPage.place)(root, contentRect());
     }
-    requestAnimationFrame(position);
   }
   window.addEventListener('lumadock:prefs', () => { lastSignature = ''; render(); });
   window.__lumadockI18n?.onChange?.(() => { if (errorKey) error = t(errorKey); lastSignature = ''; render(); });
-  window.__lumadockMonitor = Object.freeze({ open, small, state: () => state, refresh: () => { lastSignature = ''; update(state); } }); mountPage(); requestAnimationFrame(position);
+  window.__lumadockMonitor = Object.freeze({ open, small, state: () => state, refresh: () => { lastSignature = ''; update(state); } }); mountPage(); ld.frame.each(position);
 })();

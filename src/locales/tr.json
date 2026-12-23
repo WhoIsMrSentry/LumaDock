@@ -1,8 +1,6 @@
 {
   "common": {
     "appName": "LumaDock",
-    "on": "Açık",
-    "off": "Kapalı",
     "save": "Kaydet",
     "cancel": "İptal",
     "reset": "Sıfırla",
@@ -12,37 +10,16 @@
     "back": "Geri",
     "add": "Ekle",
     "remove": "Kaldır",
-    "yes": "Evet",
-    "no": "Hayır",
-    "done": "Tamam",
-    "loading": "Yükleniyor…",
     "error": "Hata",
-    "edit": "Düzenle",
     "clear": "Temizle",
-    "copied": "Kopyalandı",
     "copiedCheck": "Kopyalandı ✓",
     "copy": "Kopyala",
-    "more": "diğer",
-    "settings": "Ayarlar",
-    "connections": "Bağlantılar",
     "tryAgain": "Tekrar Dene",
-    "search": "Ara",
-    "apply": "Uygula",
-    "undo": "Geri Al",
     "send": "Gönder",
-    "never": "Asla",
-    "primary": "Birincil",
-    "none": "Yok",
-    "best": "En İyi",
     "connect": "Bağlan",
     "disconnect": "Bağlantıyı Kes",
     "reconnect": "Yeniden Bağlan",
     "reauthorize": "Yeniden Yetkilendir",
-    "signIn": "Giriş Yap",
-    "signOut": "Çıkış Yap",
-    "restart": "Yeniden Başlat",
-    "quit": "Çıkış",
-    "thisPc": "Bu Bilgisayar",
     "accessDenied": "Erişim reddedildi.",
     "notFound": "Bulunamadı.",
     "generate": "Üret"
@@ -287,8 +264,8 @@
       "noActiveSession": "Aktif oturum yok"
     },
     "errors": {
-      "requestChanged": "Bu istek zaten yanıtlandı veya değişti. Yeniden bak.",
-      "holdToAllow": "Bu zarar verebilir: izin vermek için düğmeyi basılı tut.",
+      "requestChanged": "Bu istek zaten yanıtlandı veya değişti. Yeniden bakın.",
+      "holdToAllow": "Bu zarar verebilir: izin vermek için düğmeyi basılı tutun.",
       "selectChatGptOrClaude": "ChatGPT veya Claude seçin.",
       "windowUnavailable": "Pencere kullanılamıyor.",
       "wrongChatWindow": "Seçilen pencere artık bu sohbeti göstermiyor.",
@@ -357,7 +334,8 @@
         "multipleSendButtons": "Birden fazla gönder düğmesi bulundu. Yanıtınızı uygulamadan gönderin.",
         "sendUnsupported": "Yanıt sohbete yazıldı ancak otomatik gönderme desteklenmiyor. Oradan Gönder'e tıklayın.",
         "unknownCommand": "Bilinmeyen komut."
-      }
+      },
+      "toolNameTaken": "Orada zaten \"lumadock\" adında başka bir araç sunucusu var. LumaDock ona dokunmadı."
     },
     "demo": {
       "busyPrompt": "Ana sayfadaki butonu mavi yap",
@@ -377,7 +355,9 @@
       "optOrange": "Turuncu",
       "optOrangeDesc": "Sıcak ve samimi",
       "planDefault": "## Karanlık mod\n1. Başlığa tema anahtarı ekle\n2. Tercihi localStorage içine kaydet\n3. Tüm renkler için CSS değişkenleri kullan\n4. Her iki temayı test et"
-    }
+    },
+    "stepNow": "{doing}: {what}",
+    "onlyPicture": "Gönderilen bir resim"
   },
   "checkWindows": {
     "unavailable": "Windows bağlantısı kullanılamıyor.",
@@ -415,7 +395,6 @@
     "btLowTitle": "{name} pili azaldı",
     "btLowBody": "%{pct} pil kaldı.",
     "btFlash": "{name}: %{pct} kaldı",
-    "calendarInTenTitle": "10 dakika sonra",
     "calendarInTenFlash": "10 dk sonra: {title}",
     "downloaded": "⬇ İndirildi: {name}",
     "focusCompleteTitle": "Odak tamamlandı!",
@@ -423,22 +402,22 @@
   },
   "header": {
     "doneBtn": "Bitti",
-    "dragHint": "Kartları gizle veya göster",
     "quitTitle": "LumaDock kapatılsın mı?",
     "quitYes": "Evet, kapat",
     "quitNo": "Hayır",
-    "muted": "Ses kapalı",
     "join": "Katıl",
     "nowWord": "Şimdi",
-    "todayWord": "bugün",
     "inMinutes": "{mins} dk sonra",
-    "meetingDefault": "Toplantı"
+    "meetingDefault": "Toplantı",
+    "editCards": "Kart ekle veya kaldır",
+    "volume": "Seslerin düzeyi",
+    "settings": "Ayarlar",
+    "collapse": "Adayı kapat",
+    "quit": "LumaDock’u kapat"
   },
   "home": {
     "noMusic": "Müzik çalmıyor",
     "colorsSoundMore": "Renkler, ses ve fazlası",
-    "assistant": "Asistan",
-    "assistantPlaceholder": "Yapay zeka arayüzü yakında burada.",
     "copiedColor": "{hex} kopyalandı",
     "appsLabels": {
       "picker": "Renk Seç",
@@ -450,7 +429,7 @@
     "connectTitle": "Spotify'ı Bağla",
     "connectSub": "Müziğinizi doğrudan buradan görün ve kontrol edin.",
     "connectBtn": "Spotify'ı Bağla",
-    "nothingPlayingTitle": "Şu an çalan bir şey yok",
+    "nothingPlayingTitle": "Çalan bir şey yok",
     "nothingPlayingPrompt": "Spotify'da müzik başlatın",
     "playAll": "Tümünü Çal",
     "loadingTracks": "Şarkılar yükleniyor…",
@@ -556,32 +535,10 @@
   },
   "buddy": {
     "overlay": {
-      "lensCarry": "Robo buraya bakıyor",
+      "lensCarry": "Buraya bakıyor",
       "lensLook": "İnceleniyor…",
-      "lensHome": "Bırakın: eve dönsün",
-      "seen": "Gördüğüm:",
-      "at": "Robo inceliyor:",
-      "here": "ekranın bu kısmı",
-      "placeholder": "Buradaki içerik hakkında bir şey sorun…",
-      "explain": "Açıkla",
-      "explainError": "Hatayı açıkla",
-      "ocr": "Metni kopyala",
-      "ocrEmpty": "Ekranda okunabilir metin bulunamadı.",
-      "spelling": "Yazımı kontrol et",
-      "translate": "Çevir",
-      "summary": "Özetle",
-      "thinking": "Düşünüyor…",
-      "copy": "Kopyala",
-      "copied": "Kopyalandı ✓",
-      "again": "Yeni soru",
-      "home": "Eve dön",
-      "put": "Word'e uygula",
-      "putting": "Word'de uygulanıyor…",
-      "noFixes": "Hiçbir hata görünmüyor. Harika!",
-      "pages": "{count} sayfa okundu",
-      "putDone": "{total} düzeltmeden {applied} tanesi Word'e değişiklik olarak eklendi.",
-      "wordHint": "Sadece görünen kısmı değil, tüm sayfaları okurum.",
-      "close": "Eve dön"
+      "lensHome": "Bırakın: adaya dönsün",
+      "lensStay": "Bırakın: burada kalsın"
     },
     "chat": {
       "chips": {
@@ -601,7 +558,7 @@
       "forget": "Buna bakmayı bırak",
       "which": "Hangi YZ yanıtlasın",
       "gives": "Yanıtları bu YZ veriyor",
-      "connect": "Claude Code veya Codex bağla",
+      "connect": "Bir yapay zeka bağla",
       "fresh": "Yeni sohbet",
       "sent": "Robo bunu gördü ve yapay zekaya gönderdi · kapatmak için tıklayın",
       "login": "ChatGPT ile giriş yap",
@@ -630,7 +587,9 @@
       "line": "satır {line}",
       "inWord": "Word'de çalışıyor…",
       "applied": "{total} düzeltmeden {applied} tanesi Word'e değişiklik olarak eklendi.",
-      "failed": "Bu işlem başarısız oldu."
+      "failed": "Bu işlem başarısız oldu.",
+      "stop": "Durdur",
+      "stopped": "Durduruldu."
     },
     "apps": {
       "explorer": "Dosya Gezgini",
@@ -642,7 +601,7 @@
       "pagesThinking": "{pages} sayfa okundu. Düşünüyor…"
     },
     "errors": {
-      "connectFirst": "Önce Claude Code veya Codex bağlayın, ardından yanıtlayabilirim.",
+      "connectFirst": "Önce bir yapay zeka bağlayın (Claude, Codex veya Ollama), ardından yanıtlayabilirim.",
       "signInChatGptFirst": "Codex'in yanıtlayabilmesi için bir kez ChatGPT ile giriş yapın.",
       "claudeTimeout": "Claude yanıt vermekte çok gecikti. Lütfen tekrar deneyin.",
       "claudeMissing": "Bu bilgisayarda Claude Code bulunamadı.",
@@ -658,31 +617,25 @@
       "pairingDenied": "Eşleştirme reddedildi.",
       "pairingExpired": "Eşleştirme süresi doldu.",
       "pairingTimeout": "Eşleştirme zaman aşımına uğradı.",
-      "wordBusy": "Word şu anda meşgul. Kısa süre sonra tekrar deneyin."
+      "wordBusy": "Word şu anda meşgul. Kısa süre sonra tekrar deneyin.",
+      "connectCoder": "Bir projenin dosyalarını yalnızca Claude Code veya Codex değiştirebilir. Önce birini bağlayın.",
+      "apiSilent": "API'niz boş bir yanıt verdi.",
+      "ollamaOff": "Ollama çalışmıyor. Başlatın, sonra tekrar sorun.",
+      "ollamaMissing": "Ollama bu bilgisayarda kurulu değil.",
+      "ollamaGone": "Seçtiğiniz model artık Ollama'da yok. Başka birini seçin.",
+      "ollamaEmpty": "Ollama'da henüz model yok. Önce bir tane indirin.",
+      "ollamaSlow": "Model çok uzun sürdü. Daha küçük bir model daha hızlıdır.",
+      "ollamaStopped": "Durduruldu.",
+      "ollamaSilent": "Model boş bir yanıt verdi. Tekrar sorun ya da başka bir model seçin.",
+      "ollamaSays": "Ollama diyor ki: {why}",
+      "ollamaAddress": "Bu adres kullanılamaz. Bu bilgisayarı, kendi ağınızdaki bir bilgisayarı veya https ile başlayan bir adresi yazın.",
+      "ollamaName": "Bu bir model adı değil. Örnek: gemma3:4b",
+      "ollamaBusy": "Zaten bir model indiriliyor."
     }
   },
   "project": {
     "chooseTitle": "LumaDock projenizi seçin",
     "chooseButton": "Proje seç",
-    "noFolderChosen": "Henüz bir proje seçilmedi",
-    "chooseHint": "LumaDock yalnızca seçtiğiniz klasörü okur.",
-    "chooseFolderBtn": "Proje klasörü seç",
-    "otherFolderBtn": "Klasörü değiştir",
-    "scanning": "Proje taranıyor…",
-    "openingFile": "Dosya açılıyor…",
-    "loadingLocalCode": "Yerel kod yükleniyor…",
-    "readableFiles": "{tech} · {count} okunabilir dosya",
-    "queryPlaceholder": "Bu projede ne bulmak istiyorsunuz?",
-    "searchBtn": "Ara",
-    "searchingCode": "Kod taranıyor…",
-    "examples": "Örnekler:",
-    "exampleWave": "\"Spotify dalgası nerede?\"",
-    "exampleSettings": "\"ayarları hangi dosya yönetiyor?\"",
-    "resultsCount": "{count} ilgili sonuç bulundu",
-    "lineAt": "satır {line}",
-    "linesRange": "satır {start}-{end} / {total}",
-    "backToResults": "← Sonuçlar",
-    "readLocallyNote": "Doğrudan yerel projenizden okundu.",
     "v2": {
       "kicker": "PROJE · TÜM KLASÖR",
       "connectTitle": "Proje bağla",
@@ -741,26 +694,11 @@
     "errors": {
       "pickProjectFirst": "Önce bir proje klasörü seçin.",
       "folderMissing": "Seçilen proje klasörü artık mevcut değil.",
-      "folderUnreadable": "Proje klasörü okunamıyor.",
-      "notAFolder": "Seçilen konum bir klasör değil.",
-      "folderOpenFailed": "Bu klasör açılamadı.",
       "chooseFailed": "Proje klasörü seçilemedi.",
       "loadFailed": "Proje yüklenemedi.",
       "chatLoadFailed": "Proje sohbeti yüklenemedi.",
-      "rescanFailed": "Proje yeniden taranamadı.",
-      "typeSearchFirst": "Önce aramak istediğiniz şeyi yazın.",
-      "searchFailed": "Arama başarısız oldu.",
-      "noSearchTerms": "Sorunuzdan anlamlı bir arama terimi çıkarılamadı.",
-      "noRelevantResults": "Bununla ilgili bir kod bulunamadı.",
-      "searchError": "Proje içinde arama başarısız oldu.",
-      "fileReadError": "Dosya okunamadı.",
-      "noProjectSelected": "Seçili proje yok.",
       "invalidFile": "Geçersiz dosya.",
       "outsideProject": "Bu dosya seçilen projenin dışında.",
-      "fileMissing": "Dosya artık mevcut değil.",
-      "sensitiveFileBlocked": "Bu dosya güvenlik nedeniyle gizlenmiştir.",
-      "unsupportedFileType": "Bu dosya türü kod olarak açılamaz.",
-      "notAFile": "Bu bir dosya değil.",
       "fileTooLarge": "Bu dosya Proje Modu için çok büyük.",
       "projectChanged": "Proje klasörü değişti. Başka değişiklik yapılmadı.",
       "noRelevantChosen": "LumaDock ilgili dosyaları seçemedi. İsteğinizi biraz daha netleştirin.",
@@ -808,7 +746,6 @@
       "incompleteAiChange": "Yapay zeka değişikliği tam alınamadı. Değişiklik yapılmadı.",
       "invalidAiResponse": "Yapay zeka geçerli bir yanıt vermedi.",
       "editorBusyAnother": "LumaDock hâlâ başka bir değişiklik yürütüyor.",
-      "fileAlreadyUpToDate": "Zaten güncel.",
       "fileChangedDuringEdit": "Kaydedildikten sonra dosya yeniden değişti. Son değişikliklerinizi VS Code'da kontrol edin.",
       "waitCurrentEdit": "Mevcut değişiklik bitene kadar bekleyin.",
       "noChangeToUndo": "Geri alınacak bir değişiklik yok.",
@@ -817,6 +754,9 @@
       "appClosed": "LumaDock kapatıldı.",
       "editorBusyTask": "LumaDock hâlâ bir isteği yürütüyor.",
       "modelUnsupported": "Bu model desteklenmiyor.",
+      "addressInvalid": "Bu adres kullanılamıyor. https:// ile, hizmet bu bilgisayardaysa http:// ile başlamalı.",
+      "keyInvalid": "Bu bir API anahtarına benzemiyor.",
+      "keyUnknown": "Bilinmeyen anahtar türü.",
       "noApiKey": "Henüz bir API anahtarı ayarlanmadı.",
       "connectionFailed": "Bağlantı başarısız.",
       "providerUnavailable": "Bu sağlayıcı henüz kullanılamıyor.",
@@ -891,7 +831,7 @@
       },
       "gh_star": {
         "name": "İlk Yıldız",
-        "how": "Bir GitHub reponda yeni yıldız al"
+        "how": "Bir GitHub deposunda yeni yıldız al"
       },
       "gh_pr": {
         "name": "Aktif PR",
@@ -924,13 +864,6 @@
     },
     "hungryTitle": "Acıktım… bir görev tamamla",
     "pokeDizzy": "Ah! Çok fazla dokundun… başım döndü",
-    "fields": {
-      "weather": "Hava Durumu",
-      "cityPlaceholder": "Örn. İstanbul",
-      "calendar": "Takvim",
-      "miniHud": "Mini Performans HUD",
-      "miniHudSub": "Bekleme çubuğunda Buddy yanında canlı CPU, RAM ve indirme hızı göster"
-    },
     "demoTrack": "Siber Synth Demo"
   },
   "settings": {
@@ -994,7 +927,7 @@
     "today": "Bugün",
     "yesterday": "Dün",
     "buddyTitle": "İpucu: {name} her yerde yanınızda",
-    "buddyText": "Karakterinizi adadan tutup ekrandaki herhangi bir şeyin üzerine sürükleyin ve ne yazdığını sorun.",
+    "buddyText": "Karakterinizi adadan tutup sürükleyin. Bir pencerenin üzerine bırakınca oradakini sorabilirsiniz, ekranın altına bırakınca orada kalır.",
     "setupTitle": "Yapay zekanızı bağlayın",
     "agentState": {
       "running": "çalışıyor",
@@ -1033,6 +966,10 @@
       "webMonitor": [
         "Sohbet pencerelerini izle (beta)",
         "LumaDock'un bu bilgisayardaki ChatGPT ve Claude pencerelerini takip etmesini sağlar."
+      ],
+      "agentTools": [
+        "Karakteri kullanabilsinler",
+        "Kodlama yapay zekanız karakterin yüzünü değiştirebilir ve adada kısa bir not gösterebilir."
       ]
     },
     "cxOn": "Bağlı",
@@ -1051,7 +988,7 @@
     "spSaveConnect": "Kaydet ve bağla",
     "spPinnedTitle": "Sabitlenen çalma listeleri",
     "spPinnedDesc": "Spotify'da Paylaş, Bağlantıyı kopyala deyin. Buraya yapıştırın.",
-    "aiHow": "{name}, Bağlantılar'da açtığınız yapay zekayı kullanır. İkisi de açıksa sohbette seçersiniz.",
+    "aiHow": "{name}, Bağlantılar'da açtığınız yapay zekayı kullanır. Birden fazlası açıksa sohbette seçersiniz.",
     "aiClaude": "Claude Code üzerinden kendi Claude hesabınızı kullanır.",
     "aiCodexOut": "ChatGPT hesabınızla bir kez giriş yapın. API anahtarı gerekmez.",
     "aiOff": "Henüz bağlı değil",
@@ -1062,7 +999,8 @@
     "aiOpenAiSavedPh": "•••••••• (kayıtlı)",
     "aiOpenAiClearKey": "Anahtarı kaldır",
     "aiOpenAiTest": "Dene",
-    "stats": "{done} görev tamamlandı",
+    "stats": "{count} görev tamamlandı",
+    "stats_one": "{count} görev tamamlandı",
     "badges": "{badges} / {total} rozet",
     "tagOn": "Bağlı",
     "gptIn": "Giriş yapıldı{email}{plan}",
@@ -1091,7 +1029,6 @@
     "upToDateVersion": "Güncelsiniz: v{version}{hash}",
     "currentUpdating": "Kullandığınız sürüm: v{version}{hash}",
     "releasesOnly": "LumaDock 4 saatte bir yeni sürüm arar ve kapanırken kurar",
-    "updateNowBtn": "Şimdi Güncelle",
     "checkUpdatesBtn": "Güncellemeleri denetle",
     "checkingGithubToast": "GitHub sürümleri kontrol ediliyor…",
     "upToDateToast": "Güncelsiniz: v{version}{hash} doğrulandı.",
@@ -1114,11 +1051,10 @@
       "deb": "deb",
       "rpm": "rpm",
       "pacman": "pacman",
-      "dev": "kaynak kod"
+      "dev": "kaynak kod",
+      "mac": "dmg",
+      "dmg": "dmg"
     },
-    "downloadFailed": "İndirme başarısız: {status}",
-    "checksumUnavailable": "Güncelleme doğrulama toplamı alınamadı.",
-    "checksumMismatch": "İndirilen kurulum dosyasının doğrulama toplamı eşleşmiyor.",
     "openingDownloadPage": "İndirme sayfası açılıyor…",
     "newsError": "Haberler yüklenemedi. İnternete bağlı mısınız?",
     "retry": "Tekrar Dene",
@@ -1151,10 +1087,10 @@
     "ghRefreshed": "GitHub güncellendi",
     "aiOwn": "Kendi hesabınızla",
     "aiApi": "Bir API ile",
-    "aiApiSub": "OpenAI, OpenRouter, Gemini veya bu bilgisayarda Ollama ile çalışan bir model",
+    "aiApiSub": "OpenAI, OpenRouter, Gemini veya OpenAI gibi çalışan başka bir adres",
     "aiAddress": "Adres",
     "aiModel": "Model",
-    "aiKey": "API anahtarı (Ollama için gerekmez)",
+    "aiKey": "API anahtarı (bu bilgisayardaki bir adres için gerekmez)",
     "aiSaveUse": "Kaydet ve kullan",
     "aiWorks": "Bağlantı başarılı.",
     "appsMore": "Adanın dışında",
@@ -1186,9 +1122,49 @@
     "saveAll": "Kaydet",
     "cancelAll": "İptal",
     "buddyName": "Masaüstü arkadaşı",
-    "buddyAbout": "Karakterinizi adadan çıkarıp bir şeyin üzerine bırakın ve onun hakkında soru sorun.",
+    "buddyAbout": "Karakterinizi adadan çıkarın: altındakini sorun ya da görev çubuğunda yaşasın.",
     "unsavedHelp": "Burada hemen görürsünüz. Ada, kaydettiğinizde alır.",
-    "noHistoryYet": "Henüz bir şey yok"
+    "noHistoryYet": "Henüz bir şey yok",
+    "cxToolsNote": "Yeni oturumlarda çalışır. Yapay zekanız ilk seferde bu araçları kullanıp kullanamayacağını sorar.",
+    "ollama": {
+      "title": "Bu bilgisayardaki yapay zeka",
+      "sub": "Karakteriniz, kendi bilgisayarınızda çalışan bir modelle yanıt verebilir: ücretsiz ve hesap gerektirmez.",
+      "starting": "Ollama başlatılıyor…",
+      "gone": "{model} artık Ollama'da yok. Başka bir model seçin.",
+      "sleeps": "{model} · Ollama uyuyor, soru sorduğunuzda başlar.",
+      "noAnswer": "{url} adresinden yanıt yok",
+      "uses": "{model} ile yanıt veriyor.",
+      "found": "Bu bilgisayarda bulundu, {count} model var.",
+      "empty": "Ollama çalışıyor ama henüz modeli yok. Aşağıdan bir tane indirin.",
+      "off": "Kurulu ama çalışmıyor.",
+      "missing": "Henüz kurulu değil. Ücretsizdir ve hesap gerektirmez.",
+      "disconnect": "Bağlantıyı kes",
+      "start": "Başlat",
+      "get": "Ollama'yı indir",
+      "cloud": "Bu model Ollama'nın sunucularında çalışır: sorularınız ve ekran görüntüleri oraya gider.",
+      "private": "Sorularınız ve ekran görüntüleri bu bilgisayardan çıkmaz.",
+      "elsewhere": "Sorularınız ve ekran görüntüleri {url} adresine gider.",
+      "model": "Model",
+      "modelSub": "Görebilen bir model ekran görüntülerini de anlar.",
+      "blind": "Bu model göremez. Ekran görüntüsünün kendisi yerine içindeki yazıyı alır.",
+      "pick": "Bir model seçin…",
+      "isCloud": "bulut",
+      "sees": "görebilir",
+      "pulling": "{model} indiriliyor",
+      "pulled": "%{percent} · {done} / {all}",
+      "more": "Model indir",
+      "moreSub": "Birini seçin ya da Ollama kütüphanesindeki herhangi bir modelin adını yazın.",
+      "pullFailed": "İndirme olmadı: {why}",
+      "pullLost": "İndirme yarıda kaldı. Tekrar deneyin: kaldığı yerden sürer.",
+      "namePh": "Model adı, örneğin gemma3:4b",
+      "pull": "İndir",
+      "library": "Tüm modeller",
+      "addressSub": "Bunu yalnızca Ollama ağınızdaki başka bir bilgisayarda çalışıyorsa değiştirin."
+    },
+    "guideTitle": "Tanıtım turu",
+    "guideText": "Adada neyin nerede olduğunu bir dakikada görün. Parlayan yere basmanız yeterli.",
+    "guideStart": "Turu başlat",
+    "moveToApplications": "LumaDock'u Uygulamalar klasörüne taşıyıp oradan açın: o zaman kendini günceller."
   },
   "snip": {
     "hint": "Sürükleyerek alan seçin · Esc iptal",
@@ -1198,15 +1174,15 @@
     "ocrCopied": "Kesit metni kopyalandı ✓",
     "toolBox": "Kutu",
     "toolArrow": "Ok",
-    "toolStep": "1,2,3",
     "toolBlur": "Bulanık",
     "toolUndo": "Geri Al",
     "qrNotFound": "Seçilen alanda QR kod algılanamadı.",
     "qrAdded": "QR koddan 2FA hesabı eklendi ✓",
-    "qrAddedMigration": "{added} Google Authenticator hesabı aktarıldı ({skipped} tekrar atlandı) ✓"
+    "qrAddedMigration": "{added} Google Authenticator hesabı aktarıldı ({skipped} tekrar atlandı) ✓",
+    "notYet": "LumaDock'un ekranınıza bakmaya henüz izni yok."
   },
   "studio": {
-    "duckShort": "Ses Kısık",
+    "duckShort": "Müzik kısıldı",
     "duckedToast": "Görüşme / AI için müzik kısıldı",
     "restoredAudioToast": "Müzik sesi geri açıldı",
     "shieldShort": "Kalkan",
@@ -1238,7 +1214,8 @@
     "rulerHint": "Piksel ölçmek için sürükle · R: Renk Seçici",
     "recSavedToast": "Ekran kaydı kaydedildi",
     "shieldOnToast": "Gizlilik Kalkanı AÇIK",
-    "shieldOffToast": "Gizlilik Kalkanı KAPALI"
+    "shieldOffToast": "Gizlilik Kalkanı KAPALI",
+    "savedToast": "Kaydedildi: {name}"
   },
   "appsDir": {
     "aiName": "AI Asistanlar",
@@ -1295,19 +1272,38 @@
     "stop": "Durdur",
     "start": "Başlat",
     "shelfFiles": "dosya rafta",
-    "shelfEmpty": "Dosyaları adaya bırak",
-    "show": "Kartı göster",
-    "hide": "Kartı gizle",
-    "studio": "Karakter Stüdyosunu aç"
+    "shelfEmpty": "Dosyaları adaya bırakın",
+    "studio": "Karakter Stüdyosunu aç",
+    "goOut": "Görev çubuğuna çıkar",
+    "away": "Görev çubuğunuzda",
+    "call": "Geri çağır",
+    "add": "Kart ekle",
+    "addNamed": "{name} kartını ekle",
+    "hideNamed": "{name} kartını kaldır"
   },
   "aiPage": {
     "chat": "Robo ile sohbet",
     "connect": "Başka bağla",
     "hold": "İzin vermek için basılı tut",
-    "cut": "Tamamı gösterilemeyecek kadar uzun. Önce hepsini terminalde oku.",
+    "cut": "Tamamı gösterilemeyecek kadar uzun. Önce hepsini terminalde okuyun.",
     "waiting": "{n} istek bekliyor",
     "apart": "{n} tanesine ayrıca bakılmalı",
-    "allowThese": "Bu {n} isteğe izin ver"
+    "allowThese": "Bu {n} isteğe izin ver",
+    "use": {
+      "title": "Kullanım",
+      "limits": "Planınızın sınırları",
+      "cost": "Günlük maliyet",
+      "today": "Bugün",
+      "week": "Son 7 gün",
+      "lines": "+{added} −{removed} satır",
+      "noLimits": "Claude Code'un sonraki yanıtından sonra görünür (Pro ve Max).",
+      "none": "Henüz ölçülen bir şey yok. Sonraki yanıtla başlar. Claude Code'da kendi durum satırınızı kullanıyorsanız LumaDock maliyeti göremez.",
+      "note": "Claude Code'un API fiyatlarıyla yaptığı kendi tahminidir. Aboneliğiniz varsa ek bir ücret değildir.",
+      "all": "Toplam",
+      "five": "5 saat",
+      "weekly": "Hafta",
+      "resets": "Yenilenme: {time}"
+    }
   },
   "mediaPage": {
     "lyrics": "Sözler",
@@ -1349,7 +1345,6 @@
     "open": "Aç",
     "reveal": "Klasörde göster",
     "copyPath": "Yolu kopyala",
-    "copyTo": "Klasöre kopyala",
     "phone": "Telefon",
     "pin": "Sabitle",
     "unpin": "Sabitlemeyi kaldır",
@@ -1358,12 +1353,12 @@
     "add": "Ekle",
     "removed": "Raftan kaldırıldı: {count}. Dosyaların kendisi duruyor.",
     "pathCopied": "Yol kopyalandı",
-    "copiedTo": "{folder} klasörüne kopyalandı: {count}",
+    "copiedTo": "{folder} klasörüne kopyalandı: {count}.",
     "zipDone": "{name} rafta hazır",
     "imageTools": "Resim araçları",
-    "imageHint": "Yeni dosya oluşturur, asıl dosya kalır",
+    "imageHint": "Asıl dosya kalır",
     "smaller": "Küçük JPG",
-    "strip": "Konum bilgisi olmadan",
+    "strip": "Konumsuz",
     "converted": "Rafa eklenen yeni resim: {count}",
     "working": "Hazırlanıyor…",
     "notAFile": "Bu, bilgisayarınızdaki bir dosya olmadığı için rafa konamıyor.",
@@ -1384,7 +1379,32 @@
     "ocrText": "Ekrandan bir alan seçin veya bir resim açın. Okuma bu bilgisayarda yapılır.",
     "noTodos": "Hepsi tamam",
     "noTodosText": "Yukarıdan bir şey ekleyin, bitince işaretleyin.",
-    "promptName": "Ad"
+    "promptName": "Ad",
+    "toFolder": "Klasöre",
+    "copy": "Kopyala",
+    "move": "Taşı",
+    "chooseFolder": "Klasör seç",
+    "forgetFolder": "Bu listeden çıkar",
+    "folderGone": "Bu klasör artık yok",
+    "intoFolder": "Klasöre koy…",
+    "onItsWay": "Yola çıktı",
+    "movedTo": "{folder} klasörüne taşındı: {count}.",
+    "keptOriginal": "Orası geri dönüşüm kutusu olmayan başka bir disk, bu yüzden asıl dosyalar yerinde kaldı.",
+    "putFailed": "Olmadı: {names}.",
+    "movedBack": "Eski yerine döndü: {count}",
+    "notBack": "Geri dönemedi: yerinde başka bir şey var ya da sonradan taşındı.",
+    "size": "Boyut…",
+    "sizeHint": "Uzun kenar. Yeni dosya oluşturur, asıl dosya kalır.",
+    "half": "Yarısı",
+    "smallAlready": "Bu resimler zaten daha küçük.",
+    "readText": "Yazıyı al",
+    "badImage": "{name} resim olarak okunamadı.",
+    "tooBig": "{name} bunun için fazla büyük.",
+    "windowsTray": "Dosya sürüklerken Windows da burada kendi kutusunu mu açıyor? Sistem > Çoklu görev'den kapatabilirsiniz.",
+    "openSetting": "Aç",
+    "okay": "Tamam",
+    "otherFolder": "Başka klasör…",
+    "other": "Başka…"
   },
   "characterStudio": {
     "undo": "Son değişikliği geri al",
@@ -1676,7 +1696,7 @@
       },
       "shortcuts": {
         "title": "Klavye kısayolları",
-        "sub": "LumaDock önde olmasa da her yerde çalışırlar"
+        "sub": "Her yerde çalışırlar. Bir sayfanın tuşlarına iki kez basınca sayfada klavyeyle gezinirsiniz."
       },
       "more": {
         "title": "Sıfırla ve çık"
@@ -1708,6 +1728,18 @@
       "cards": {
         "title": "Canlı kartlar",
         "sub": "Küçük ada kısa süreliğine büyür ve yeni olanı söyler"
+      },
+      "desk": {
+        "title": "Masaüstünde",
+        "sub": "Adadan tutup ekranın altına da bırakabilirsiniz"
+      },
+      "sound": {
+        "title": "Ses",
+        "sub": ""
+      },
+      "permissions": {
+        "title": "İzinler",
+        "sub": "LumaDock bir izni yalnızca ona ihtiyaç duyan bir şeyi kullandığınızda ister. Hepsi isteğe bağlı."
       }
     },
     "items": {
@@ -1841,16 +1873,16 @@
         "sub": "5 saatlik limitinizin bu kadarı kullanılınca uyarır"
       },
       "batteryWarn": {
-        "title": "Pil azaldı",
-        "sub": "Bu bilgisayar ve Bluetooth cihazları için"
+        "title": "Pil",
+        "sub": "Azalınca ve dolunca, Bluetooth cihazlar için de"
       },
       "focusDnd": {
         "title": "Odaklanırken sessiz",
         "sub": "Odak sayacı çalışırken bildirim göstermez"
       },
       "volumeHud": {
-        "title": "Ses düzeyi",
-        "sub": "Sesi değiştirdiğinizde"
+        "title": "Ses ve parlaklık",
+        "sub": "Değiştirdiğinizde"
       },
       "miniHud": {
         "title": "Bilgisayar yükü",
@@ -1871,6 +1903,22 @@
       "peekTime": {
         "title": "Ne kadar kalsın",
         "sub": "Fareyle üstünde durduğunuz sürece kapanmaz"
+      },
+      "desk": {
+        "title": "Görev çubuğunda yaşasın",
+        "sub": "Adadan çıkar: yürür, müzikte dans eder, uyur, tıklayınca tepki verir"
+      },
+      "deskWalk": {
+        "title": "Dolaşsın",
+        "sub": "Kapalıyken bıraktığınız yerde durur"
+      },
+      "deskTalk": {
+        "title": "Konuşma balonu",
+        "sub": "Yapay zekanız sizi beklerken veya süre dolunca söyler"
+      },
+      "headphones": {
+        "title": "Kulaklık koruması",
+        "sub": "Kulaklık çıkınca müzik durur. Aramada ses kötüleşirse başka mikrofon önerilir."
       }
     },
     "values": {
@@ -1988,11 +2036,40 @@
     "screen": {
       "title": "Claude Code bitirdi",
       "sub": "12 dosya · 4 dk"
+    },
+    "permissions": {
+      "granted": "İzin verildi",
+      "allow": "İzin ver…",
+      "open": "Sistem Ayarları'nı aç",
+      "screen": {
+        "title": "Ekran",
+        "sub": "Kesme, renk seçici, kayıt, pencere hakkında soru"
+      },
+      "music": {
+        "title": "Spotify ve Müzik",
+        "sub": "Mikserde ses düzeyi, görüşmede kısık müzik"
+      },
+      "camera": {
+        "title": "Kamera",
+        "sub": "Ayna"
+      },
+      "microphone": {
+        "title": "Mikrofon",
+        "sub": "Ekran kaydında kendi sesiniz"
+      },
+      "downloads": {
+        "title": "İndirilenler klasörü",
+        "sub": "Süren indirmeleri adada gösterir"
+      },
+      "clipboard": {
+        "title": "Kopyalananlar",
+        "sub": "Son on kopyanın listesi"
+      }
     }
   },
   "toolPages": {
-    "sure": "Emin misin?",
-    "failed": "Olmadı. Tekrar dene.",
+    "sure": "Emin misiniz?",
+    "failed": "Olmadı. Tekrar deneyin.",
     "github": {
       "title": "GitHub",
       "tabs": {
@@ -2003,21 +2080,24 @@
         "sites": "Siteler"
       },
       "connectTitle": "GitHub hesabını bağla",
-      "connectText": "Serin, pull request'lerin, issue'ların ve derlemelerin burada görünür.",
+      "connectText": "Seriniz, pull request’leriniz, issue’larınız ve derlemeleriniz burada görünür.",
       "connect": "Bağla",
       "offlineTitle": "GitHub yanıt vermedi",
-      "offlineText": "Bağlantını kontrol et. LumaDock kendiliğinden tekrar dener.",
+      "offlineText": "Bağlantınızı kontrol edin. LumaDock kendiliğinden tekrar dener.",
       "project": "Açık proje",
       "noProject": "Git kullanan bir proje aç ya da bir yapay zekâ asistanıyla çalış.",
       "ahead": "{count} gönderilecek",
       "behind": "{count} alınacak",
       "clean": "Her şey kaydedildi",
       "changed": "{count} değişen dosya",
+      "changed_one": "{count} değişen dosya",
       "streak": "Seri",
       "days": "{count} gün",
+      "days_one": "{count} gün",
       "longest": "En uzun",
       "year": "Son 1 yıl",
       "day": "{date}: {count} katkı",
+      "day_one": "{date}: {count} katkı",
       "review": "İncelemen",
       "draft": "Taslak",
       "prs": "Pull request'ler",
@@ -2026,10 +2106,10 @@
       "noIssues": "Açık issue yok.",
       "stars": "Yeni yıldızlar",
       "noStars": "Henüz yeni yıldız yok.",
-      "following": "Takip ettiklerin",
+      "following": "Takip ettikleriniz",
       "noFollowing": "Onlardan yeni bir şey yok.",
       "noBuilds": "Henüz derleme yok",
-      "noBuildsText": "Projelerindeki GitHub Actions çalışmaları burada görünür.",
+      "noBuildsText": "Projelerinizdeki GitHub Actions çalışmaları burada görünür.",
       "run": {
         "success": "Başarılı",
         "failure": "Başarısız",
@@ -2038,7 +2118,7 @@
       },
       "explain": "Ne oldu?",
       "noSites": "Siten ayakta mı?",
-      "noSitesText": "Bir adres ekle, site çökünce LumaDock haber versin.",
+      "noSitesText": "Bir adres ekleyin, site çökünce LumaDock haber versin.",
       "addSite": "Site ekle",
       "cancelSite": "Vazgeç",
       "checkSites": "Şimdi kontrol et",
@@ -2062,12 +2142,12 @@
         "tunnels": "Tüneller"
       },
       "noPorts": "Yerel sunucu yok",
-      "noPortsText": "Bu bilgisayarda dinleyen programlar burada görünür, örneğin geliştirme sunucun.",
+      "noPortsText": "Bu bilgisayarda dinleyen programlar burada görünür, örneğin geliştirme sunucunuz.",
       "openPort": "Tarayıcıda aç",
       "copyAddress": "Adresi kopyala",
       "stopProgram": "{name} programını durdur",
       "noDocker": "Docker çalışmıyor",
-      "noDockerText": "Docker Desktop'ı başlatıp tekrar bak.",
+      "noDockerText": "Docker Desktop’ı başlatıp tekrar bakın.",
       "noContainers": "Konteyner yok",
       "logs": "Günlüğü göster",
       "restart": "Yeniden başlat",
@@ -2078,7 +2158,7 @@
       "filesTitle": "Dosyayı hangi program tutuyor?",
       "filesText": "Bir program kullandığı için silinemeyen veya taşınamayan dosyalar için.",
       "notLocked": "Bu dosyayı tutan program yok",
-      "notLockedText": "Taşıyabilir veya silebilirsin.",
+      "notLockedText": "Taşıyabilir veya silebilirsiniz.",
       "endProgram": "{name} programını sonlandır",
       "noTunnels": "Açık tünel yok",
       "noTunnelsText": "Başka bir bilgisayardaki porta kendi bilgisayarındaymış gibi ulaş.",
@@ -2090,7 +2170,7 @@
       "localPort": "Buradaki port",
       "remote": "Oradaki adres, örneğin 127.0.0.1:5432",
       "openTunnel": "Aç",
-      "badRemote": "Adresi portuyla yaz, örneğin 127.0.0.1:5432."
+      "badRemote": "Adresi portuyla yazın, örneğin 127.0.0.1:5432."
     },
     "devtools": {
       "title": "Geliştirici Kiti",
@@ -2101,7 +2181,7 @@
       },
       "http": {
         "empty": "Bir API dene",
-        "emptyText": "Bir adres yazıp gönder. Yanıt burada görünür.",
+        "emptyText": "Bir adres yazıp gönderin. Yanıt burada görünür.",
         "failed": "Yanıt yok",
         "answer": "Yanıt",
         "noBody": "Yanıt boş.",
@@ -2116,7 +2196,7 @@
         "copy": "Adresi kopyala",
         "stop": "Dinlemeyi durdur",
         "waiting": "İstek bekleniyor",
-        "waitingText": "Yukarıdaki adrese bir şey gönder."
+        "waitingText": "Yukarıdaki adrese bir şey gönderin."
       },
       "kit": {
         "json": "JSON",
@@ -2156,9 +2236,9 @@
           "ts": "Zaman damgası veya tarih",
           "json": "JSON yapıştır",
           "jwt": "Bir token yapıştır",
-          "b64e": "Metnin",
+          "b64e": "Metniniz",
           "b64d": "Base64 yapıştır",
-          "sha256": "Metnin"
+          "sha256": "Metniniz"
         }
       }
     },
@@ -2171,7 +2251,7 @@
         "backup": "Yedek"
       },
       "noCodes": "Henüz giriş kodu yok",
-      "noCodesText": "Bir site iki adımlı girişi açarken gösterdiği QR kodunu tara.",
+      "noCodesText": "Bir site iki adımlı girişi açarken gösterdiği QR kodunu tarayın.",
       "addCode": "Kod ekle",
       "scan": "Ekrandaki QR kodunu tara",
       "copyCode": "Kodu kopyala",
@@ -2193,7 +2273,7 @@
         "fine": "İyi",
         "strong": "Güçlü"
       },
-      "backupText": "Kodlarını ve anahtarlarını tek bir şifreli dosyaya kaydeder. Parola olmadan dosyayı kimse açamaz, sen de açamazsın; parolayı iyi sakla.",
+      "backupText": "Kodlarınızı ve anahtarlarınızı tek bir şifreli dosyaya kaydeder. Parola olmadan dosyayı kimse açamaz, siz de açamazsınız; parolayı iyi saklayın.",
       "passShort": "Parola en az 6 karakter olmalı.",
       "cancel": "Vazgeç",
       "service": "Servis",
@@ -2210,10 +2290,12 @@
       "passphrase": "Parola",
       "export": "Yedekle",
       "import": "Geri yükle",
-      "clears": "Buradan kopyaladığın 30 saniye sonra panodan silinir",
+      "clears": "Buradan kopyaladıklarınız 30 saniye sonra panodan silinir",
       "copied": "30 saniyeliğine kopyalandı",
       "imported": "{count} kayıt geri yüklendi",
-      "exported": "Yedek kaydedildi, {count} kayıt"
+      "imported_one": "{count} kayıt geri yüklendi",
+      "exported": "Yedek kaydedildi, {count} kayıt",
+      "exported_one": "Yedek kaydedildi, {count} kayıt"
     },
     "command": {
       "title": "Ara",
@@ -2222,7 +2304,8 @@
         "snip": "Ekrandan parça kes",
         "ruler": "Ekranda ölç",
         "sticky": "Yeni yapışkan not",
-        "hide": "Adayı bir süre gizle"
+        "hide": "Adayı bir süre gizle",
+        "guide": "Tanıtım turu"
       },
       "action": "Eylem",
       "kind": {
@@ -2231,13 +2314,14 @@
         "app": "Program"
       },
       "focusFor": "{count} dakika odaklan",
+      "focusFor_one": "{count} dakika odaklan",
       "focusOpen": "Odak sayacını aç",
-      "translateHow": "Çevrilecek metni yaz",
-      "slashHelp": "Komutlar eğik çizgiyle başlar. Ardından sayı veya metin yazabilirsin, örneğin /focus 25.",
+      "translateHow": "Çevrilecek metni yazın",
+      "slashHelp": "Komutlar eğik çizgiyle başlar. Ardından sayı veya metin yazabilirsiniz, örneğin /focus 25.",
       "nothing": "“{text}” için sonuç yok",
-      "nothingText": "Daha kısa bir kelime dene ya da komutlar için / yaz.",
+      "nothingText": "Daha kısa bir kelime deneyin ya da komutlar için / yazın.",
       "colours": "Renkler",
-      "coloursNone": "Ekrandan seçtiğin renkler burada görünür.",
+      "coloursNone": "Ekrandan seçtiğiniz renkler burada görünür.",
       "pick": "Renk seç"
     },
     "studio": {
@@ -2262,7 +2346,7 @@
       "recordSub": "Video olarak kaydedilir",
       "pickSub": "Ekrandan",
       "rulerSub": "Piksel olarak",
-      "pinNone": "Önce bir pencereye tıkla",
+      "pinNone": "Önce bir pencereye tıklayın",
       "pinsOpen": "Ekranda {count} tane",
       "pinsNone": "Ekranda yok",
       "awakeOn": "Ekran açık kalır",
@@ -2271,7 +2355,7 @@
       "shieldOff": "Kapalı",
       "awakeShort": "Uyanık",
       "noWindows": "Açık pencere yok",
-      "noWindowsText": "Bir program açıp tekrar bak.",
+      "noWindowsText": "Bir program açıp tekrar bakın.",
       "snap": {
         "left": "Sol yarı",
         "right": "Sağ yarı",
@@ -2287,14 +2371,14 @@
       "winClear": "Saydam yap",
       "winGhost": "Tıklamaları geçir",
       "noSetups": "Tek tıkla bütün proje",
-      "noSetupsText": "Bir düzen, klasörünü editörde ve adresini tarayıcıda açar.",
+      "noSetupsText": "Bir düzen, klasörünüzü editörde ve adresinizi tarayıcıda açar.",
       "addSetup": "Düzen ekle",
       "cancel": "Vazgeç",
       "launch": "Aç",
       "removeSetup": "{name} düzenini sil",
       "setupName": "Ad",
       "setupFolder": "Klasör",
-      "setupEmpty": "Bir klasör veya adres ekle.",
+      "setupEmpty": "Bir klasör veya adres ekleyin.",
       "recordWhat": "Kaydedilecek",
       "wholeScreen": "Tüm ekran",
       "mic": "Mikrofonla",
@@ -2311,35 +2395,36 @@
           "text": "Bir yapay zekâ asistanı yanıtını beklerken"
         },
         "flowGuard": {
-          "title": "Odağını koru",
-          "text": "Dikkat dağıtan bir şey açınca karakterin uyarır"
+          "title": "Odağımı koru",
+          "text": "Dikkat dağıtan bir şey açınca karakteriniz uyarır"
         },
         "ideMode": {
-          "title": "Kod yazdığını fark et",
+          "title": "Kod yazdığımı fark et",
           "text": "Editör veya terminal öndeyken gösterir"
         },
         "autoActionStrip": {
           "title": "Sıradaki adımı öner",
-          "text": "Kopyaladığın ve bıraktığın şeyler için küçük bir şerit"
+          "text": "Kopyaladığınız ve bıraktığınız şeyler için küçük bir şerit"
         }
       }
     },
     "mirror": {
       "title": "Ayna",
-      "hint": "Bunu yalnızca sen görürsün. Çıkınca kamera kapanır.",
+      "hint": "Bunu yalnızca siz görürsünüz. Çıkınca kamera kapanır.",
       "noCamera": "Kamera yok",
-      "noCameraText": "Bir kamera bağla ya da sistem ayarlarından kamera iznini aç."
+      "noCameraText": "Bir kamera bağlayın ya da sistem ayarlarından kamera iznini açın."
     },
     "focus": {
       "title": "Odak",
       "tabs": {
         "focus": "Odak",
         "timers": "Sayaçlar",
-        "watch": "Kronometre"
+        "watch": "Kronometre",
+        "sleep": "Uyku"
       },
       "of": "{count} dakikadan",
       "doneAt": "{time} biter",
-      "runningText": "Karakterin seni kolluyor.",
+      "runningText": "Karakteriniz sizi kolluyor.",
       "min": "dk",
       "hours": "saat",
       "minutes": "dakika",
@@ -2349,15 +2434,15 @@
       "start": "Odaklan",
       "stop": "Bitir",
       "noTimers": "Çalışan sayaç yok",
-      "noTimersText": "Çay, çamaşır, kısa bir mola: yukarıdan başlat.",
+      "noTimersText": "Çay, çamaşır, kısa bir mola: yukarıdan başlatın.",
       "endsAt": "{time} biter",
       "dropTimer": "{name} sayacını sil",
       "timerDone": "{name} bitti",
       "timerName": "Ne için?",
-      "eyes": "Gözlerini dinlendir",
-      "eyesText": "Her 20 dakikada bir 20 saniye uzağa bak.",
+      "eyes": "Gözlerinizi dinlendirin",
+      "eyesText": "Her 20 dakikada bir 20 saniye uzağa bakın.",
       "eyesNext": "Sıradaki {time}",
-      "eyesNow": "20 saniye uzağa bak",
+      "eyesNow": "20 saniye uzağa bakın",
       "startWatch": "Başlat",
       "pause": "Duraklat",
       "resume": "Devam et",
@@ -2370,7 +2455,17 @@
         "brown": "Kahverengi gürültü",
         "alpha": "Sakin ton"
       },
-      "volume": "Ses düzeyi"
+      "volume": "Ses düzeyi",
+      "sleep": "Uyku zamanlayıcısı",
+      "sleepText": "Ses yavaşça kısılır, çalan durur ve bilgisayar uyur.",
+      "stopText": "Ses yavaşça kısılır ve çalan durur.",
+      "sleepAlso": "Bilgisayarı da uyut",
+      "sleepVideo": "Bu video bitince",
+      "sleepSong": "Bu şarkı bitince",
+      "sleepNothing": "Şu anda çalan bir şey yok",
+      "sleepsAt": "{time} gibi uyur",
+      "stopsAt": "{time} gibi durur",
+      "sleepLost": "Uyku zamanlayıcısı kapandı: çalan kapatıldı"
     },
     "net": {
       "title": "Sistem",
@@ -2390,7 +2485,7 @@
       "localIp": "Yerel adres",
       "publicIp": "Dış adres",
       "testing": "Ölçülüyor…",
-      "speedText": "Bağlantın şu an ne kadar hızlı?",
+      "speedText": "Bağlantınız şu an ne kadar hızlı?",
       "speed": "Hızı ölç",
       "again": "Tekrar ölç",
       "hud": "İşlemci ve belleği küçük adada göster"
@@ -2402,16 +2497,16 @@
         "clocks": "Dünya saatleri"
       },
       "noEvent": "Planlanmış bir şey yok",
-      "noCalendar": "Takvimini ekle",
+      "noCalendar": "Takviminizi ekleyin",
       "noCalendarText": "Sıradaki etkinlik katılma düğmesiyle burada görünür.",
       "allDay": "Tüm gün",
       "now": "Şimdi",
       "event": "Etkinlik",
       "join": "Katıl",
       "failed": "{city} için hava bilgisi yok",
-      "failedText": "Bağlantını veya şehrin adını kontrol et.",
-      "noCity": "Neredesin?",
-      "noCityText": "Havayı görmek için yukarıya şehrini yaz.",
+      "failedText": "Bağlantınızı veya şehrin adını kontrol edin.",
+      "noCity": "Neredesiniz?",
+      "noCityText": "Havayı görmek için yukarıya şehrinizi yazın.",
       "today": "Bugün",
       "humidity": "Nem",
       "wind": "Rüzgâr",
@@ -2434,10 +2529,10 @@
       },
       "dayAfter": "Yarın",
       "dayBefore": "Dün",
-      "here": "Buradasın",
+      "here": "Buradasınız",
       "cancel": "Vazgeç",
       "changeCity": "Şehri değiştir",
-      "cityHint": "Şehrin",
+      "cityHint": "Şehriniz",
       "cityUnknown": "“{city}” bulunamadı.",
       "plan": "Görüşme planla",
       "hours": "{count} sa",
@@ -2452,11 +2547,11 @@
       "to": "Şuna",
       "swap": "Yer değiştir",
       "offline": "Şu an fiyat yok",
-      "offlineText": "Bağlantını kontrol edip tekrar dene."
+      "offlineText": "Bağlantınızı kontrol edip tekrar deneyin."
     },
     "translate": {
       "title": "Çeviri",
-      "placeholder": "Metin yaz veya yapıştır",
+      "placeholder": "Metin yazın veya yapıştırın",
       "go": "Çevir",
       "turn": "Geri çevir",
       "empty": "Çeviri burada görünür.",
@@ -2477,24 +2572,28 @@
       "screen": "Ekran",
       "duck": "Görüşmede müziği kıs",
       "ducked": "Görüşmen için müzik kısıldı",
-      "undo": "Geri aç"
+      "undo": "Geri aç",
+      "locked": "{name} açık",
+      "lockedText": "İzin verirseniz LumaDock ses düzeyini ayarlayabilir.",
+      "unlock": "İzin ver…",
+      "quietMac": "Mac'te Spotify ve Müzik açıkken burada görünür."
     },
     "relay": {
       "title": "Aktarım",
       "tabs": {
         "relay": "Gönder",
         "scripts": "Komutlar",
-        "day": "Günün"
+        "day": "Gününüz"
       },
-      "history": "Son isteklerin",
-      "noHistory": "Yapay zekâ asistanlarına sorduklarını burada görür, bir başkasına gönderebilirsin.",
+      "history": "Son istekleriniz",
+      "noHistory": "Yapay zekâ asistanlarına sorduklarınızı burada görür, bir başkasına gönderebilirsiniz.",
       "placeholder": "Başka bir yapay zekâya soru, hata veya günlük",
       "sendTo": "Kime",
       "justCopy": "Yalnızca kopyala",
       "sent": "{name} aldı",
-      "sentCopy": "Kopyalandı. {name} içine yapıştır.",
+      "sentCopy": "Kopyalandı. {name} içine yapıştırın.",
       "noScripts": "Henüz komut yok",
-      "noScriptsText": "Bir tane ekle ya da bir proje aç: npm komutları kendiliğinden gelir.",
+      "noScriptsText": "Bir tane ekleyin ya da bir proje açın: npm komutları kendiliğinden gelir.",
       "addScript": "Komut ekle",
       "cancel": "Vazgeç",
       "scriptName": "Ad",
@@ -2506,18 +2605,66 @@
       "passed": "{name} başarılı",
       "failedRun": "{name} başarısız",
       "output": "Çıktı",
-      "noOutput": "Ne yazdığını görmek için bir komut çalıştır.",
+      "noOutput": "Ne yazdığını görmek için bir komut çalıştırın.",
       "stop": "Durdur",
       "askAi": "Yapay zekâya sor",
-      "focus": "Odaklandın",
+      "focus": "Odaklandınız",
       "minutes": "{count} dk",
-      "interrupts": "{count} kez dikkatin dağıldı",
+      "interrupts": "{count} kez dikkatiniz dağıldı",
+      "interrupts_one": "{count} kez dikkatiniz dağıldı",
       "turns": "Yapay zekâ yanıtı",
       "builds": "Başarılı komut",
       "buildsBad": "{count} başarısız",
       "files": "Bugün değişen dosyalar",
       "noFiles": "Henüz dosya yok.",
       "copyDay": "Markdown olarak kopyala"
+    },
+    "permission": {
+      "title": "İzin",
+      "continue": "Devam",
+      "notNow": "Şimdi değil",
+      "openSettings": "Sistem Ayarları'nı aç",
+      "restart": "LumaDock'u yeniden başlat",
+      "next": "Şimdi macOS kendi penceresinde soracak. Orada “İzin Ver”i seçin.",
+      "nextScreen": "Şimdi macOS kendi penceresini açacak. LumaDock'u orada açın; ardından yeniden başlaması gerekiyor.",
+      "waiting": "macOS şimdi size soruyor",
+      "waitingText": "Az önce açılan pencerede yanıtlayın.",
+      "waitingScreen": "Az önce açılan pencerede LumaDock'u açın.",
+      "denied": "LumaDock'un buna henüz izni yok",
+      "kinds": {
+        "screen": {
+          "title": "LumaDock ekranınıza bakabilir mi?",
+          "text": "Ekrandan kesmek, renk seçmek, kayıt almak ve bir pencere hakkında soru sormak için gerekli. LumaDock yalnızca bunlardan birini başlattığınızda bakar."
+        },
+        "music": {
+          "title": "LumaDock Spotify ve Müzik'i yönetebilir mi?",
+          "text": "Böylece mikser ses düzeylerini ayarlar, görüşme sırasında da kısar."
+        },
+        "camera": {
+          "title": "LumaDock kamerayı kullanabilir mi?",
+          "text": "Kamera yalnızca ayna açıkken çalışır. Hiçbir şey kaydedilmez veya gönderilmez."
+        },
+        "microphone": {
+          "title": "LumaDock mikrofonu kullanabilir mi?",
+          "text": "Mikrofon yalnızca ekranı kendi sesinizle birlikte kaydederken açıktır."
+        },
+        "downloads": {
+          "title": "LumaDock İndirilenler klasörüne bakabilir mi?",
+          "text": "Böylece ada bir indirmenin ne kadar ilerlediğini gösterir, bitince de açar."
+        },
+        "clipboard": {
+          "title": "LumaDock kopyaladığınız şeyleri okuyabilir mi?",
+          "text": "Son on kopya tek tıkla elinizin altında olur. Bu Mac'ten çıkmazlar."
+        }
+      },
+      "turnOn": {
+        "screen": "Sistem Ayarları → Gizlilik ve Güvenlik → Ekran ve Sistem Sesi Kaydı bölümünde LumaDock'u açın, sonra yeniden başlatın.",
+        "music": "Sistem Ayarları → Gizlilik ve Güvenlik → Otomasyon bölümünde LumaDock'un altındaki Spotify ve Müzik'i açın.",
+        "camera": "Sistem Ayarları → Gizlilik ve Güvenlik → Kamera bölümünde LumaDock'u açın.",
+        "microphone": "Sistem Ayarları → Gizlilik ve Güvenlik → Mikrofon bölümünde LumaDock'u açın.",
+        "downloads": "Sistem Ayarları → Gizlilik ve Güvenlik → Dosyalar ve Klasörler bölümünde LumaDock'un altındaki İndirilenler'i açın.",
+        "clipboard": "Sistem Ayarları → Gizlilik ve Güvenlik bölümünde LumaDock'a izin verin."
+      }
     }
   },
   "appStatus": {
@@ -2531,7 +2678,7 @@
     "mirror": "Görüşme öncesi bak",
     "pickerName": "Renk seçici",
     "picker": "Ekrandan renk al",
-    "relay": "İstekler, komutlar, günün",
+    "relay": "İstekler, komutlar, gününüz",
     "portsOff": "Sunucular ve Docker",
     "devtools": "İstek, dönüştürücü",
     "vault": "Giriş kodları ve şifreler",
@@ -2539,7 +2686,8 @@
     "focus": "Sakin sesli sayaç",
     "translate": "Altı dil",
     "mixer": "Her programın sesi",
-    "weatherOff": "Şehrini ekle"
+    "weatherOff": "Şehrinizi ekleyin",
+    "sleeps": "{mins} dk sonra uyku"
   },
   "live": {
     "close": "Kapat",
@@ -2578,6 +2726,88 @@
     "play": "Çal",
     "pause": "Duraklat",
     "sample": "Bu bir canlı kart",
-    "sampleSub": "Fareyle üstünde durursanız kapanmaz."
+    "sampleSub": "Fareyle üstünde durursanız kapanmaz.",
+    "muted": "Sessiz",
+    "charging": "Şarj oluyor",
+    "fullIn": "%{pct} · {mins} dk sonra dolar",
+    "full": "Pil doldu",
+    "fullSub": "Şarj cihazını çıkarabilirsiniz.",
+    "copying": "Kopyalanıyor · {folder}",
+    "moving": "Taşınıyor · {folder}",
+    "says": "{name} diyor ki",
+    "pct": "%{n}",
+    "more10": "10 dk daha",
+    "sleepSoon": "Birazdan uyku",
+    "stopSoon": "Birazdan duracak",
+    "inSec": "{secs} sn kaldı",
+    "headphonesOff": "Kulaklık çıktı",
+    "headphonesSub": "Çalan durduruldu.",
+    "playAnyway": "Yine de çal",
+    "micTitle": "Ses kötüleşti mi?",
+    "micSub": "Bilgisayarın mikrofonuna geçerseniz düzelir.",
+    "micSwitch": "Değiştir",
+    "micNow": "Mikrofon: {name}"
+  },
+  "desk": {
+    "chat": "Sohbet et",
+    "open": "Adayı aç",
+    "roam": "Dolaşsın",
+    "stay": "Burada dursun",
+    "studio": "Karakter Stüdyosu",
+    "home": "Adaya dönsün"
+  },
+  "guide": {
+    "yes": "Göster",
+    "no": "Gerek yok",
+    "skip": "Turu geç",
+    "next": "İleri",
+    "open": "Aç",
+    "press": "Parlayan yere basın",
+    "finish": "Bitir",
+    "connect": "Hesaplarımı bağla",
+    "count": "{total} adımdan {step}.",
+    "space": "Boşluk",
+    "steps": {
+      "hello": {
+        "title": "Merhaba, ben {name}!",
+        "text": "Ekranınızın üst kenarında yaşıyorum. Neyin nerede olduğunu göstereyim mi? Bir dakika sürer."
+      },
+      "now": {
+        "title": "Burası ana sayfanız",
+        "text": "Saat, hava, müzik, sıradaki randevunuz: görmek istediğiniz kartlar burada. + ile kart ekler, taşır ve kaldırırsınız."
+      },
+      "character": {
+        "title": "Bu da benim",
+        "text": "Beni tutup masaüstünüze taşıyın, görev çubuğunuzda yaşarım. Bir pencerenin üstüne bırakırsanız içindekini bana sorabilirsiniz."
+      },
+      "media": {
+        "title": "Medya",
+        "text": "Çalan şarkı, sözleri, sesi ve hoparlörü. Spotify, YouTube veya başka bir oynatıcı, hepsi olur."
+      },
+      "ai": {
+        "title": "Yapay zeka",
+        "text": "Claude Code, Codex ve diğerlerinin o an ne yaptığını gösterir. İzin istediklerinde buradan yanıtlarsınız. Benimle sohbet de burada."
+      },
+      "shelf": {
+        "title": "Raf",
+        "text": "Dosyaları adanın üstüne bırakın, işiniz düşene kadar burada beklesinler. Kopyaladıklarınız ve notlarınız da burada."
+      },
+      "tools": {
+        "title": "Araçlar",
+        "text": "Zamanlayıcı, ekran görüntüsü, çeviri, renk seçici, uygulama başına ses ve daha fazlası tek yerde."
+      },
+      "search": {
+        "title": "Her şeyi bulun",
+        "text": "Bu tuşlar aramayı her yerden açar: uygulamalar, projeler, hesap işlemleri, döviz. İsterseniz şimdi deneyin."
+      },
+      "settings": {
+        "title": "Ayarlar",
+        "text": "Yapay zekanızı ve Spotify'ı buradan bağlarsınız. Nasıl göründüğümü ve size neyi haber vereceğimi de burada seçersiniz."
+      },
+      "end": {
+        "title": "Hepsi bu!",
+        "text": "Fareyi çekince küçülürüm, üzerime gelince yeniden açılırım. Turu tekrar görmek isterseniz Ayarlar'da bulursunuz."
+      }
+    }
   }
 }

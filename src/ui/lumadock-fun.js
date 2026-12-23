@@ -12,8 +12,8 @@
   // ---------- preferences (Settings → General) ----------
   const DEFAULTS = { lang: 'en', speed: 'fast', focusMin: 25, focusSec: 1500, palette: 'classic', faces: true, blink: true,
     dance: true, confetti: true, chimes: true, notify: true, startup: true, sleepMin: 10, warnAt: 80,
-    pack: 'classic', seasonal: true, hunger: true, volumeHud: true, batteryWarn: true, peek: true, peekSong: true, peekAi: true, peekTime: 'normal', appAnim: true, fullscreenHide: false, fullscreenQuiet: true, menuBarFit: true, haptics: true, displayIndex: -1,
-    alignment: 'center', topOffset: 0, notchSim: false, focusDnd: true,
+    pack: 'classic', seasonal: true, hunger: true, volumeHud: true, batteryWarn: true, desk: false, deskWalk: true, deskTalk: true, peek: true, peekSong: true, peekAi: true, peekTime: 'normal', appAnim: true, fullscreenHide: false, fullscreenQuiet: true, menuBarFit: true, haptics: true, displayIndex: -1,
+    alignment: 'center', topOffset: 0, notchSim: false, focusDnd: true, headphones: true,
     islandStyle: 'aurora', weatherFx: true, miniHud: false,
     species: 'robo', colors: {}, accessories: {}, charSize: 'M', // the look: character/look.js
     name: 'LumaDock', lightBusy: '#ff9a1f', lightDone: '#22e05a', lightError: '#ff3b3b' };
@@ -77,7 +77,8 @@
       displayIndex: Number.isInteger(prefs.displayIndex) ? prefs.displayIndex : -1,
       alignment: prefs.alignment === 'left' || prefs.alignment === 'right' ? prefs.alignment : 'center',
       topOffset: Number(prefs.topOffset) || 0,
-      focusDnd: prefs.focusDnd !== false
+      focusDnd: prefs.focusDnd !== false,
+      headphones: prefs.headphones !== false
     });
     window.dispatchEvent(new Event('lumadock:prefs'));
   }
@@ -278,6 +279,7 @@
   const asleep = () => sleepEnabled && !window.__lumadockStatus?.() && !focus.active() && !spotifyState.is_playing
     && !(pointer.known && inside(pointer.x, pointer.y, islandBounds)) && Date.now() - lastWake > prefs.sleepMin * 60000;
   window.__lumadockSleeping = asleep;
+  window.__lumadockWake = wake;
 
   // ---------- hello and goodbye ----------
   let showAt = null;
@@ -321,7 +323,7 @@
   window.__lumadockVoice = { hi: sayHi, bye: sayByeBye };
 
   const kicks = [];
-  const kick = (amp, hz = 2.6, damp = 5.5) => { kicks.push({ at: now(), amp, hz, damp }); if (kicks.length > 6) kicks.shift(); };
+  const kick = (amp, hz = 2.6, damp = 5.5) => { kicks.push({ at: now(), amp, hz, damp }); if (kicks.length > 6) kicks.shift(); ld.frame.hurry(900); };
   window.__lumadockKick = kick;
   const baseDrawIsland = drawIsland;
   const baseDrawGhost = drawGhost;
@@ -378,13 +380,13 @@
 
   // ---------- poking ----------
   let pokes = [], dizzyUntil = 0, pokeMessage = '', pokeMessageUntil = 0;
-  canvas.addEventListener('click', event => {
-    if (!inside(event.clientX, event.clientY, hit.ghost)) return;
-    const t = now(); pokes = pokes.filter(p => t - p < 1600); pokes.push(t);
+  addEventListener('click', event => {
+    if (!window.__lumadockOnCharacter?.(event)) return;
+    const at = now(); pokes = pokes.filter(p => at - p < 1600); pokes.push(at);
     jump(); chime('pop');
     if (pokes.length >= 6) {
-      dizzyUntil = t + 2600; pokes = []; feel('dizzy', 2600); chime('error');
-      pokeMessage = t('fun.pokeDizzy'); pokeMessageUntil = t + 2600;
+      dizzyUntil = at + 2600; pokes = []; feel('dizzy', 2600); chime('error');
+      pokeMessage = t('fun.pokeDizzy'); pokeMessageUntil = at + 2600;
       if (mode === 'rest') setMode('compact', false);
     } else if (pokes.length >= 3) { angry = 1; feel('angry', 900); }
     else feel('surprised', 400);

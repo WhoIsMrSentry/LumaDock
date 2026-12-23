@@ -2,6 +2,7 @@ import AppKit
 import CoreAudio
 import CoreGraphics
 import CoreMediaIO
+import CoreServices
 import Darwin
 import Foundation
 import ImageIO
@@ -614,6 +615,29 @@ func cmdMediaCommand(_ args: [String]) {
     jsonOut(["ok": ok])
 }
 
+/// May LumaDock steer this app? Without "ask" the question is only looked up: no window ever opens.
+func cmdAutomation(_ args: [String]) {
+    guard args.count >= 3 else { jsonOut(["ok": false]); return }
+    let bundleId = args[2]
+    let ask = args.count > 3 && args[3] == "ask"
+    guard !NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).isEmpty else {
+        jsonOut(["ok": true, "state": "closed"])
+        return
+    }
+    let target = NSAppleEventDescriptor(bundleIdentifier: bundleId)
+    guard let desc = target.aeDesc else { jsonOut(["ok": false]); return }
+    let status = AEDeterminePermissionToAutomateTarget(desc, typeWildCard, typeWildCard, ask)
+    let state: String
+    switch status {
+    case noErr: state = "granted"
+    case OSStatus(-1743): state = "denied"   // errAEEventNotPermitted
+    case OSStatus(-1744): state = "ask"      // errAEEventWouldRequireUserConsent
+    case OSStatus(-600): state = "closed"    // procNotFound
+    default: state = "denied"
+    }
+    jsonOut(["ok": true, "state": state])
+}
+
 let argv = CommandLine.arguments
 let cmd = argv.count > 1 ? argv[1] : ""
 switch cmd {
@@ -645,6 +669,8 @@ case "media-nowplaying":
     cmdMediaNowPlaying()
 case "media-command":
     cmdMediaCommand(argv)
+case "automation":
+    cmdAutomation(argv)
 default:
     jsonOut(["ok": false, "error": "Unknown command"])
 }

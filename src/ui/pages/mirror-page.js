@@ -9,6 +9,8 @@
   function stop() { wanted = false; for (const track of stream?.getTracks() || []) track.stop(); stream = null; }
   async function start() {
     wanted = true; failed = false; P.update();
+    if (window.lumadock.platform === 'darwin' && !(await P.ask('permissionNeed', 'camera')).granted) return; // (the island says what for, and comes back here)
+    if (!wanted) return;
     try {
       const got = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: false });
       if (!wanted) { for (const track of got.getTracks()) track.stop(); return; } // the page was closed meanwhile

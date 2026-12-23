@@ -6,7 +6,7 @@
   let spotify = null, github = null, busy = '', notes = {}, waiting = new Set();
 
   async function load() {
-    const [, sp, gh] = await Promise.all([AI.load(), S.spotify.getConfig().catch(() => null), S.github.configGet().catch(() => null)]);
+    const [, , sp, gh] = await Promise.all([AI.load(), W.ollama.load(), S.spotify.getConfig().catch(() => null), S.github.configGet().catch(() => null)]);
     if (busy) return; // what we asked for is not ready yet
     spotify = sp || spotify; github = gh || github;
   }
@@ -21,6 +21,8 @@
     return h`<div class="row ${c.soon ? 'is-off' : ''}" data-key="cx-${c.id}">${AI.tile(c.id, off)}<div class="row__text"><b>${name}</b><small>${AI.about(c.id)}</small>${notes[c.id] && h`<small class="note">${notes[c.id]}</small>`}</div>
       <div class="row__trail">${right}${!c.soon && h`<ld-toggle data-cx="${c.id}" label="${name}" ${c.on && raw('checked')} ${(!c.available || waiting.has(c.id)) && raw('disabled')}></ld-toggle>`}</div></div>`;
   }
+  const toolsRow = () => h`<div class="row" data-key="cx-agentTools">${AI.tile('agentTools', !AI.all.agentTools)}<div class="row__text"><b>${AI.name('agentTools')}</b><small>${AI.about('agentTools')}</small>${notes.agentTools && h`<small class="note">${notes.agentTools}</small>`}</div>
+      <div class="row__trail"><ld-toggle data-cx="agentTools" label="${AI.name('agentTools')}" ${AI.all.agentTools && raw('checked')} ${waiting.has('agentTools') && raw('disabled')}></ld-toggle></div></div>`;
   const webRow = () => h`<div class="row" data-key="cx-webMonitor">${AI.tile('webMonitor', !AI.all.webMonitor)}<div class="row__text"><b>${AI.name('webMonitor')}</b><small>${AI.about('webMonitor')}</small></div><div class="row__trail"><ld-toggle data-cx="webMonitor" label="${AI.name('webMonitor')}" ${AI.all.webMonitor && raw('checked')}></ld-toggle></div></div>`;
 
   function spotifyCard() {
@@ -57,20 +59,23 @@
   W.page('connect', {
     load,
     view: () => (!AI.all ? h`<p class="empty">${t('loading')}</p>` : h`
-      ${block('agents', t('cxAgents'), h`<div class="card">${AI.all.list.filter(c => !['claude', 'chatgpt'].includes(c.id)).map(aiRow)}</div>`, t('cxHow'))}
+      ${block('agents', t('cxAgents'), h`<div class="card">${AI.all.list.filter(c => !['claude', 'chatgpt'].includes(c.id)).map(aiRow)}${toolsRow()}</div>`, t('cxHow'))}
+      ${block('ollama', t('ollama.title'), W.ollama.card(), t('ollama.sub'))}
       ${block('chats', t('cxChats'), h`<div class="card">${webRow()}${AI.all.list.filter(c => ['claude', 'chatgpt'].includes(c.id)).map(aiRow)}</div>`)}
       ${spotify && block('music', t('cxMusic'), spotifyCard())}
       ${github && block('code', t('cxCode'), githubCard())}`),
     async change(el) {
+      if (W.ollama.change(el)) return;
       const id = el.dataset.cx; if (!id || waiting.has(id)) return;
       const on = el.checked; waiting.add(id);
       const r = await S.connect(id, on).catch(e => ({ ok: false, error: String(e?.message || e) }));
       waiting.delete(id);
       if (!r || r.ok === false) { W.toast(r?.error || gt('common.error'), true); await W.load(); return; }
-      notes[id] = on && NEEDS_RESTART.includes(id) ? t('cxRestart', { name: AI.name(id) }) + (id === 'codex' ? ' ' + t('cxCodexTrust') : '') : '';
+      notes[id] = on && id === 'agentTools' ? t('cxToolsNote') : on && NEEDS_RESTART.includes(id) ? t('cxRestart', { name: AI.name(id) }) + (id === 'codex' ? ' ' + t('cxCodexTrust') : '') : '';
       AI.keep(r); W.draw();
     },
     acts: {
+      ...W.ollama.acts,
       spConnect: () => run('spConnect', () => S.spotify.connect({ force: true }), t('spOn')),
       spOut: () => run('spOut', () => S.spotify.disconnect(), t('spOff')),
       spCopy: () => navigator.clipboard.writeText(REDIRECT).then(() => W.toast(t('spUriCopied')), () => W.toast(gt('common.error'), true)),
@@ -84,6 +89,6 @@
     },
     leave: () => { notes = {}; },
     find: () => [...Object.keys(t('cx')).map(id => ({ key: 'cx-' + id, icon: AI.of(id).icon, title: AI.name(id), sub: AI.about(id) })),
-      { key: 'spotify', icon: 'music', title: 'Spotify', sub: t('spSub') }, { key: 'sp-playlists', icon: 'music', title: t('spPinnedTitle'), sub: 'Spotify' }, { key: 'sp-client', icon: 'music', title: t('spCustomIdTitle'), sub: 'Spotify' }, { key: 'github', icon: 'github', title: 'GitHub', sub: t('ghConnectSub') }]
+      { key: 'cx-ollama', icon: 'bot', title: 'Ollama', sub: t('ollama.title'), words: 'llama gemma qwen mistral local model yerel' }, { key: 'spotify', icon: 'music', title: 'Spotify', sub: t('spSub') }, { key: 'sp-playlists', icon: 'music', title: t('spPinnedTitle'), sub: 'Spotify' }, { key: 'sp-client', icon: 'music', title: t('spCustomIdTitle'), sub: 'Spotify' }, { key: 'github', icon: 'github', title: 'GitHub', sub: t('ghConnectSub') }]
   });
 })(window);

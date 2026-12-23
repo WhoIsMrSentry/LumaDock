@@ -45,7 +45,9 @@ process.stdin.on('end', () => {
     model: data.model?.display_name || data.model?.id || '', // shown on the Claude page
     context: pct(data.context_window?.used_percentage),
     five_hour: limits.five_hour ? { used: pct(limits.five_hour.used_percentage), resets_at: limits.five_hour.resets_at || null } : null,
-    seven_day: limits.seven_day ? { used: pct(limits.seven_day.used_percentage), resets_at: limits.seven_day.resets_at || null } : null
+    seven_day: limits.seven_day ? { used: pct(limits.seven_day.used_percentage), resets_at: limits.seven_day.resets_at || null } : null,
+    cost: data.cost ? { total_cost_usd: data.cost.total_cost_usd, total_duration_ms: data.cost.total_duration_ms, total_lines_added: data.cost.total_lines_added, total_lines_removed: data.cost.total_lines_removed } : null,
+    project: path.basename(String(data.workspace?.project_dir || data.workspace?.current_dir || data.cwd || '')) // its name only
   };
 
   let printed = false;

@@ -70,7 +70,7 @@ test('several activities: one in the island, one beside it, and you can swap the
 });
 
 test('every text and icon of the cards exists, in both languages, and none is left over', () => {
-  const code = read('src/ui/live-ui.js'), icons = read('src/ui/ds/icons.js');
+  const code = read('src/ui/live-ui.js') + read('src/ui/ai-monitor-ui.js'), icons = read('src/ui/ds/icons.js');
   const used = new Set([...code.matchAll(/'((?:live|common|monitor|header|fun|notifications|focus|studio)\.[\w.]+)'/g)].map(m => m[1]));
   for (const lang of ['en', 'tr']) {
     const texts = JSON.parse(read(`src/locales/${lang}.json`)), get = key => key.split('.').reduce((o, k) => o?.[k], texts);

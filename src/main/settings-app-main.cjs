@@ -138,7 +138,8 @@ async function connections() {
   const view = m.view(), auto = (await m.handlers['ai-monitor:auto-get']()).auto;
   const by = id => view.providers.find(p => p.provider === id) || {};
   const item = (id, on, available, p) => ({ id, on: !!on, available, soon: !!p.soon, state: p.connected ? (p.permission ? 'question' : p.state) : 'off', detail: p.detail || '', project: p.source?.title || '' });
-  return { ok: true, webMonitor: !view.chatSoon, list: [
+  const local = ollama.config();
+  return { ok: true, webMonitor: !view.chatSoon, ollama: { on: local.on && Boolean(local.model), model: local.model }, agentTools: (await m.handlers['ai-monitor:tools-get']()).on, list: [
     item('claudecode', by('claudecode').hooksInstalled, fs.existsSync(path.join(os.homedir(), '.claude')), by('claudecode')),
     item('codex', by('codex').hooksInstalled, by('codex').available !== false, by('codex')),
     item('gemini', by('gemini').hooksInstalled, by('gemini').available !== false, by('gemini')),
@@ -149,15 +150,29 @@ async function connections() {
 }
 async function connect(id, on) {
   const h = app.lumadockMonitor?.handlers; if (!h) throw new Error(t('settings.wait'));
-  if (id === 'webMonitor') await h['ai-monitor:set-chat-soon']({ enabled: !on });
+  if (id === 'agentTools') await h['ai-monitor:tools-set']({ on });
+  else if (id === 'webMonitor') await h['ai-monitor:set-chat-soon']({ enabled: !on });
   else if (['claudecode', 'codex', 'gemini', 'cursor'].includes(id)) await h[on ? 'ai-monitor:hooks-install' : 'ai-monitor:hooks-uninstall']({ agent: id === 'claudecode' ? 'claude' : id });
   else if (id === 'claude' || id === 'chatgpt') { const r = await h['ai-monitor:auto-set']({ provider: id, on }); if (on && !r.found) return { ...(await connections()), waiting: id }; }
   return connections();
 }
+// Models on this computer (ollama-main.cjs).
+const { ollama, words: ollamaWords } = require('./ollama-main.cjs');
+const OLLAMA = {
+  look: () => ollama.look(), start: () => ollama.start(), stop: () => { ollama.cancelPull(); return ollama.look(); },
+  use: async req => { const r = await ollama.connect({ model: word(req.model, 120) }); app.emit('lumadock-ai-chosen', 'ollama'); return r; },
+  off: () => ollama.connect({ on: false }),
+  pull: req => { ollama.pull(word(req.model, 120)); return ollama.look(); },
+  address: async req => { try { return await ollama.connect({ url: word(req.url, 200) || '', on: ollama.config().on }); } catch (error) { if (['off', 'empty'].includes(error.code)) return ollama.look(); throw error; } }
+};
+handleIpc('settings-app:ollama', async (e, req) => {
+  if (!fromApp(e) || !Object.hasOwn(OLLAMA, req?.do)) return null;
+  try { return await OLLAMA[req.do](req); } catch (error) { return { ok: false, error: ollamaWords(error) }; }
+});
 handleIpc('settings-app:home', e => fromApp(e) ? { ok: true, user: userName(), history: app.lumadockMonitor?.history() || [] } : null);
 handleIpc('settings-app:connections', e => fromApp(e) ? connections() : null);
 handleIpc('settings-app:connect', async (e, req) => {
-  if (!fromApp(e) || !['claudecode', 'codex', 'gemini', 'cursor', 'claude', 'chatgpt', 'webMonitor'].includes(req?.id)) return null;
+  if (!fromApp(e) || !['claudecode', 'codex', 'gemini', 'cursor', 'claude', 'chatgpt', 'webMonitor', 'agentTools'].includes(req?.id)) return null;
   try { return await connect(req.id, req.on === true); } catch (error) { const msg = error instanceof Error ? error.message : String(error); return { ok: false, error: msg }; }
 });
 
@@ -165,9 +180,6 @@ handleIpc('settings-app:connect', async (e, req) => {
 const GITHUB_REPO = 'WhoIsMrSentry/LumaDock';
 const GITHUB_API = `https://api.github.com/repos/${GITHUB_REPO}`;
 let news = null, newsAt = 0;
-
-const { exec } = require('node:child_process');
-const crypto = require('node:crypto');
 
 let cachedCurrentHash = '';
 function currentGitHash() {
@@ -186,29 +198,15 @@ function currentGitHash() {
   return cachedCurrentHash;
 }
 
-function remoteGitHashAsync() {
-  if (!fs.existsSync(path.join(ROOT, '.git'))) return Promise.resolve(null);
-  return new Promise(resolve => {
-    exec(`git ls-remote https://github.com/${GITHUB_REPO}.git HEAD`, { cwd: ROOT, timeout: 4000, encoding: 'utf8' }, (err, stdout) => {
-      if (err || !stdout) return resolve(null);
-      const match = stdout.match(/^([0-9a-f]{7,40})/i);
-      resolve(match ? match[1].slice(0, 7) : null);
-    });
-  });
-}
-
 async function getNews() {
   if (news && Date.now() - newsAt < 2 * 60 * 1000) return news;
   const currentHash = currentGitHash();
   const currentVersion = app.getVersion();
 
   try {
-    // 1. Fetch releases, commits, tags and remote git hash simultaneously (non-blocking)
-    const [relRes, comRes, tagRes, rHash] = await Promise.all([
+    const [relRes, comRes] = await Promise.all([
       net.fetch(`${GITHUB_API}/releases?per_page=5`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'LumaDock' } }).catch(() => null),
-      net.fetch(`${GITHUB_API}/commits?per_page=8`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'LumaDock' } }).catch(() => null),
-      net.fetch(`${GITHUB_API}/tags?per_page=5`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'LumaDock' } }).catch(() => null),
-      remoteGitHashAsync().catch(() => null)
+      net.fetch(`${GITHUB_API}/commits?per_page=8`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'LumaDock' } }).catch(() => null)
     ]);
 
     let list = [];
@@ -221,32 +219,23 @@ async function getNews() {
         date: r.published_at || r.created_at || '',
         url: String(r.html_url || ''),
         beta: !!r.prerelease,
-        hash: '',
-        assets: (r.assets || []).map(a => ({ name: a.name, url: a.browser_download_url, size: a.size, digest: String(a.digest || '') }))
+        hash: ''
       }));
     }
 
-    let remoteCommit = null;
-    let remoteHash = rHash || currentHash;
-    if (comRes?.ok) {
+    // No releases yet: the latest commits are the news
+    if (!list.length && comRes?.ok) {
       const commits = await comRes.json();
-      if (Array.isArray(commits) && commits.length) {
-        remoteCommit = commits[0];
-        remoteHash = String(remoteCommit.sha || '').slice(0, 7) || rHash || currentHash;
-
-        // If no formal GitHub releases created yet, turn latest commit changelog into the news entries
-        if (!list.length) {
-          list = commits.slice(0, 6).map(c => ({
-            tag: 'v' + currentVersion,
-            name: String(c.commit?.message || '').split('\n')[0].slice(0, 100),
-            body: String(c.commit?.message || ''),
-            date: c.commit?.author?.date || c.commit?.committer?.date || '',
-            url: c.html_url || `https://github.com/${GITHUB_REPO}`,
-            beta: true,
-            hash: String(c.sha || '').slice(0, 7),
-            assets: []
-          }));
-        }
+      if (Array.isArray(commits)) {
+        list = commits.slice(0, 6).map(c => ({
+          tag: 'v' + currentVersion,
+          name: String(c.commit?.message || '').split('\n')[0].slice(0, 100),
+          body: String(c.commit?.message || ''),
+          date: c.commit?.author?.date || c.commit?.committer?.date || '',
+          url: c.html_url || `https://github.com/${GITHUB_REPO}`,
+          beta: true,
+          hash: String(c.sha || '').slice(0, 7)
+        }));
       }
     }
 
@@ -264,17 +253,10 @@ async function getNews() {
             date: d || new Date().toISOString(),
             url: `https://github.com/${GITHUB_REPO}/commit/${h}`,
             beta: true,
-            hash: h || currentHash,
-            assets: []
+            hash: h || currentHash
           };
         });
       } catch {}
-    }
-
-    let latestTag = 'v' + currentVersion;
-    if (tagRes?.ok) {
-      const tags = await tagRes.json();
-      if (Array.isArray(tags) && tags.length && tags[0].name) latestTag = tags[0].name;
     }
 
     news = {
@@ -282,8 +264,6 @@ async function getNews() {
       repo: GITHUB_REPO,
       version: currentVersion,
       hash: currentHash,
-      remoteHash,
-      latestTag,
       releases: list
     };
     newsAt = Date.now();
@@ -295,109 +275,13 @@ async function getNews() {
 }
 handleIpc('settings-app:news', e => fromApp(e) ? getNews() : null);
 
-const { compareVersions } = require('./updater.cjs');
 const isAllowedExternalUrl = url => /^https:\/\/(github\.com\/(WhoIsMrSentry\/LumaDock|lumadock\/lumadock)|lumadock\.app)(\/|$)/.test(String(url || ''));
 
-async function verifyInstallerChecksum({ buf, installerAsset, assets = [], fetchText }) {
-  let expectedSha = /^sha256:([a-f0-9]{64})$/i.exec(installerAsset?.digest || '')?.[1] || '';
-  if (!expectedSha) {
-    const escapedName = String(installerAsset?.name || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const shaAsset = (assets || []).find(a => escapedName && new RegExp(`^${escapedName}\\.sha256`, 'i').test(a.name))
-      || (assets || []).find(a => /\.sha256(\.txt)?$/i.test(a.name) || /SHA256SUMS/i.test(a.name));
-    if (!shaAsset?.url || typeof fetchText !== 'function') {
-      throw new Error(t('settings.checksumUnavailable'));
-    }
-    let txt = '';
-    try {
-      txt = await fetchText(shaAsset.url);
-    } catch {
-      throw new Error(t('settings.checksumUnavailable'));
-    }
-    const lines = String(txt || '').split(/\r?\n/).filter(Boolean);
-    const lineMatch = installerAsset?.name ? lines.find(l => l.includes(installerAsset.name)) : null;
-    if (installerAsset?.name && !lineMatch && lines.length > 1) {
-      throw new Error(t('settings.checksumUnavailable'));
-    }
-    expectedSha = (lineMatch || txt).match(/\b([a-f0-9]{64})\b/i)?.[1] || '';
-  }
-  if (!/^[a-f0-9]{64}$/i.test(expectedSha)) {
-    throw new Error(t('settings.checksumUnavailable'));
-  }
-  const actualBuf = Buffer.from(crypto.createHash('sha256').update(buf).digest('hex').toLowerCase(), 'ascii');
-  const expectedBuf = Buffer.from(expectedSha.toLowerCase(), 'ascii');
-  if (actualBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(actualBuf, expectedBuf)) {
-    throw new Error(t('settings.checksumMismatch'));
-  }
-  return true;
-}
-
-// The old updater, now for macOS only (updater.cjs calls it there; Windows and Linux use electron-updater).
-// It stays as it was until LumaDock has its own mac updater: checks the latest GitHub release/commit,
-// verifies the checksum, downloads the dmg and opens it.
-let updateState = { status: 'idle', tag: '', hash: '', progress: 0, error: '' };
-async function checkAndApplyUpdate(silent = false) {
-  try {
-    news = null; // force live check from GitHub
-    const data = await getNews();
-    if (!data?.ok) return { ok: false, error: data?.error || 'Failed to check GitHub' };
-
-    const currentHash = data.hash || currentGitHash();
-    const remoteHash = data.remoteHash || currentHash;
-    const currentVersion = data.version;
-    const latest = data.releases?.[0];
-    const latestTag = data.latestTag || latest?.tag || ('v' + currentVersion);
-
-    const hasNewerVersion = compareVersions(latestTag, currentVersion) > 0;
-    const hasDifferentHash = remoteHash && currentHash && remoteHash !== currentHash;
-
-    if (!hasNewerVersion && !hasDifferentHash) {
-      updateState = { status: 'up_to_date', tag: latestTag, hash: currentHash, remoteHash, progress: 100, error: '' };
-      return { ok: true, status: 'up_to_date', tag: latestTag, hash: currentHash, remoteHash };
-    }
-
-    const assets = latest?.assets || [];
-    const archTag = process.arch === 'arm64' ? 'arm64' : 'x64';
-    const installerAsset = assets.find(a => new RegExp(`${archTag}\\.dmg$`, 'i').test(a.name))
-      || assets.find(a => /\.dmg$/i.test(a.name));
-    if (!installerAsset?.url) {
-      updateState = { status: 'available_web', tag: latestTag, hash: remoteHash, progress: 0, url: latest?.url || `https://github.com/${GITHUB_REPO}/releases` };
-      return { ok: true, status: 'available_web', tag: latestTag, hash: remoteHash, url: updateState.url };
-    }
-
-    updateState = { status: 'downloading', tag: latestTag, hash: remoteHash, progress: 10, error: '' };
-    const ext = path.extname(installerAsset.name) || '.dmg';
-    const targetFile = path.join(os.tmpdir(), `LumaDock-Setup-${latestTag.replace(/[^\w.-]/g, '_')}${ext}`);
-    const resp = await net.fetch(installerAsset.url, { headers: { 'User-Agent': 'LumaDock' } });
-    if (!resp.ok) throw new Error(t('settings.downloadFailed', { status: resp.status }));
-    const buf = Buffer.from(await resp.arrayBuffer());
-
-    // Fail-closed SHA-256 checksum verification via release digest or SHA256SUMS sidecar
-    await verifyInstallerChecksum({
-      buf,
-      installerAsset,
-      assets,
-      fetchText: async url => {
-        const sr = await net.fetch(url, { headers: { 'User-Agent': 'LumaDock' } });
-        if (!sr.ok) throw new Error(`HTTP ${sr.status}`);
-        return sr.text();
-      }
-    });
-
-    fs.writeFileSync(targetFile, buf);
-    updateState = { status: 'ready', tag: latestTag, hash: remoteHash, progress: 100, targetFile };
-    if (!silent) await shell.openPath(targetFile);
-    return { ok: true, status: 'ready', tag: latestTag, hash: remoteHash, targetFile };
-  } catch (err) {
-    updateState = { status: 'error', error: err?.message || String(err) };
-    return { ok: false, error: updateState.error };
-  }
-}
-// settings-app:update-check / update-state, the 30 s and 4 h checks: updater.cjs (it calls this on macOS)
-const legacyMacUpdater = { check: silent => checkAndApplyUpdate(silent), state: () => updateState };
 // only our own pages (GitHub releases/commits, download, site)
-onIpc('settings-app:open-url', (e, url) => { if (fromApp(e) && isAllowedExternalUrl(url)) shell.openExternal(url); });
+const OLLAMA_PAGES = ['https://ollama.com/download', 'https://ollama.com/library'];
+onIpc('settings-app:open-url', (e, url) => { if (fromApp(e) && (isAllowedExternalUrl(url) || OLLAMA_PAGES.includes(url))) shell.openExternal(url); });
 
-module.exports = { open, isAllowedExternalUrl, compareVersions, verifyInstallerChecksum, legacyMacUpdater };
+module.exports = { open, isAllowedExternalUrl };
 
 // video: VIDEO_REC=<folder> opens the app and plays a short tour while saving every frame (for the LumaDock reel).
 // Only the test profile is used for this; Claude Code and Codex are never switched (that would change their files).

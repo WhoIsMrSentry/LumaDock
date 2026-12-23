@@ -10,13 +10,13 @@
   ld.bus.on('tools:data', ({ what }) => { if (what !== 'telemetry') return; down.push(data.telemetry.rxBps || 0); up.push(data.telemetry.txBps || 0); if (down.length > 40) { down.shift(); up.shift(); } });
 
   const load = pct => (pct >= 90 ? 'var(--ld-bad)' : pct >= 75 ? 'var(--ld-warn)' : '');
-  const meter = (icon, label, pct, sub, tint) => P.stat({ icon, label, value: `${Math.round(pct || 0)}%`, sub, bar: Math.round(pct || 0), tint: load(pct) || tint });
-  const flow = (icon, label, values, now, tint) => raw(html`<div class="tk-stat ne-flow" style="--tint:${tint}"><span class="tk-stat__label"><ld-icon name="${icon}" size="13"></ld-icon>${label}</span><b class="ld-num">${L.speed(now)}</b><svg viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><path d="${L.line(values, 120, 30, Math.max(65536, ...values))}"/></svg></div>`);
+  const meter = (icon, label, pct, sub, tint) => P.stat({ icon, label, value: ld.num.pct(pct), sub, bar: Math.round(pct || 0), tint: load(pct) || tint });
+  const flow = (icon, label, values, now, tint) => raw(html`<div class="tk-stat ne-flow" style="--tint:${tint}"><span class="tk-stat__label"><ld-icon name="${icon}" size="13"></ld-icon>${label}</span><b class="ld-num">${ld.num.speed(now)}</b><svg viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><path d="${L.line(values, 120, 30, Math.max(65536, ...values))}"/></svg></div>`);
   function summary() {
     const s = window.__lumadockStats?.() || {}, d = data.telemetry, gb = n => Number(n || 0).toLocaleString(window.__lumadockLocale?.(), { maximumFractionDigits: 1 });
     return html`<div class="tk-cols" style="--cols:1fr 262px"><section><div class="ne-grid">${meter('cpu', P.$('cpu'), s.cpuPct, '', '#5ef2b6')}${meter('memory', P.$('memory'), s.memPct, `${gb(s.memUsedGb)} / ${gb(s.memTotalGb)} GB`, '#7fb2ff')}${meter('disk', P.$('disk'), d.diskPct, P.$('free', { count: gb(d.diskFreeGb) }), '#ffd166')}${d.gpuPct === null || d.gpuPct === undefined ? '' : meter('monitor', P.$('gpu'), d.gpuPct, '', '#b98cff')}</div>
       <div class="ne-flows">${flow('arrowDown', P.$('down'), down, d.rxBps, '#5ef2b6')}${flow('arrowUp', P.$('up'), up, d.txBps, '#7fb2ff')}</div></section>
-      <section>${P.caps(P.$('programs'))}${data.procs ? P.list(data.procs.slice(0, 8).map(p => raw(html`<div class="ne-proc"><span class="ld-ellipsis" title="PID ${p.pid}">${p.name}</span><b class="ld-num">${L.memory(p.memMb)}</b>${P.btn('end', 'close', P.$('end', { name: p.name }), { id: p.pid, sure: true })}</div>`)), 'ne-procs') : P.loading()}</section></div>`;
+      <section>${P.caps(P.$('programs'))}${data.procs ? P.list(data.procs.slice(0, 8).map(p => raw(html`<div class="ne-proc"><span class="ld-ellipsis" title="PID ${p.pid}">${p.name}</span><b class="ld-num">${ld.num.memory(p.memMb)}</b>${P.btn('end', 'close', P.$('end', { name: p.name }), { id: p.pid, sure: true })}</div>`)), 'ne-procs') : P.loading()}</section></div>`;
   }
   function network() {
     const ms = v => (v === null || v === undefined ? '—' : `${v} ms`), address = (label, value) => raw(html`<div class="ne-ip"><span>${label}</span><code>${value || '—'}</code>${value ? P.btn('copy', 'copy', P.t('common.copy'), { id: value }) : ''}</div>`);

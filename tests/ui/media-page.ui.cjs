@@ -76,6 +76,18 @@ test('lyrics, seeking, playlists and devices on the Media page', { timeout: 1200
     await app.until(async () => (await last('spotify:transfer'))?.[0] === 'phone01', 2000, 'moved');
   });
 
+  await t.test('a video: only the words when the times do not fit, at its own speed, with its own picture', async () => {
+    const plain = 'First line\nSecond line', state = { active: true, is_playing: true, title: 'Paper Harbour - Little Lights (Live)', artist: 'Some Channel', cleanTitle: 'Little Lights (Live)', cleanArtist: 'Paper Harbour', video: true, rate: 2, duration: 900000, position: 100000, source: 'chrome.exe', appLabel: 'Chrome', image_url: 'data:image/png;base64,iVBORw0KGgo=' };
+    await app.stub({ 'spotify:get-state': song({ progress_ms: 100000, duration_ms: 900000, rate: 2, track: { id: 'v', name: 'Little Lights (Live)', artist: 'Paper Harbour', video: true, image_url: state.image_url } }), 'spotify:lyrics': { ok: true, synced: false, lines: [], plain } });
+    await app.main(`const { BrowserWindow, webContents } = require('electron'); for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL().includes('/mascot.html')) Object.getPrototypeOf(w.webContents).send.call(w.webContents, 'media:state-changed', ${JSON.stringify(state)})`);
+    await app.click('[data-panels] button[value=lyrics]');
+    await app.until(() => app.eval("return [...document.querySelectorAll('.md-lyrics p')].map(p => p.textContent).join('|') === 'First line|Second line' && !document.querySelector('.md-lyrics.is-synced')"), 6000, 'the words');
+    const asked = (await last('spotify:lyrics'))[0]; assert.deepEqual([asked.title, asked.artist, asked.video, asked.duration], ['Little Lights (Live)', 'Paper Harbour', true, 900000]);
+    const s = await app.eval('const a = __lumadockMedia.position(), t = performance.now(); await new Promise(r => setTimeout(r, 200)); return (__lumadockMedia.position() - a) / (performance.now() - t)');
+    assert.ok(s > 1.7 && s < 2.3, `twice as fast: ${s}`);
+    assert.equal(await app.eval('return window.__lumadockGetActiveLyric?.() || ""'), '', 'nothing runs along in the small island');
+  });
+
   await t.test('names from outside are text, not markup', async () => {
     const evil = '<img src=x onerror="window.__pwned=1">';
     await app.stub({ 'spotify:get-state': song({ track: { id: 'x', name: evil, artist: evil, image_url: '"><script>window.__pwned=1</script>' } }), 'spotify:lyrics': { ok: true, synced: true, lines: [{ timeMs: 0, text: evil }] } });

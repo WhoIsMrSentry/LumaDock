@@ -8,7 +8,7 @@
       return () => {};
     }
 
-    const listener = (_event, data) => callback(data);
+    const listener = (_event, ...data) => callback(...data);
 
     ipcRenderer.on(channel, listener);
 
@@ -37,23 +37,12 @@
     spotifyAddPlaylistUrl: payload => ipcRenderer.invoke('spotify:add-playlist-url', payload),
     spotifyRemoveCustomPlaylist: id => ipcRenderer.invoke('spotify:remove-custom-playlist', id),
     spotifyLyrics: query => ipcRenderer.invoke('spotify:lyrics', query),
-    spotifyGetConfig: () => ipcRenderer.invoke('spotify:get-config'),
-    spotifySetClientId: clientId => ipcRenderer.invoke('spotify:set-client-id', clientId),
     spotifySeek: positionMs =>
       ipcRenderer.invoke('spotify:seek', positionMs),
-    spotifyDisconnect: () =>
-      ipcRenderer.invoke('spotify:disconnect'),
     onMediaStateChanged: callback => subscribe('media:state-changed', callback),
     onMediaArtworkLoaded: callback => subscribe('media:artwork-loaded', callback),
     onSpotifyAuthUpdated: callback => subscribe('spotify:auth-updated', callback),
 
-    projectGet: () => ipcRenderer.invoke('project:get'),
-    projectChoose: () => ipcRenderer.invoke('project:choose'),
-    projectRescan: () => ipcRenderer.invoke('project:rescan'),
-    projectSearch: query =>
-      ipcRenderer.invoke('project:search', { query }),
-    projectRead: (file, line = 1) =>
-      ipcRenderer.invoke('project:read', { file, line }),
 
     projectAgentGet: () => ipcRenderer.invoke('project-agent:get'),
   projectAgentOpen: () => ipcRenderer.invoke('project-agent:open'),
@@ -77,25 +66,6 @@
     projectV2ChatReset: file =>
       ipcRenderer.invoke('projectv2:chat-reset', { file }),
 
-    aiSettingsGet: () => ipcRenderer.invoke('ai-settings:get'),
-    aiSettingsSetProvider: provider =>
-      ipcRenderer.invoke('ai-settings:set-provider', provider),
-    aiSettingsSetKey: (type, key) =>
-      ipcRenderer.invoke('ai-settings:set-key', { type, key }),
-    aiSettingsClearKey: type =>
-      ipcRenderer.invoke('ai-settings:clear-key', type),
-    aiSettingsSetModel: model =>
-      ipcRenderer.invoke('ai-settings:set-model', model),
-    aiSettingsSetBaseUrl: baseUrl =>
-      ipcRenderer.invoke('ai-settings:set-base-url', baseUrl),
-    aiSettingsTest: () =>
-      ipcRenderer.invoke('ai-settings:test'),
-    aiSettingsChatGPTLogin: () =>
-      ipcRenderer.invoke('ai-settings:chatgpt-login'),
-    aiSettingsChatGPTCancel: () =>
-      ipcRenderer.invoke('ai-settings:chatgpt-cancel'),
-    aiSettingsChatGPTLogout: () =>
-      ipcRenderer.invoke('ai-settings:chatgpt-logout'),
 
     aiMonitorGet: () => ipcRenderer.invoke('ai-monitor:get'),
     aiMonitorWindows: () => ipcRenderer.invoke('ai-monitor:windows'),
@@ -115,7 +85,12 @@
     trayKeep: hours => ipcRenderer.invoke('extras:tray-keep', { hours }),
     trayReveal: filePath => ipcRenderer.invoke('extras:tray-reveal', { path: filePath }),
     trayCopyPath: paths => ipcRenderer.invoke('extras:tray-copy-path', { paths }),
-    trayCopyTo: paths => ipcRenderer.invoke('extras:tray-copy-to', { paths }),
+    trayPut: (paths, options = {}) => ipcRenderer.invoke('extras:tray-put', { ...options, paths }), // { folder, move, passing }
+    trayPutUndo: () => ipcRenderer.invoke('extras:tray-put-undo'),
+    trayFolderForget: folder => ipcRenderer.invoke('extras:tray-folder-forget', { folder }),
+    trayMoving: on => ipcRenderer.invoke('extras:tray-moving', { on }),
+    trayTip: open => ipcRenderer.invoke('extras:tray-tip', { open }),
+    trayOcr: filePath => ipcRenderer.invoke('extras:tray-ocr', { path: filePath }),
     onTray: callback => subscribe('extras:tray', callback),
     onTrayDragEnd: callback => subscribe('extras:tray-drag-end', callback),
     trayOpen: filePath => ipcRenderer.invoke('extras:tray-open', { path: filePath }),
@@ -124,10 +99,14 @@
     calendarNext: () => ipcRenderer.invoke('extras:calendar'),
     weatherNow: () => ipcRenderer.invoke('extras:weather'),
     onVolume: callback => subscribe('extras:volume', callback),
+    onSoundGuard: callback => subscribe('extras:sound-guard', callback),
+    micSwitch: () => ipcRenderer.invoke('extras:mic-switch'),
+    sleepTimer: payload => ipcRenderer.invoke('extras:sleep-timer', payload),
+    onSleepTimer: callback => subscribe('extras:sleep', callback),
+    onBrightness: callback => subscribe('extras:brightness', callback),
+    onTrayBusy: callback => subscribe('extras:tray-busy', callback),
     onAudioPeak: callback => subscribe('extras:audio-peak', callback),
-    volumeSet: level => ipcRenderer.invoke('extras:volume-set', level),
     volumeStep: delta => ipcRenderer.invoke('extras:volume-step', delta),
-    volumeMute: () => ipcRenderer.invoke('extras:volume-mute'),
     onPrivacy: callback => subscribe('extras:privacy', callback),
     onFullscreen: callback => subscribe('extras:fullscreen', callback),
     onDownloads: callback => subscribe('extras:downloads', callback),
@@ -144,10 +123,8 @@
     clipsClear: () => ipcRenderer.invoke('extras:clips-clear'),
     clipsOcr: (id, copy = true) => ipcRenderer.invoke('extras:clip-ocr', { id, copy }),
     clipsSetQr: (id, qrText) => ipcRenderer.invoke('extras:clip-set-qr', { id, qrText }),
-    ocrImage: (dataUrl, copy = true) => ipcRenderer.invoke('extras:ocr-image', { dataUrl, copy }),
     colorsGet: () => ipcRenderer.invoke('extras:colors-get'),
     colorsAdd: (hex, rgb) => ipcRenderer.invoke('extras:colors-add', { hex, rgb }),
-    colorsClear: () => ipcRenderer.invoke('extras:colors-clear'),
     telemetryGet: () => ipcRenderer.invoke('extras:telemetry'),
     portsGet: () => ipcRenderer.invoke('extras:ports'),
     portKill: pid => ipcRenderer.invoke('extras:port-kill', { pid }),
@@ -176,12 +153,16 @@
     onOcrResult: callback => subscribe('extras:ocr-result', callback),
     screenSourceGet: () => ipcRenderer.invoke('extras:screen-source-get'),
     screenSourcesList: () => ipcRenderer.invoke('extras:screen-sources-list'),
+    permissionNeed: kind => ipcRenderer.invoke('permissions:need', { kind }), // macOS: { granted }, asks you when it has to
+    permissionAnswer: (id, yes) => ipcRenderer.invoke('permissions:answer', { id, yes: yes === true }),
+    permissionSettings: kind => ipcRenderer.invoke('permissions:settings', { kind }),
+    permissionRestart: () => ipcRenderer.invoke('permissions:restart'),
+    onPermission: callback => subscribe('permissions:show', callback),
     recordingSave: base64 => ipcRenderer.invoke('extras:recording-save', { base64 }),
-    pinsList: () => ipcRenderer.invoke('extras:pins-list'),
     pinsClear: () => ipcRenderer.invoke('extras:pins-clear'),
     mediaZip: paths => ipcRenderer.invoke('extras:media-zip', { paths }),
-    mediaConvert: (filePath, mode) => ipcRenderer.invoke('extras:media-convert', { path: filePath, mode }),
-    mediaWriteWebp: (filePath, dataUrl) => ipcRenderer.invoke('extras:media-write-webp', { filePath, dataUrl }),
+    mediaRead: filePath => ipcRenderer.invoke('extras:media-read', { path: filePath }),
+    mediaSave: (filePath, picture) => ipcRenderer.invoke('extras:media-save', { ...picture, path: filePath }), // { bytes, format, tag }
     contextGet: () => ipcRenderer.invoke('extras:context-get'),
     contextRules: rules => ipcRenderer.invoke('extras:context-rules', rules),
     contextUndo: () => ipcRenderer.invoke('extras:context-undo'),
@@ -189,7 +170,6 @@
     shieldSet: on => ipcRenderer.invoke('extras:shield-set', { on: Boolean(on) }),
     focusSync: (active, addMinutes = 0, dnd = true) => ipcRenderer.invoke('extras:focus-sync', { active: Boolean(active), addMinutes, dnd: dnd !== false }),
     workspaceLaunch: id => ipcRenderer.invoke('extras:workspace-launch', { id }),
-    workspaceSave: ws => ipcRenderer.invoke('extras:workspace-save', ws),
     workspaceDelete: id => ipcRenderer.invoke('extras:workspace-delete', { id }),
     standupCopy: () => ipcRenderer.invoke('extras:standup-copy'),
     aiTimeline: () => ipcRenderer.invoke('extras:ai-timeline'),
@@ -203,8 +183,6 @@
     onContext: callback => subscribe('extras:context', callback),
     onFlowAlert: callback => subscribe('extras:flow-alert', callback),
     onWatchdog: callback => subscribe('extras:watchdog', callback),
-    onWindowUpdate: callback => subscribe('extras:window', callback),
-    onWindowState: callback => subscribe('extras:window-state', callback),
     onToast: callback => subscribe('extras:toast', callback),
     onPins: callback => subscribe('extras:pins', callback),
     onSnipAi: callback => subscribe('extras:snip-ai', callback),
@@ -216,9 +194,6 @@
     noteGet: () => ipcRenderer.invoke('extras:note-get'),
     noteSet: text => ipcRenderer.invoke('extras:note-set', { text }),
     stickyNoteCreate: payload => ipcRenderer.invoke('extras:sticky-create', payload || {}),
-    stickyNotesList: () => ipcRenderer.invoke('extras:sticky-list'),
-    stickyNoteOpen: id => ipcRenderer.invoke('extras:sticky-open', { id }),
-    stickyNoteDelete: id => ipcRenderer.invoke('extras:sticky-delete', { id }),
     onShortcut: callback => subscribe('extras:shortcut', callback),
     shortcutsGet: () => ipcRenderer.invoke('extras:shortcuts-get'),
     shortcutsSet: payload => ipcRenderer.invoke('extras:shortcuts-set', payload),
@@ -238,9 +213,12 @@
     aiMonitorReply:(provider, questionId, text) => ipcRenderer.invoke('ai-monitor:reply', { provider, questionId, text }),
     onAiMonitorState: callback => subscribe('ai-monitor:state', callback),
     onAiMonitorOpen: callback => subscribe('ai-monitor:open', callback),
+    onAgentTool: callback => subscribe('ai-monitor:agent-tool', callback),
 
     setIslandInteractive: interactive =>
       ipcRenderer.send('island:set-interactive', interactive),
+    islandFocus: () => ipcRenderer.send('island:focus'),
+    islandLetGo: () => ipcRenderer.send('island:let-go'),
     setIslandShape: rects =>
       ipcRenderer.send('island:set-shape', rects),
     haptic: pattern =>
@@ -249,12 +227,6 @@
       ipcRenderer.invoke('island:get-notch-info'),
     onNotchInfo: callback =>
       subscribe('island:notch-info', callback),
-    setIslandState: state =>
-      ipcRenderer.send('island:set-state', state),
-    setMode: mode =>
-      ipcRenderer.send('window:set-mode', mode),
-    openUrl: url =>
-      ipcRenderer.send('lumadock:open-url', url),
     close: () =>
       ipcRenderer.send('window:close'),
     restart: () =>
@@ -264,8 +236,6 @@
     loginSet: on =>
       ipcRenderer.invoke('app:login-set', Boolean(on)),
     onLoginChanged: callback => subscribe('app:login-changed', callback),
-    notify: (title, body, url) =>
-      ipcRenderer.send('lumadock:notify', { title, body, url }),
     onPointer: callback =>
       subscribe('companion:pointer', callback),
     onGoodbye: callback =>
@@ -274,7 +244,15 @@
     settingsOpen: tab => ipcRenderer.send('settings-app:open', typeof tab === 'string' ? tab : ''), // the LumaDock app, its own window
     buddyGrab: info => ipcRenderer.send('buddy:grab', info),
     buddyDrop: () => ipcRenderer.send('buddy:drop'),
-    buddyFrame: url => ipcRenderer.send('buddy:frame', url),
+    // … and it can live on the taskbar (desk-main.cjs)
+    deskState: state => ipcRenderer.send('desk:state', state),
+    deskOut: how => ipcRenderer.send('desk:out', how),
+    deskHome: () => ipcRenderer.send('desk:home'),
+    onDesk: callback => {
+      subscribe('desk:settled', () => callback('settled'));
+      subscribe('desk:touch', how => callback('touch', how));
+      subscribe('desk:menu', id => callback('menu', id));
+    },
     // Robo's chat in the island (chat-ui.js)
     buddyAsk: (kind, text, history, lang) => ipcRenderer.invoke('buddy:ask', { kind, text, history, lang }),
     buddyOcr: (copy = true) => ipcRenderer.invoke('buddy:ocr', { copy }),
@@ -286,6 +264,10 @@
     buddyApplyFix: () => ipcRenderer.invoke('buddy:apply-fix'),
     buddyCancelFix: () => ipcRenderer.send('buddy:cancel-fix'),
     onBuddyChat: callback => subscribe('buddy:chat', callback),
+    onBuddyPart: callback => subscribe('buddy:part', callback), // the answer so far
+    buddyStop: () => ipcRenderer.send('buddy:stop'),
+    guideDue: () => ipcRenderer.invoke('guide:due'), // the tour for someone new (guide-main.cjs)
+    guideDone: () => ipcRenderer.send('guide:done'),
     githubSummary: force => ipcRenderer.invoke('github:summary', { force: Boolean(force) }),
     githubConfigGet: () => ipcRenderer.invoke('github:config-get'),
     githubConfigSet: payload => ipcRenderer.invoke('github:config-set', payload),

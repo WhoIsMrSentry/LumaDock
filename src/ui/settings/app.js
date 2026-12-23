@@ -180,7 +180,7 @@
     if (!next) return;
     const renamed = next.name !== info.name; info = next;
     $('#savebar').classList.toggle('on', Boolean(info.dirty)); $('#savebar').inert = !info.dirty;
-    $('#petname').textContent = info.name; $('#stats').textContent = t('stats', { done: info.done ?? 0 });
+    $('#petname').textContent = info.name; $('#stats').textContent = t('stats', { count: info.done ?? 0 });
     if (['en', 'tr'].includes(info.lang) && info.lang !== lang) root.__lumadockI18n?.setLang?.(info.lang, { persist: false });
     else if (renamed) { labels(); draw(); }
   }
@@ -191,7 +191,7 @@
   }
   root.__lumadockI18n?.onChange?.(next => {
     if (!next || next === lang) return;
-    lang = next; labels(); $('#stats').textContent = t('stats', { done: info.done ?? 0 });
+    lang = next; labels(); $('#stats').textContent = t('stats', { count: info.done ?? 0 });
     pages[tab]?.relabel?.(); draw();
   });
   async function settle(kind) {

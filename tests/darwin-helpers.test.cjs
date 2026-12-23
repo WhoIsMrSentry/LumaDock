@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '..');
 const {
   computeNotchLayout,
   computeMenuClearance,
-  parseAppleScriptMediaOutput,
+  parseNowPlaying,
   parseMacVolumeOutput,
   parseSystemProfilerBluetooth,
   parsePsParentTree
@@ -84,22 +84,12 @@ test('computeNotchLayout adapts cleanly to notched MacBooks, clamping, offsets a
 });
 
 test('darwin media, volume, Bluetooth battery and process tree parsers handle macOS outputs', () => {
-  const sp = parseAppleScriptMediaOutput('Spotify\tplaying\tMidnight City\tM83\tHurry Up\t42.5\t243000');
-  assert.deepEqual(sp, {
-    active: true,
-    is_playing: true,
-    title: 'Midnight City',
-    artist: 'M83',
-    album: 'Hurry Up',
-    position: 42500,
-    duration: 243000,
-    app: 'Spotify'
-  });
-
-  const am = parseAppleScriptMediaOutput('Music\tpaused\tTime\tHans Zimmer\tInception\t15.2\t275.4');
-  assert.equal(am.is_playing, false);
-  assert.equal(am.duration, 275400);
-  assert.equal(am.app, 'Music');
+  const line = JSON.stringify({ active: true, title: 'Midnight City', artist: 'M83', album: 'Hurry Up', rate: 1, position: 42.5, duration: 243, id: 'com.spotify.client', name: 'Spotify' });
+  assert.deepEqual(parseNowPlaying(line), { active: true, is_playing: true, title: 'Midnight City', artist: 'M83', album: 'Hurry Up', position: 42500, duration: 243000, rate: 1, app: 'Spotify', source: 'com.spotify.client' });
+  const paused = parseNowPlaying('{"active":true,"title":"Time","rate":0,"position":15.2,"duration":275.4,"id":"com.apple.Music","name":"Müzik"}');
+  assert.deepEqual([paused.is_playing, paused.duration, paused.app, paused.source], [false, 275400, 'Müzik', 'com.apple.Music']);
+  assert.deepEqual(parseNowPlaying('{"active":false}'), { active: false, is_playing: false }); assert.deepEqual(parseNowPlaying('{"unsupported":true}'), { unsupported: true });
+  assert.equal(parseNowPlaying('half a li'), null);
 
   assert.deepEqual(parseMacVolumeOutput('output volume:68, input volume:75, alert volume:100, output muted:false'), {
     level: 68,

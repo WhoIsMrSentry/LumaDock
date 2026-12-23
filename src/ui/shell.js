@@ -57,11 +57,11 @@
 
   // Tell the rest of the app (and pages) about view and mode changes, instead of each file polling.
   let lastView = null, lastMode = null;
-  (function watch() {
+  function watch() {
     const view = typeof currentView !== 'undefined' ? currentView : '';
     const m = typeof mode !== 'undefined' ? mode : '';
     if (view !== lastView) { ld.bus?.emit('view:change', { view, from: lastView }); lastView = view; }
     if (m !== lastMode) { ld.bus?.emit('mode:change', { mode: m, from: lastMode }); lastMode = m; }
-    requestAnimationFrame(watch);
-  })();
+  }
+  watch(); ld.frame.each(watch);
 })();

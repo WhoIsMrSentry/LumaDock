@@ -16,6 +16,11 @@ function toUnpackedPath(filePath) {
   return ASAR_DIR.test(value) ? value.replace(ASAR_DIR, '$1app.asar.unpacked$2') : value;
 }
 
+/** A helper from src/native as other programs must see it (PowerShell cannot look inside app.asar). */
+function nativeFile(name) {
+  return toUnpackedPath(path.join(__dirname, '..', 'native', name));
+}
+
 function isInsideAsar(filePath) {
   return ASAR_DIR.test(String(filePath || ''));
 }
@@ -95,6 +100,7 @@ function detectScriptRunner({ env = process.env, platform = process.platform } =
 
 module.exports = {
   toUnpackedPath,
+  nativeFile,
   isInsideAsar,
   toShellPath,
   findOnPath,

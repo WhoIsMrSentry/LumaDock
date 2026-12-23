@@ -188,6 +188,15 @@
       this._next_idle = Math.max(this._next_idle, this._now + 0.7);
     }
 
+    /** An effect as hook-map.js names it: { play, gesture } runs a loop, { mood, gesture } holds a mood. */
+    wear(fx) {
+      if (!fx) return;
+      if (fx.play) { this.play(fx.play, fx.gesture || 'none'); return; }
+      this.clear();
+      if (fx.mood) this.setMood(fx.mood);
+      if (fx.gesture) this.playGesture(fx.gesture);
+    }
+
     /** Stop the looping activity (back to the held mood). */
     clear() { this.setActivity('idle'); }
 
@@ -205,6 +214,11 @@
       if (typeof m === 'function') m = m(this);
       m = m || mood;
       return moods().has(m) ? m : 'neutral';
+    }
+
+    /** Nothing moves but the breath: the picture may be drawn less often. */
+    resting() {
+      return !this._blink && !this._gesture && !this._activity && !this._pending && !this._easing && this.mood === 'neutral';
     }
 
     /** A snapshot for UIs / tests. */
@@ -300,6 +314,7 @@
       } else {
         [tx, ty, hmult] = [lookAt[0], lookAt[1], 1.0];
       }
+      this._easing = Math.abs(tx - this.gx) + Math.abs(ty - this.gy) > 0.6 || Math.abs(this.eye_w + spec.dw - this.ew) + Math.abs((this.eye_h + spec.dh) * hmult - this.eh) > 0.6;
       this.gx = ease(this.gx, tx, dt, TAU_GAZE);
       this.gy = ease(this.gy, ty, dt, TAU_GAZE);
       this.ew = ease(this.ew, this.eye_w + spec.dw, dt, TAU_SIZE);

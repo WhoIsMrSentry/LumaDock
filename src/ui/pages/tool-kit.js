@@ -16,7 +16,7 @@
 (function toolKit() {
   const ld = window.ld;
   if (!ld?.pages) return;
-  /* global setView, currentView, projectInputFocused:writable, sendInteractive */
+  /* global setView, currentView, sendInteractive */
   const { html } = ld, raw = html.raw;
   const t = (key, params) => (window.__lumadockT ? window.__lumadockT(key, params) : key);
   const SECTION_VIEW = { media: 'spotify', ai: 'monitor', shelf: 'tray', tools: 'tools' };
@@ -24,6 +24,9 @@
   const all = new Map();
   let cameFrom = '';
   ld.bus.on('view:change', ({ view, from }) => { if (BACK_TO.includes(from) && !BACK_TO.includes(view)) cameFrom = from; });
+  /** Where the back button of a page goes: where you came from, else the page of its section. */
+  const backTo = (view, section) => (cameFrom && cameFrom !== view ? cameFrom : SECTION_VIEW[section] || 'tools');
+  ld.goBack = (view, section) => setView(backTo(view, section));
 
   /** Asks the main process and never throws: { ok: false, error } when something went wrong. */
   async function ask(name, ...args) {
@@ -92,7 +95,7 @@
       },
 
       // ------------------------------------------------------------ moving around
-      open(tab) { if (tab && tabIds().includes(tab)) P.tab = tab; if (P.shown && (spec.views || [spec.view]).includes(currentView)) { refreshTab(); return; } ld.pages.open(spec.view); }, // (a page you just left is still on the screen for a frame)
+      open(tab) { if (tab && tabIds().includes(tab)) P.tab = tab; if (P.shown && [spec.view, ...(spec.views || [])].includes(currentView)) { refreshTab(); return; } ld.pages.open(spec.view); }, // (a page you just left is still on the screen for a frame)
       /** The value of a text field, also when it was never touched. */
       value: name => el?.field.querySelector(`[name="${name}"]`)?.value ?? '',
       setValue(name, value) { const f = el?.field.querySelector(`[name="${name}"]`); if (f && f.value !== value) f.value = value; },
@@ -157,7 +160,7 @@
       const q = name => root.querySelector(`.tk-${name}`);
       el = { root, title: q('title'), tabs: q('tabs'), tools: q('tools'), field: q('field'), panel: q('panel'), bar: q('bar'), say: q('say') };
       root.addEventListener('click', e => {
-        if (e.target.closest('[data-back]')) { setView(cameFrom && cameFrom !== spec.view ? cameFrom : SECTION_VIEW[app().section] || 'tools'); return; }
+        if (e.target.closest('[data-back]')) { ld.goBack(spec.view, app().section); return; }
         const b = e.target.closest('[data-act]'); if (b && !b.disabled) run(b);
       });
       root.addEventListener('keydown', e => { // a clickable line works with the keyboard as well
@@ -179,8 +182,7 @@
         form.classList.add('is-busy');
         Promise.resolve(fn(Object.fromEntries(new FormData(form)), form)).catch(err => P.say(err?.message || t('toolPages.failed'), true)).finally(() => { form.classList.remove('is-busy'); update(); });
       });
-      root.addEventListener('focusin', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range') { projectInputFocused = true; sendInteractive(true); } });
-      root.addEventListener('focusout', () => setTimeout(() => { if (!root.contains(document.activeElement)) projectInputFocused = false; }, 0));
+      root.addEventListener('focusin', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range') sendInteractive(true); });
       root.addEventListener('pointerdown', () => { held = true; });
       spec.render?.(P);
     }
@@ -190,7 +192,7 @@
     ld.pages.define(spec.view, {
       views: spec.views, height: spec.height || 330, render, shouldShow: spec.shouldShow,
       onEnter: (_root, view) => { held = false; fieldKey = null; if (!P.tab) P.tab = tabIds()[0] || ''; shownTab = P.tab; spec.enter?.(view); labelBack(); refreshTab(); },
-      onLeave: () => { armed = ''; el.say.classList.remove('is-on'); spec.leave?.(); if (el.root.contains(document.activeElement)) document.activeElement.blur(); projectInputFocused = false; },
+      onLeave: () => { armed = ''; el.say.classList.remove('is-on'); spec.leave?.(); if (el.root.contains(document.activeElement)) document.activeElement.blur(); },
       onTick: spec.tick ? () => spec.tick(P) : undefined
     });
     const labelBack = () => { const b = el.root.querySelector('[data-back]'); b.title = t('common.back'); b.setAttribute('aria-label', t('common.back')); };

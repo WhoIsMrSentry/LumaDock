@@ -8,12 +8,13 @@
   /* global setMode */
   let query = '', at = 0, answer = null, asked = 0, timer = null;
 
-  const ACTIONS = [['snip', 'snip', '#ff9a9e'], ['ruler', 'ruler', '#7fd8ff'], ['sticky', 'note', '#ffd166'], ['hide', 'eye', '#8ab4ff']];
+  const ACTIONS = [['snip', 'snip', '#ff9a9e'], ['ruler', 'ruler', '#7fd8ff'], ['sticky', 'note', '#ffd166'], ['hide', 'eye', '#8ab4ff'], ['guide', 'walk', '#c6e994']];
   const DO = {
     snip: () => { setMode('rest'); setTimeout(() => api.snipStart?.(), 90); },
     ruler: () => { P.ask('eyedropperStart', 'ruler'); },
     sticky: () => { P.ask('stickyNoteCreate'); },
     hide: () => { P.ask('hideIslandTemp', 8000); },
+    guide: () => ld.guide.start(),
     focus: minutes => { if (minutes) window.__lumadockFocus?.start(minutes * 60); ld.tools.open('focus'); }
   };
   const KIND = { ssh: ['terminal', '#5ad1c4'], project: ['folder', '#ffb35c'], app: ['apps', '#8ab4ff'] };

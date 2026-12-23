@@ -2,16 +2,18 @@
 // LumaDock Studio Backend: Per-App Core Audio Mixer, Output Device Switcher, Smart Ducking,
 // Win32 Window Pin/Opacity/Ghost, Persistent Vault (Clips/Prompts/Todos), ZIP & Media Tools,
 // Snip & Pin Coordinator, Context Engine, and Cross-AI Relay.
-const { execFile, spawn } = require('node:child_process');
+const { execFile } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { analyzeClipboardContent, isSensitiveOwner } = require('../shared/content-detective.cjs');
-const { createZipFromPaths, convertImageFile } = require('./zip-and-media.cjs');
+const { createZipFromPaths } = require('./zip-files.cjs');
+const { freeName } = require('../shared/shelf-store.cjs');
 const { setupSnipAndPin } = require('./snip-pin-main.cjs');
 const { createContextEngine } = require('./context-engine.cjs');
+const { createDucker } = require('./ducking.cjs');
 const { listAudioMixer, controlAudioApp, setAudioDevice } = require('./linux-helpers.cjs');
+const { nativeFile } = require('./bundled-runtime.cjs');
 const {
   listDarwinAudioMixer,
   controlDarwinAudioApp,
@@ -23,8 +25,8 @@ const {
 const i18n = require('../shared/i18n.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-const AUDIO_MIXER_PS = path.join(__dirname, '..', 'native', 'audio-sessions.ps1');
-const WIN_TOOLS_PS = path.join(__dirname, '..', 'native', 'window-tools.ps1');
+const AUDIO_MIXER_PS = nativeFile('audio-sessions.ps1');
+const WIN_TOOLS_PS = nativeFile('window-tools.ps1');
 
 const execPsJson = (scriptPath, args, timeout = 5000) => new Promise((resolve, reject) => {
   if (process.platform !== 'win32') { resolve({ ok: false, unsupported: true }); return; }
@@ -44,7 +46,7 @@ const execPsJson = (scriptPath, args, timeout = 5000) => new Promise((resolve, r
 const clipPinId = text => 'clip-' + crypto.createHash('sha1').update(String(text).trim().slice(0, 20000)).digest('hex').slice(0, 10);
 
 function setupStudio(electron, deps) {
-  const { app, clipboard, nativeImage, powerSaveBlocker, shell } = electron;
+  const { app, clipboard, powerSaveBlocker, shell } = electron;
   const { handle, send, readJson, writeJson, devTools, writeVolCmd, shelf } = deps;
 
   // ---------- 1. Persistent Vault (Pinned Clips, Prompt Templates, Mini To-Do) ----------
@@ -116,7 +118,6 @@ function setupStudio(electron, deps) {
 
   // ---------- 2. Per-App Audio Mixer & Smart Audio Ducking ----------
   let cachedAudio = { ok: true, activeDeviceId: '', devices: [], sessions: [] }, audioFetchedAt = 0;
-  let preDuckLevels = new Map(); // proc -> oldVolume
 
   async function refreshAudioSessions(force = false) {
     if (!force && Date.now() - audioFetchedAt < 1400 && cachedAudio.devices) return cachedAudio;
@@ -143,28 +144,14 @@ function setupStudio(electron, deps) {
     return execPsJson(AUDIO_MIXER_PS, ['-Action', 'set-app', '-Target', String(target), '-Value', String(vol)]);
   }
 
-  async function applyDucking(duck, isUndo = false) {
-    if (process.platform !== 'win32' && process.platform !== 'linux' && process.platform !== 'darwin') return;
-    try {
-      if (duck) {
-        const res = await refreshAudioSessions(true);
-        const musicApps = (res.sessions || []).filter(s => /^(?:spotify|music|itunes|vlc|foobar2000|chrome|chromium|msedge|firefox|brave|rhythmbox)$/i.test(s.process) && s.volume > 25);
-        if (musicApps.length) {
-          for (const appItem of musicApps.slice(0, 4)) {
-            if (!preDuckLevels.has(appItem.process)) preDuckLevels.set(appItem.process, appItem.volume);
-            await setAppVolumeTarget(appItem.pid, Math.max(15, Math.round(appItem.volume * 0.35)));
-          }
-          send('extras:toast', { text: i18n.t('studio.duckedToast') });
-        }
-      } else if (preDuckLevels.size) {
-        for (const [proc, oldVol] of preDuckLevels.entries()) {
-          await setAppVolumeTarget(proc, oldVol);
-        }
-        preDuckLevels.clear();
-        if (!isUndo) send('extras:toast', { text: i18n.t('studio.restoredAudioToast') });
-      }
-    } catch {}
-  }
+  // A test run (dev-isolation.cjs) never changes the sound of the computer it runs on.
+  const ducker = app.lumadockIsolated ? { set: async () => {}, left: false } : createDucker({
+    readJson, writeJson, setVolume: setAppVolumeTarget,
+    sessions: async () => (await refreshAudioSessions(true)).sessions || [],
+    toast: key => send('extras:toast', { text: i18n.t(key) })
+  });
+  if (ducker.left) app.whenReady().then(() => ducker.set(false, true)); // it stopped in the middle of a call the last time
+  app.on('before-quit', () => { ducker.set(false, true); });
 
   handle('extras:audio-sessions', async payload => refreshAudioSessions(Boolean(payload?.force)));
   handle('extras:audio-set-app', async payload => {
@@ -187,9 +174,10 @@ function setupStudio(electron, deps) {
     cachedAudio = res; audioFetchedAt = Date.now();
     return res;
   });
-  handle('extras:audio-set-device', async payload => {
-    const id = String(payload?.id || '').trim();
+  /** Speakers, headphones or microphone: from now on this one is used. */
+  async function useSoundDevice(id) {
     if (!id || id.length > 200) throw new Error(i18n.t('common.notFound'));
+    if (app.lumadockIsolated) return cachedAudio;
     const res = process.platform === 'linux'
       ? await setAudioDevice(id)
       : process.platform === 'darwin'
@@ -197,7 +185,8 @@ function setupStudio(electron, deps) {
         : await execPsJson(AUDIO_MIXER_PS, ['-Action', 'set-device', '-Target', id]);
     cachedAudio = res; audioFetchedAt = Date.now();
     return res;
-  });
+  }
+  handle('extras:audio-set-device', payload => useSoundDevice(String(payload?.id || '').trim()));
 
   // ---------- 3. Universal Window Pinner / Opacity / Ghost Mode ----------
   let lastTargetWindow = null;
@@ -253,38 +242,24 @@ function setupStudio(electron, deps) {
     send('extras:toast', { text: i18n.t('studio.zipCreated', { name: path.basename(res.outPath) }) });
     return res;
   });
-  handle('extras:media-convert', async payload => {
-    const [filePath] = shelf.mine(payload?.path);
-    const mode = String(payload?.mode || 'compress');
-    if (mode === 'webp') {
-      // Return clean bitmap data URL for Chromium canvas WebP export, or write pre-encoded dataUrl directly
-      const img = nativeImage.createFromPath(filePath);
-      if (img.isEmpty()) throw new Error(i18n.t('common.notFound'));
-      const sz = img.getSize();
-      const capped = sz.width > 2048 ? img.resize({ width: 2048, quality: 'best' }) : img;
-      return { needsCanvasWebp: true, dataUrl: capped.toDataURL(), filePath, origBytes: fs.statSync(filePath).size };
-    }
-    const res = await convertImageFile(nativeImage, filePath, mode);
-    shelf.add([res.outPath]);
-    send('extras:toast', { text: i18n.t('studio.convertedToast', { name: path.basename(res.outPath), pct: Math.max(0, res.savedPct) }) });
-    return res;
+  // Pictures: the page draws them anew (shelf-ui.js), because the browser engine reads every format and turns photos the
+  // right way up; without anything of the original but its pixels (no place, no camera). Here they are only read and written.
+  handle('extras:media-read', async payload => {
+    const [file] = shelf.mine(payload?.path), name = path.basename(file);
+    if (!/\.(?:png|jpe?g|webp|bmp)$/i.test(file)) throw new Error(i18n.t('shelfPage.badImage', { name }));
+    if (fs.statSync(file).size > 80e6) throw new Error(i18n.t('shelfPage.tooBig', { name }));
+    return { bytes: await fs.promises.readFile(file) };
   });
-  handle('extras:media-write-webp', async payload => {
-    const [filePath] = shelf.mine(payload?.filePath);
-    const dataUrl = String(payload?.dataUrl || '');
-    const m = /^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
-    if (!m) throw new Error(i18n.t('common.error'));
-    const parsed = path.parse(filePath);
-    let outPath = path.join(parsed.dir, `${parsed.name}-lumadock.webp`);
-    let n = 1;
-    while (fs.existsSync(outPath) && n < 200) outPath = path.join(parsed.dir, `${parsed.name}-lumadock-${n++}.webp`);
-    const buf = Buffer.from(m[1], 'base64');
-    fs.writeFileSync(outPath, buf, { flag: 'wx' }); // never over an existing file
+  const starts = { png: b => b.readUInt32BE(0) === 0x89504e47, jpg: b => b.readUIntBE(0, 3) === 0xffd8ff, webp: b => b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' };
+  handle('extras:media-save', async payload => {
+    const [file] = shelf.mine(payload?.path), { format, bytes } = payload, buf = bytes instanceof Uint8Array ? Buffer.from(bytes) : null, tag = String(payload.tag || '').replace(/[^\w-]/g, '').slice(0, 20);
+    if (!Object.hasOwn(starts, format) || !buf || buf.length < 16 || buf.length > 200e6 || !starts[format](buf)) throw new Error(i18n.t('common.error'));
+    const { dir, name } = path.parse(file), outPath = freeName(dir, `${name}${tag && '-' + tag}.${format}`), before = fs.statSync(file).size;
+    await fs.promises.writeFile(outPath, buf, { flag: 'wx' }); // never over an existing file
     shelf.add([outPath]);
-    const origBytes = fs.existsSync(filePath) ? fs.statSync(filePath).size : buf.length;
-    const savedPct = origBytes > 0 ? Math.round((1 - buf.length / origBytes) * 100) : 0;
-    send('extras:toast', { text: i18n.t('studio.convertedToast', { name: path.basename(outPath), pct: Math.max(0, savedPct) }) });
-    return { outPath, outBytes: buf.length, savedPct };
+    const pct = Math.round((1 - buf.length / before) * 100);
+    send('extras:toast', { text: i18n.t(pct > 0 ? 'studio.convertedToast' : 'studio.savedToast', { name: path.basename(outPath), pct }) });
+    return { outPath, outBytes: buf.length };
   });
 
   // ---------- 5. Context Engine, Caffeine, Presentation Shield, Workspaces, Standup ----------
@@ -292,7 +267,7 @@ function setupStudio(electron, deps) {
     readJson,
     writeJson,
     send,
-    onDuckChange: (duck, isUndo) => applyDucking(duck, isUndo),
+    onDuckChange: (duck, isUndo) => ducker.set(duck, isUndo),
     onOpenPathOrUrl: async (kind, val) => {
       if (kind === 'url') await shell.openExternal(val);
       else await shell.openPath(val);
@@ -389,6 +364,11 @@ function setupStudio(electron, deps) {
     onClipboardText,
     onForegroundWindow,
     onPrivacyChange,
+    useSoundDevice,
+    /** Is a program making sound now? (LumaDock itself does not count.) */
+    sounding: async () => ((await refreshAudioSessions(true)).sessions || []).some(s => s.state === 1 && s.volume > 0 && !s.muted && !/^(?:lumadock|electron)$/i.test(s.process)),
+    /** "Keep awake" ends: the computer may sleep. */
+    letSleep: () => { try { ctxEngine.setCaffeine(false, powerSaveBlocker); } catch {} },
     startSnip: snip.startSnip,
     startEyedropper: snip.startEyedropper,
     togglePinActiveWindow,

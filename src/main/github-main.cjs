@@ -2,8 +2,7 @@
 // GitHub Developer Hub Backend: Contribution Calendar & Streaks, Open PRs/Issues,
 // Recent Stargazers, Following Activity Feed, and GitHub Actions CI/CD Status.
 const { execFile } = require('node:child_process');
-const fs = require('node:fs');
-const path = require('node:path');
+const { vaultFor } = require('./secrets.cjs');
 
 const GITHUB_API = 'https://api.github.com';
 const GITHUB_GRAPHQL = 'https://api.github.com/graphql';
@@ -167,7 +166,7 @@ function parsePublicContributionsHtml(html) {
 }
 
 function setupGitHub(electron, deps) {
-  const { app, safeStorage, net, BrowserWindow } = electron;
+  const { app, net, BrowserWindow } = electron, safeStorage = vaultFor(electron);
   const { handleBoth, send, readJson, writeJson, resolvedRepoDir } = deps;
 
   const encrypt = val => {

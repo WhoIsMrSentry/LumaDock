@@ -1,6 +1,6 @@
 'use strict';
 // LumaDock Power-User Toolkit Backend:
-// Encrypted 2FA (TOTP RFC 6238) & Secrets Vault (DPAPI safeStorage), Hardware Brightness (DDC/CI+WMI),
+// Encrypted 2FA (TOTP RFC 6238) & Secrets Vault (secrets.cjs), Hardware Brightness (DDC/CI+WMI),
 // File Locksmith, Top CPU/RAM Processes, Docker Control, Site Uptime Watchdog,
 // Mini HTTP/API Runner + Local Webhook Catcher, Ping/Speedtest, and App/SSH/Project Launcher.
 const { execFile, spawn } = require('node:child_process');
@@ -12,6 +12,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { generateQrDataUrl } = require('../shared/qr.cjs');
 const { explainCron, nextCronRuns, testRegex, encryptVaultBackup, decryptVaultBackup } = require('../shared/dev-kit.cjs');
+const { nativeFile } = require('./bundled-runtime.cjs');
+const { vaultFor } = require('./secrets.cjs');
 const {
   readLinuxBrightness,
   setLinuxBrightness,
@@ -27,7 +29,7 @@ const {
 } = require('./darwin-helpers.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-const HW_TOOLS_PS = path.join(__dirname, '..', 'native', 'hardware-tools.ps1');
+const HW_TOOLS_PS = nativeFile('hardware-tools.ps1');
 
 const execFileAsync = (bin, args, timeout = 5000) => new Promise((resolve, reject) => {
   execFile(bin, args, { windowsHide: true, timeout, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
@@ -312,7 +314,7 @@ function validateSshTunnelSpec(spec = {}) {
 }
 
 function setupPowerTools(electron, deps) {
-  const { app, clipboard, dialog, safeStorage, shell } = electron;
+  const { app, clipboard, dialog, shell } = electron, safeStorage = vaultFor(electron);
   const { handle, send, readJson, writeJson, devTools, suppressClipHistory, onAppQuit } = deps;
 
   let localVaultKey = null;
@@ -1012,7 +1014,11 @@ function setupPowerTools(electron, deps) {
       if (process.platform === 'linux') {
         await launchLinuxSsh(target);
       } else if (process.platform === 'darwin') {
-        execFile('osascript', ['-e', `tell application "Terminal" to do script "ssh ${target}"`, '-e', 'tell application "Terminal" to activate'], () => {});
+        // A small file that Terminal opens: steering Terminal itself would need the Automation permission
+        const file = path.join(app.getPath('temp'), 'lumadock-ssh.command');
+        fs.writeFileSync(file, `#!/bin/sh\nclear\nexec ssh ${target}\n`, { mode: 0o700 });
+        fs.chmodSync(file, 0o700);
+        execFile('open', ['-a', 'Terminal', file], () => {});
       } else {
         execFile('wt.exe', ['new-tab', 'ssh', target], { windowsHide: false }, err => {
           if (err && process.platform === 'win32') {

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createShelf, copyInto, freeName, MAX_FILES } = require('../src/shared/shelf-store.cjs');
+const { createShelf, putInto, putBack, freeName, MAX_FILES, MAX_FOLDERS } = require('../src/shared/shelf-store.cjs');
 
 const ROOT = path.parse(process.cwd()).root, at = name => path.join(ROOT, 'files', name), HOUR = 3600000;
 function make(saved, opts = {}) {
@@ -61,17 +61,57 @@ test('shelf: when it is full the oldest unpinned file makes room', () => {
   assert.ok(b.shelf.has(at('pinned')) && !b.shelf.has(at('f0')) && b.shelf.has(at('f' + (MAX_FILES + 2))));
 });
 
-test('copying to a folder never overwrites what is there', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lumadock-shelf-')), from = path.join(dir, 'from'), to = path.join(dir, 'to');
-  try {
-    fs.mkdirSync(path.join(from, 'folder'), { recursive: true }); fs.mkdirSync(to);
-    fs.writeFileSync(path.join(from, 'a.txt'), 'new'); fs.writeFileSync(path.join(from, 'folder', 'in.txt'), 'in'); fs.writeFileSync(path.join(to, 'a.txt'), 'mine');
-    const made = await copyInto(to, [path.join(from, 'a.txt'), path.join(from, 'folder'), path.join(from, 'a.txt')]);
-    assert.deepEqual(made.map(p => path.basename(p)), ['a (2).txt', 'folder', 'a (3).txt']);
-    assert.equal(fs.readFileSync(path.join(to, 'a.txt'), 'utf8'), 'mine');
-    assert.equal(fs.readFileSync(path.join(to, 'folder', 'in.txt'), 'utf8'), 'in');
-    assert.equal(fs.readFileSync(path.join(from, 'a.txt'), 'utf8'), 'new');
-    await assert.rejects(copyInto(path.join(from, 'folder'), [path.join(from, 'folder')]), 'a folder does not go into itself');
-    assert.equal(path.basename(freeName(to, 'new.txt')), 'new.txt');
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+test('shelf: a moved file keeps its place, its pin and its age', () => {
+  const b = make(null); b.shelf.add([at('a.txt'), at('b.txt'), at('c.txt')]); b.shelf.pin([at('b.txt')], true);
+  b.shelf.moved(at('B.txt'), at('x/b.txt')); b.shelf.moved(at('nope.txt'), at('x/nope.txt'));
+  assert.deepEqual(b.shelf.list().map(i => [i.path, i.pinned]), [[at('a.txt'), false], [path.normalize(at('x/b.txt')), true], [at('c.txt'), false]]);
+  b.shelf.moved(at('a.txt'), at('c.txt')); assert.deepEqual(names(b.shelf), ['c.txt', 'b.txt'], 'no doubles');
 });
+
+test('shelf: three folders in a steady order, the one not used for longest makes room; copy or move; tips once', () => {
+  const b = make({ items: [], folders: [{ path: 'relative' }, { path: at('one') }, 7], moving: 'yes' });
+  assert.deepEqual(b.shelf.folders(), [at('one')]); assert.equal(b.shelf.moving(), false, 'copies until you say otherwise');
+  for (const f of ['two', 'three', 'one', 'ONE']) { b.now++; b.shelf.useFolder(at(f)); }
+  assert.deepEqual(b.shelf.folders(), ['one', 'two', 'three'].map(at)); assert.equal(b.shelf.folders().length, MAX_FOLDERS);
+  b.now++; b.shelf.useFolder(at('four')); assert.deepEqual(b.shelf.folders(), ['one', 'three', 'four'].map(at));
+  assert.ok(b.shelf.hasFolder(at('Four')) && !b.shelf.hasFolder(at('two')) && !b.shelf.hasFolder(null));
+  b.shelf.forgetFolder(at('three')); b.shelf.setMoving(true); b.shelf.see('tip'); b.shelf.see('tip');
+  const again = b.open(); assert.deepEqual(again.folders(), ['one', 'four'].map(at)); assert.equal(again.moving(), true); assert.ok(again.seen('tip') && !again.seen('other'));
+});
+
+async function box(run) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lumadock-put-')), from = path.join(dir, 'from'), to = path.join(dir, 'to');
+  const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); return file; };
+  fs.mkdirSync(from); fs.mkdirSync(to);
+  try { await run({ from, to, write, read: file => fs.readFileSync(file, 'utf8'), ls: d => fs.readdirSync(d).sort() }); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+test('copying into a folder never overwrites, and one that fails does not stop the others', () => box(async ({ from, to, write, read, ls }) => {
+  const a = write(path.join(from, 'a.txt'), 'new'), folder = path.join(from, 'folder'); write(path.join(folder, 'in.txt'), 'inside'); write(path.join(to, 'a.txt'), 'old');
+  const r = await putInto(to, [a, path.join(from, 'gone.txt'), folder, a]);
+  assert.deepEqual(r.failed, ['gone.txt']); assert.deepEqual(r.done.map(d => path.basename(d.to)), ['a (2).txt', 'folder', 'a (3).txt']);
+  assert.equal(read(path.join(to, 'a.txt')), 'old'); assert.equal(read(path.join(to, 'a (2).txt')), 'new'); assert.equal(read(path.join(to, 'folder', 'in.txt')), 'inside'); assert.deepEqual(ls(from), ['a.txt', 'folder']);
+  for (const move of [false, true]) assert.deepEqual((await putInto(path.join(folder, 'deeper'), [folder], { move })).failed, ['folder'], 'a folder does not go into itself');
+  assert.equal(read(path.join(folder, 'in.txt')), 'inside');
+}));
+
+test('moving into a folder: never overwrites, can be taken back, and what is there already stays as it is', () => box(async ({ from, to, write, read, ls }) => {
+  const a = write(path.join(from, 'a.txt'), 'new'), b = write(path.join(from, 'b.txt'), 'b'), there = write(path.join(to, 'a.txt'), 'old');
+  const r = await putInto(to, [a, b, there], { move: true });
+  assert.deepEqual(ls(from), []); assert.deepEqual(ls(to), ['a (2).txt', 'a.txt', 'b.txt']); assert.equal(read(there), 'old'); assert.equal(r.done[2].to, there);
+  write(b, 'someone else'); // a new file in the old place: it is not touched
+  assert.deepEqual((await putBack(r.done)).map(d => d.from), [a]); assert.equal(read(a), 'new'); assert.equal(read(b), 'someone else'); assert.deepEqual(ls(to), ['a.txt', 'b.txt']);
+}));
+
+test('moving to another drive: a copy, then the original goes to the recycle bin; without one it stays', () => box(async ({ from, to, write, read, ls }) => {
+  const rename = async () => { throw Object.assign(new Error('other drive'), { code: 'EXDEV' }); }, binned = [];
+  const a = write(path.join(from, 'a.txt'), 'a'), b = write(path.join(from, 'b.txt'), 'b');
+  const first = await putInto(to, [a], { move: true, rename, trash: async p => { binned.push(p); fs.rmSync(p); } });
+  assert.deepEqual(binned, [a]); assert.equal(read(first.done[0].to), 'a'); assert.ok(!first.done[0].kept);
+  const second = await putInto(to, [b], { move: true, rename, trash: async () => { throw new Error('no recycle bin'); } });
+  assert.equal(second.done[0].kept, true); assert.equal(read(b), 'b'); assert.equal(read(second.done[0].to), 'b');
+  assert.deepEqual(await putBack(second.done), [], 'nothing to take back: the original never left');
+  // An original that is in use cannot be renamed: it stays, and no half copy is left behind.
+  const busy = await putInto(to, [b], { move: true, rename: async () => { throw Object.assign(new Error('busy'), { code: 'EBUSY' }); } });
+  assert.deepEqual([busy.failed, ls(to)], [['b.txt'], ['a.txt', 'b.txt']]);
+}));

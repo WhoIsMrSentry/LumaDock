@@ -13,6 +13,40 @@ static __weak NSWindow *gHitWin = nil;
 static NSMutableArray<NSValue *> *gHitRegions = nil;
 static NSTimer *gHitTimer = nil;
 
+// Files on their way: the island is a small target while it is closed, so it reaches further for them.
+static const CGFloat kDropReachX = 70.0;
+static const CGFloat kDropReachY = 46.0;
+static BOOL gMouseWasDown = NO;
+static BOOL gCarriesFiles = NO;
+static NSInteger gDragCount = -1; // of the drag pasteboard when the button was last up
+
+static BOOL holdsFiles(NSPasteboard *board) {
+  for (NSPasteboardType type in [board types]) {
+    if ([type isEqualToString:NSPasteboardTypeFileURL] ||
+        [type isEqualToString:@"NSFilenamesPboardType"] ||
+        [type isEqualToString:@"com.apple.pasteboard.promised-file-url"]) {
+      return YES;
+    }
+  }
+  return NO;
+}
+
+/** Is someone dragging files right now? Every drag puts something new on the drag pasteboard after the button went down. */
+static BOOL carriesFiles(void) {
+  BOOL down = ([NSEvent pressedMouseButtons] & 1) != 0;
+  if (!down && !gMouseWasDown && gDragCount >= 0) return NO; // nothing happens: ask nobody
+  NSPasteboard *board = [NSPasteboard pasteboardWithName:NSPasteboardNameDrag];
+  if (!down) {
+    gDragCount = board.changeCount;
+    gCarriesFiles = NO;
+  } else if (gDragCount >= 0 && board.changeCount != gDragCount) {
+    gDragCount = board.changeCount;
+    gCarriesFiles = holdsFiles(board);
+  }
+  gMouseWasDown = down;
+  return gCarriesFiles;
+}
+
 static NSRect lumadock_constrainFrameRect(id self, SEL _cmd, NSRect frameRect, NSScreen *screen) {
   NSNumber *flag = objc_getAssociatedObject(self, kLumaDockUnconstrainedKey);
   if (flag && [flag boolValue]) {
@@ -135,8 +169,10 @@ static void evalHitRegionsNow(void) {
   double lx = globalPt.x - wf.origin.x;
   double ly = (wf.origin.y + wf.size.height) - globalPt.y;
   BOOL inside = NO;
+  BOOL files = carriesFiles();
   for (NSValue *val in regs) {
-    if (NSPointInRect(NSMakePoint(lx, ly), [val rectValue])) {
+    NSRect region = files ? NSInsetRect([val rectValue], -kDropReachX, -kDropReachY) : [val rectValue];
+    if (NSPointInRect(NSMakePoint(lx, ly), region)) {
       inside = YES;
       break;
     }
@@ -348,12 +384,48 @@ static napi_value TriggerHaptic(napi_env env, napi_callback_info info) {
   return okVal;
 }
 
+/**
+ * What is known about the clipboard without reading it (reading makes newer systems ask):
+ * count goes up with every copy, secret: a password manager asked everybody to keep out, access: what you chose
+ * in System Settings ("default", "ask", "allow", "deny").
+ */
+static napi_value PasteboardState(napi_env env, napi_callback_info info) {
+  NSPasteboard *board = [NSPasteboard generalPasteboard];
+  napi_value result;
+  napi_create_object(env, &result);
+  setObjDouble(env, result, "count", (double)board.changeCount);
+  BOOL secret = NO;
+  for (NSPasteboardType type in [board types]) {
+    if ([type isEqualToString:@"org.nspasteboard.ConcealedType"] ||
+        [type isEqualToString:@"org.nspasteboard.TransientType"]) {
+      secret = YES;
+    }
+  }
+  setObjBool(env, result, "secret", secret);
+  // accessBehavior came with macOS 15.4; asked by name, so that older SDKs build this file too
+  const char *access = "allow";
+  if ([board respondsToSelector:NSSelectorFromString(@"accessBehavior")]) {
+    switch ([[board valueForKey:@"accessBehavior"] integerValue]) {
+      case 1: access = "ask"; break;
+      case 2: access = "allow"; break;
+      case 3: access = "deny"; break;
+      default: access = "default"; break;
+    }
+  }
+  napi_value text;
+  if (napi_create_string_utf8(env, access, NAPI_AUTO_LENGTH, &text) == napi_ok) {
+    napi_set_named_property(env, result, "access", text);
+  }
+  return result;
+}
+
 static napi_value Init(napi_env env, napi_value exports) {
   napi_property_descriptor props[] = {
     { "configureWindow", NULL, ConfigureWindow, NULL, NULL, NULL, napi_default, NULL },
     { "getNotchMetrics", NULL, GetNotchMetrics, NULL, NULL, NULL, napi_default, NULL },
     { "setHitRegions", NULL, SetHitRegions, NULL, NULL, NULL, napi_default, NULL },
-    { "triggerHaptic", NULL, TriggerHaptic, NULL, NULL, NULL, napi_default, NULL }
+    { "triggerHaptic", NULL, TriggerHaptic, NULL, NULL, NULL, napi_default, NULL },
+    { "pasteboardState", NULL, PasteboardState, NULL, NULL, NULL, napi_default, NULL }
   };
   napi_define_properties(env, exports, sizeof(props) / sizeof(props[0]), props);
   return exports;

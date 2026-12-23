@@ -11,13 +11,17 @@ const { app, BrowserWindow, ipcMain, screen, desktopCapturer, clipboard, nativeI
 const path = require('node:path'), fs = require('node:fs'), os = require('node:os');
 const { execFile, spawn } = require('node:child_process');
 const chatgpt = require('./chatgpt-provider');
+const { ollama, words: ollamaWords } = require('./ollama-main.cjs');
 const { t, getLanguage, normalizeLang } = require('../shared/i18n.cjs');
 const { runOcrFromFile } = require('./dev-tools-main.cjs');
 const { darwinWindowAt, darwinCaptureRect } = require('./darwin-helpers.cjs');
-let ai = null; // { resolveAIConfig, openAIRequest, extractResponseText } from project-mode-main.js
+const permissions = require('./mac-permissions-main.cjs');
+const { nativeFile } = require('./bundled-runtime.cjs');
+let ai = null; // { customAI, openAIRequest, extractResponseText } from project-mode-main.js
 
 let layer = null, layerDisplay = null, follow = null, lang = '';
-let state = 'home';                 // home | carry | looking | parked | flying
+let state = 'home';                 // home | carry | looking | flying | falling | desk (it lives on the taskbar: desk-main.cjs)
+let living = false;                 // it lives out there: after a look it goes back to the taskbar and not into the island
 let lookId = 0;                     // a newer drop wins over an older look that is still busy
 let target = null;                  // { process, title, app, word, shot, point }
 let fixes = null;                   // Word fixes waiting for "Put them in Word"
@@ -29,18 +33,21 @@ const island = () => BrowserWindow.getAllWindows().find(w => !w.isDestroyed() &&
 const fromIsland = e => /mascot\.html/.test(e.senderFrame?.url || '');
 const fromLayer = e => layer && !layer.isDestroyed() && e.sender === layer.webContents;
 const toIsland = (channel, data) => island()?.webContents.send(channel, data);
+let early = null; // messages for the layer while its page is still loading (the first time you pick the character up)
 const toBuddy = (channel, data) => {
-  if (layer && !layer.isDestroyed()) layer.webContents.send(channel, data);
+  if (early) early.push([channel, data]);
+  else if (layer && !layer.isDestroyed()) layer.webContents.send(channel, data);
   if (process.env.BUDDY_DEBUG && channel === 'buddy:state') debugShot(data);
   if (process.env.BUDDY_DEBUG && channel === 'buddy:lens') console.log('BUDDY lens', JSON.stringify(data));
 };
+const desk = require('./desk-main.cjs')({ toIsland, fromIsland, onGrab: at => pickUp(at), onDrop: () => drop(), onLost: () => lost() });
 const curLang = () => (lang ? normalizeLang(lang) : getLanguage());
 const bt = (key, params) => t(key, params, curLang());
 
 // tests: BUDDY_DEBUG=<folder> logs every state and saves what the screen shows around Robo
 function debugShot(data) {
   console.log('BUDDY', data.state, JSON.stringify({ ...data, picture: data.picture ? '<picture>' : undefined }));
-  const shotAt = { carry: 500, ask: 700, looking: 300 }[data.state];
+  const shotAt = { carry: 500, looking: 300 }[data.state];
   if (shotAt) setTimeout(async () => {
     if (!layer || layer.isDestroyed()) return;
     const b = layer.getBounds(), d = screen.getDisplayNearestPoint(b), sf = d.scaleFactor;
@@ -48,15 +55,12 @@ function debugShot(data) {
     fs.writeFileSync(path.join(process.env.BUDDY_DEBUG, Date.now() + '-' + data.state + '.png'), src.thumbnail.resize({ width: Math.round(d.bounds.width) }).toPNG());
   }, shotAt);
   if (data.state === 'carry' && process.env.BUDDY_DEBUG_DROP) setTimeout(drop, +process.env.BUDDY_DEBUG_DROP); // a fake mouse cannot let go
-  if (data.state === 'ask' && process.env.BUDDY_DEBUG_HOME) setTimeout(flyHome, 2500);
-  if (data.state === 'ask' && process.env.BUDDY_DEBUG_ASK) setTimeout(() => layer?.webContents.executeJavaScript(`ask(${JSON.stringify(process.env.BUDDY_DEBUG_ASK)}, '').then(() => document.querySelector('#card').innerText.slice(0, 200))`)
-    .then(text => console.log('BUDDY answered', text)).catch(e => console.log('BUDDY ask failed', e.message)), 900);
 }
 
 function ps(args, timeout = 30000) {
   if (process.platform !== 'win32') return Promise.reject(new Error(bt('monitor.errors.workerPlatform')));
   return new Promise((resolve, reject) => {
-    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '..', 'native', 'buddy-look.ps1'), ...args.map(String)],
+    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', nativeFile('buddy-look.ps1'), ...args.map(String)],
       { windowsHide: true, timeout, maxBuffer: 32 * 1024 * 1024 }, (error, stdout) => {
         const out = String(stdout || '').trim();
         try {
@@ -78,7 +82,7 @@ let eyes = null, eyesBuf = '', eyesId = 0;
 const waiting = new Map();
 function startEyes() {
   if (process.platform !== 'win32' || eyes) return;
-  eyes = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '..', 'native', 'buddy-helper.ps1'), '-Skip', String(process.pid)], { windowsHide: true });
+  eyes = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', nativeFile('buddy-helper.ps1'), '-Skip', String(process.pid)], { windowsHide: true });
   eyes.stdout.setEncoding('utf8');
   eyes.stdout.on('data', chunk => {
     eyesBuf += chunk;
@@ -144,10 +148,21 @@ function create() {
   });
   layer.setAlwaysOnTop(true, 'screen-saver');
   layer.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  layer.setIgnoreMouseEvents(true, { forward: true });
+  // Windows takes a window that catches the mouse for a solid one, and Chromium stops drawing everything it covers: the
+  // island froze while you carried the character. A hair less than solid, and nobody counts as covered.
+  if (process.platform === 'win32') layer.setOpacity(0.998);
+  // Not with { forward: true }: Windows then sends every move of the mouse here as one without a button, and the moment you
+  // picked the character up that looked like letting go. (It also put a hook on the mouse of the whole computer.)
+  layer.setIgnoreMouseEvents(true);
   layer.loadFile(path.join(ROOT, 'buddy.html'), { query: process.env.BUDDY_DEBUG ? { test: '1' } : {} }); // tests: a fake mouse cannot hold the button
   startEyes(); // ready before the first drag (it takes a second to start)
-  layer.on('closed', () => { layer = null; layerDisplay = null; stopFollow(); if (state !== 'home') { state = 'home'; toIsland('buddy:home'); } });
+  early = [];
+  layer.webContents.on('did-finish-load', () => { // how it looks first, then everything that happened meanwhile
+    const missed = early || []; early = null;
+    if (desk.state) toBuddy('desk:state', desk.state);
+    for (const [channel, data] of missed) if (channel !== 'desk:state') toBuddy(channel, data);
+  });
+  layer.on('closed', () => { layer = null; layerDisplay = null; early = null; stopFollow(); if (!['home', 'desk'].includes(state)) { state = 'home'; living = false; toIsland('buddy:home'); } });
 }
 if (process.env.BUDDY_DEBUG) app.whenReady().then(() => setTimeout(create, 1000)); // lazy-created on grab() in normal use to save memory & DWM layers
 
@@ -159,15 +174,21 @@ function cover(point) {
   return true;
 }
 const local = p => { const b = layer.getBounds(); return { x: p.x - b.x, y: p.y - b.y }; };
-function islandSpot() { // where Robo sits in the island, in layer coordinates
-  const h = island()?.getBounds();
-  return h ? local({ x: h.x + h.width / 2, y: h.y + 16 }) : null;
-}
+function islandSpotOnScreen() { const h = island()?.getBounds(); return h ? { x: islandMiddle(h), y: h.y + 16 } : null; }
+/** The small island is not always in the middle of its window: Settings can put it left or right (mascot.html, islandCenter). */
+function islandMiddle(h) { const side = app.lumadockIslandSide?.(); return side === 'left' ? h.x + 118 : side === 'right' ? h.x + h.width - 118 : h.x + h.width / 2; }
+function islandSpot() { const p = islandSpotOnScreen(); return p ? local(p) : null; } // where Robo sits in the island, in layer coordinates
 // Home: the area around the island. Bring Robo there and let go, and he flies back in.
 function homeZone() {
   const h = island()?.getBounds();
-  return h ? { x: Math.round(h.x + h.width / 2 - 230), y: h.y, width: 460, height: 150 } : null;
+  return h ? { x: Math.round(islandMiddle(h) - 230), y: h.y, width: 460, height: 150 } : null;
 }
+// The floor: let go here, or over the bare desktop, and it stays out and lives on the taskbar.
+function floorZone(p) {
+  const a = screen.getDisplayNearestPoint(p).workArea;
+  return p.y >= a.y + a.height - 120 ? { x: a.x + 8, y: a.y + a.height - 112, width: a.width - 16, height: 106 } : null;
+}
+const bareDesktop = win => win?.process === 'explorer' && /^(Program Manager)?$/.test(win.title || '');
 const inZone = (p, z) => !!z && p.x >= z.x && p.x <= z.x + z.width && p.y >= z.y && p.y <= z.y + z.height;
 const localRect = r => { const b = layer.getBounds(); return { x: r.x - b.x, y: r.y - b.y, width: r.width, height: r.height }; };
 
@@ -189,52 +210,59 @@ function startFollow() {
       toBuddy('buddy:lens', { rect: localRect(zone), home: true });
       return;
     }
-    if (under?.home) { under = null; toBuddy('buddy:lens', null); }
+    const floor = floorZone(p);
+    if (floor) {
+      if (under?.floor === floor.y) return;
+      under = { floor: floor.y, rect: floor };
+      toBuddy('buddy:lens', { rect: localRect(floor), stay: true });
+      return;
+    }
+    if (under?.home || under?.floor) { under = null; toBuddy('buddy:lens', null); }
     if (!asking && Date.now() - lastLook > 66) {
       asking = true; lastLook = Date.now();
       windowAt(p).then(win => {
         asking = false;
-        if (state !== 'carry' || !layer || layer.isDestroyed() || under?.home) return;
+        if (state !== 'carry' || !layer || layer.isDestroyed() || under?.home || under?.floor) return;
         const same = win && under && win.rect.x === under.rect.x && win.rect.y === under.rect.y && win.rect.width === under.rect.width && win.rect.height === under.rect.height && win.app === under.app;
         under = win;
-        if (!same) toBuddy('buddy:lens', win ? { rect: localRect(win.rect), app: win.app } : null);
+        if (!same) toBuddy('buddy:lens', win ? { rect: localRect(win.rect), app: win.app, stay: bareDesktop(win) } : null);
       });
     }
   }, 8);
 }
 function stopFollow() { if (follow) clearInterval(follow); follow = null; }
 
-function grab(info) { // pulled out of the island
-  lang = info?.lang ? normalizeLang(info.lang) : getLanguage();
-  create();
+function grab(info, from = null) { // pulled out of the island, or picked up from the taskbar (from)
+  if (info?.lang) lang = normalizeLang(info.lang); else if (!from) lang = getLanguage();
+  create(); desk.prepare();
   state = 'carry'; target = null; fixes = null; lookId++;
   const p = screen.getCursorScreenPoint();
   cover(p);
   layer.setIgnoreMouseEvents(false); // while you carry him the layer catches the mouse, so letting go always lands
   if (!layer.isVisible()) layer.showInactive();
   layer.moveTop();
-  toBuddy('buddy:state', { state: 'carry', lang, at: local(p), from: islandSpot() });
+  toBuddy('buddy:state', { state: 'carry', lang, at: local(p), from: from ? local(from) : islandSpot() });
   startFollow();
   toIsland('buddy:collapse'); // the island folds away so your screen is free
 }
-function regrab() { // picked up again from where he was parked
-  state = 'carry'; target = null; fixes = null; lookId++;
-  layer.setIgnoreMouseEvents(false);
-  toIsland('buddy:mood', { mood: 'happy', ms: 900 });
-  startFollow();
+function pickUp(at) { // from the taskbar
+  if (state !== 'desk') return;
+  grab(null, at); setTimeout(() => { if (state !== 'desk') desk.lift(); }, 50); // (the same picture twice for a moment, so nothing blinks; let go at once: it already stands there again)
 }
 
 async function drop() {
   stopFollow();
   if (!layer || layer.isDestroyed() || state !== 'carry') return;
-  layer.setIgnoreMouseEvents(true, { forward: true });
+  layer.setIgnoreMouseEvents(true);
   toIsland('buddy:dropped');
   const point = screen.getCursorScreenPoint();
   if (inZone(point, homeZone())) return flyHome(); // brought back to the island: he goes home
   const id = ++lookId;
+  if (floorZone(point)) return settle(point);
   state = 'looking'; target = { point };
-  const win = await windowAt(point) || (under?.home ? null : under);
-  if (id !== lookId || state !== 'looking') return; // picked up again or sent home meanwhile
+  const win = await windowAt(point) || (under?.home || under?.floor ? null : under);
+  if (id !== lookId || state !== 'looking') return; // sent home meanwhile
+  if (bareDesktop(win)) return settle(point);
   const area = win?.rect || screen.getDisplayNearestPoint(point).bounds;
   toBuddy('buddy:state', { state: 'looking', lang, at: local(point), lens: localRect(area), app: win?.app || '' });
   toIsland('buddy:mood', { mood: 'curious', ms: 4000 });
@@ -245,30 +273,92 @@ async function drop() {
   chatTarget = target; fixes = null;
   pendingChat = { app: target.app || bt('buddy.chat.part'), title: target.title || '', word: !!target.word,
     picture: shot?.picture || '', ai: aiInfo(), project: target.project?.name || '' };
-  flyHome();
+  if (living) settle(point); else flyHome();
+}
+
+// ---------- living on the taskbar ----------
+let landTimer = null;
+/** Let it fall to the taskbar from where it is. */
+function settle(point) {
+  stopFollow(); lookId++;
+  if (!layer || layer.isDestroyed()) return stand(point, 0);
+  state = 'falling'; layer.setIgnoreMouseEvents(true); toIsland('buddy:dropped');
+  const floor = desk.floorAt(point);
+  toBuddy('buddy:state', { state: 'fall', lang: curLang(), to: local(floor) });
+  clearTimeout(landTimer); landTimer = setTimeout(() => landed(floor, 0), 3000); // in case the layer does not answer
+  landing = floor;
+}
+let landing = null;
+function landed(floor, speed) {
+  clearTimeout(landTimer); if (state !== 'falling' || !floor) return;
+  stand(floor, speed);
+}
+async function stand(point, speed, hello = false) {
+  state = 'desk'; living = true;
+  await desk.show({ point, speed, hello });
+  if (state !== 'desk') return;
+  if (!desk.there) { arrived(); return; } // no window to stand in: back into the island, never nowhere
+  hideLayer(); toIsland('desk:settled'); openPendingChat();
+}
+/** Its window on the taskbar is gone (it crashed): once more, and if that fails too it goes home. */
+let lostAt = -Infinity;
+function lost() {
+  if (state !== 'desk') return;
+  const again = Date.now() - lostAt > 60000; lostAt = Date.now();
+  if (again) stand(null, 0, true); else arrived();
+}
+/** You sent it out with a button or in Settings. At the start of LumaDock it is simply there again. */
+function sendOut(how) {
+  if (state === 'desk') { toIsland('desk:settled'); return; } // the island was loaded again
+  if (state === 'flying') { clearTimeout(arriveTimer); state = 'home'; } // sent out again while it still flies home
+  if (state !== 'home') return;
+  if (how === 'start') { stand(null, 0, true); return; }
+  create(); desk.prepare();
+  const from = islandSpotOnScreen(); if (!from) { stand(null, 0, true); return; }
+  cover(from); layer.setIgnoreMouseEvents(true); if (!layer.isVisible()) layer.showInactive();
+  state = 'falling'; living = true;
+  const begin = () => {
+    const floor = desk.floorAt({ x: from.x + 150, y: from.y }); landing = floor;
+    toBuddy('buddy:state', { state: 'fall', lang: curLang(), from: local(from), to: local(floor), grow: true });
+    clearTimeout(landTimer); landTimer = setTimeout(() => landed(floor, 0), 3500);
+  };
+  if (layer.webContents.isLoading()) layer.webContents.once('did-finish-load', () => setTimeout(begin, 60)); else begin();
+}
+/** From the taskbar back into the island. */
+function callHome() {
+  living = false;
+  if (state !== 'desk') { if (state === 'falling') { landing = null; flyHome(); } return; }
+  const from = desk.spot(); create(); cover(from);
+  const begin = () => { if (!layer.isVisible()) layer.showInactive(); layer.moveTop(); flyHome(from); setTimeout(desk.hide, 50); };
+  if (layer.webContents.isLoading()) layer.webContents.once('did-finish-load', () => setTimeout(begin, 60)); else begin();
 }
 
 // ---------- which AI answers ----------
 // Robo's chat talks to the AI you connected in LumaDock → Connections: Claude Code (your Claude account,
 // through the claude program) and/or Codex (your ChatGPT account, through the Codex built into LumaDock).
-// Both connected? You pick one in the chat; that choice is remembered.
-const AGENTS = { claudecode: 'Claude', codex: 'Codex' };
+// Or a model on this computer (Ollama, ollama-main.cjs), or your own API (Settings → AI & Chat).
+// Several connected? You pick one in the chat; that choice is remembered.
+const AGENTS = { claudecode: 'Claude', codex: 'Codex', ollama: 'Ollama', api: 'API' }, CODERS = ['claudecode', 'codex']; // only these can work in the folder of a project
 const choiceFile = () => path.join(app.getPath('userData'), 'robo-chat.json');
 let chosen = null;
 function connectedAgents() {
   const providers = app.lumadockMonitor?.view?.()?.providers || [];
-  return Object.keys(AGENTS).filter(id => providers.find(p => p.provider === id)?.hooksInstalled);
+  const local = ollama.config(), own = ai?.customAI?.() || {};
+  return Object.keys(AGENTS).filter(id => (id === 'ollama' ? local.on && local.model : id === 'api' ? own.chosen && own.ready : providers.find(p => p.provider === id)?.hooksInstalled));
 }
 function currentAgent() {
   if (chosen === null) { try { chosen = JSON.parse(fs.readFileSync(choiceFile(), 'utf8')).agent || ''; } catch { chosen = ''; } }
   const list = connectedAgents(); return list.includes(chosen) ? chosen : list[0] || null;
 }
-function aiInfo() { return { agents: connectedAgents().map(id => ({ id, name: AGENTS[id] })), current: currentAgent() }; }
+const modelOf = id => (id === 'ollama' ? ollama.config().model : id === 'api' ? ai?.customAI?.().model : '') || '';
+const coder = () => { const now = currentAgent(); return CODERS.includes(now) ? now : connectedAgents().find(id => CODERS.includes(id)) || null; };
+function aiInfo() { return { agents: connectedAgents().map(id => ({ id, name: AGENTS[id], model: modelOf(id) })), current: currentAgent(), fixer: coder() && { id: coder(), name: AGENTS[coder()] } }; }
 function useAgent(id) {
   if (!AGENTS[id]) return aiInfo();
   chosen = id; try { fs.writeFileSync(choiceFile(), JSON.stringify({ agent: id })); } catch {}
   return aiInfo();
 }
+app.on('lumadock-ai-chosen', id => useAgent(id)); // just set up in Settings: that one answers now
 
 function friendly(proc, title) {
   const names = { chrome: 'Chrome', 'google chrome': 'Chrome', safari: 'Safari', msedge: 'Edge', 'microsoft edge': 'Edge',
@@ -287,6 +377,7 @@ function friendly(proc, title) {
 // A screenshot of the framed area, for the AI. The layer (Robo, the frame) stays on screen: only for this
 // moment it is left out of screen captures, so it still shows up in your own screen recordings.
 async function screenshot(point, area) {
+  if (!await permissions.need('screen')) return null;
   const file = path.join(os.tmpdir(), 'lumadock-buddy.png');
   layer.setContentProtection(true);
   await new Promise(r => setTimeout(r, 30));
@@ -310,22 +401,27 @@ async function screenshot(point, area) {
 
 // ---------- going home ----------
 let arriveTimer = null;
-function flyHome() {
-  stopFollow(); lookId++;
+function flyHome(from = null) {
+  stopFollow(); lookId++; clearTimeout(landTimer);
   if (!layer || layer.isDestroyed()) return arrived();
   state = 'flying';
-  layer.setIgnoreMouseEvents(true, { forward: true });
+  layer.setIgnoreMouseEvents(true);
   toIsland('buddy:dropped');
   const langNow = curLang();
-  toBuddy('buddy:state', { state: 'home', lang: langNow, to: islandSpot() });
+  toBuddy('buddy:state', { state: 'home', lang: langNow, to: islandSpot(), from: from ? local(from) : null });
   clearTimeout(arriveTimer); arriveTimer = setTimeout(arrived, 900); // in case the layer does not answer
 }
 function arrived() {
   clearTimeout(arriveTimer);
   if (state === 'home') return;
-  state = 'home'; target = null;
-  if (layer && !layer.isDestroyed()) { toBuddy('buddy:state', { state: 'hidden', lang: curLang() }); setTimeout(() => { if (state === 'home' && layer && !layer.isDestroyed()) layer.hide(); }, 60); }
-  toIsland('buddy:home');
+  state = 'home'; living = false; target = null;
+  hideLayer(); toIsland('buddy:home'); openPendingChat();
+}
+function hideLayer() {
+  if (!layer || layer.isDestroyed()) return;
+  toBuddy('buddy:state', { state: 'hidden', lang: curLang() }); setTimeout(() => { if (['home', 'desk'].includes(state) && layer && !layer.isDestroyed()) layer.hide(); }, 60);
+}
+function openPendingChat() {
   if (pendingChat) { // the island takes the keyboard, so you can type your question right away
     const isl = island(); if (isl) { isl.showInactive(); isl.focus(); }
     toIsland('buddy:chat', pendingChat); pendingChat = null;
@@ -334,8 +430,20 @@ function arrived() {
 
 // ---------- asking ----------
 function needs(message, fix) { const e = new Error(message); e.fix = fix; return e; }
-async function askAI(prompt, instructions, images = []) {
+let stopping = null, partAt = 0; // the question that is being answered; the last time the chat saw a part of it
+async function askAI(prompt, instructions, images = [], { json = false } = {}) {
   const agent = currentAgent();
+  if (agent === 'ollama') {
+    stopping?.abort(); const mine = stopping = new AbortController(); partAt = 0;
+    const onText = text => { if (!json && Date.now() - partAt > 90) { partAt = Date.now(); toIsland('buddy:part', text.slice(0, 20000)); } };
+    try { return await ollama.answer(prompt, instructions, images, { json, onText, signal: mine.signal, read: file => runOcrFromFile(file, curLang()).then(r => (r.ok ? r.text : '')) }); }
+    catch (error) { throw needs(ollamaWords(error, curLang()), ['off', 'gone', 'missing'].includes(error.code) ? 'connect' : ''); }
+  }
+  if (agent === 'api') {
+    const config = ai.customAI(), pictures = images.map(file => ({ type: 'input_image', image_url: `data:image/png;base64,${fs.readFileSync(file).toString('base64')}` }));
+    const answer = ai.extractResponseText(await ai.openAIRequest(config, '/responses', { model: config.model, instructions, input: [{ role: 'user', content: [{ type: 'input_text', text: prompt }, ...pictures] }] }));
+    if (!String(answer || '').trim()) throw new Error(bt('buddy.errors.apiSilent')); return String(answer).trim();
+  }
   if (!agent) throw needs(bt('buddy.errors.connectFirst'), 'connect');
   if (agent === 'codex') {
     const account = await chatgpt.status().catch(() => null);
@@ -470,8 +578,8 @@ function insideProject(project, file) {
 async function fixIt(question, before) {
   const project = chatTarget?.project;
   if (!project) throw new Error(bt('buddy.errors.unknownProject'));
-  const agent = currentAgent(), shot = chatTarget.shot, images = shot ? [shot.file] : [];
-  if (!agent) throw needs(bt('buddy.errors.connectFirst'), 'connect');
+  const agent = coder(), shot = chatTarget.shot, images = shot ? [shot.file] : [];
+  if (!agent) throw needs(bt('buddy.errors.connectCoder'), 'connect');
   const prompt = before + `User request: ${question}\n\nProject: ${project.name} (${project.cwd}). App on screen: ${chatTarget.app || 'unknown'}.`;
   let raw;
   if (agent === 'codex') {
@@ -534,7 +642,7 @@ async function askWord(kind, question) {
   const text = String(doc.text || '').replace(/\r\n?/g, '\n').slice(0, 120000);
   toBuddy('buddy:progress', bt('buddy.progress.pagesThinking', { pages: doc.pages }));
   if (kind === 'summary' || /summar|özet/i.test(question)) {
-    const answer = await askAI(`Question: ${question}\n\nWord document "${doc.name}" (${doc.pages} pages):\n${text}`, ROBO_RULES(), [], 3000);
+    const answer = await askAI(`Question: ${question}\n\nWord document "${doc.name}" (${doc.pages} pages):\n${text}`, ROBO_RULES());
     return { answer, pages: doc.pages };
   }
   const raw = await askAI(`Question: ${question}\n\nWord document "${doc.name}" (${doc.pages} pages). Each page begins with [page N].\n${text}`,
@@ -542,7 +650,7 @@ async function askWord(kind, question) {
 Check spelling and grammar in the language of the document. Return ONLY valid JSON with no surrounding explanation:
 {"summary":"1 or 2 sentences in ${LANG()} about how the text looks","fixes":[{"page":3,"find":"exact snippet from text containing the mistake","replace":"the same snippet corrected","why":"very short reason in ${LANG()}"}]}
 Rules: "find" must be copied verbatim from the text (exact case and punctuation), 3 to 80 characters, with enough surrounding words to be unique. "replace" fixes only the mistake.
-Only genuine mistakes, no style preferences. At most 80 fixes. If there are no mistakes: "fixes": [].`, [], 12000);
+Only genuine mistakes, no style preferences. At most 80 fixes. If there are no mistakes: "fixes": [].`, [], { json: true });
   const json = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
   fixes = (json.fixes || []).filter(f => f && typeof f.find === 'string' && typeof f.replace === 'string' && f.find !== f.replace).slice(0, 80);
   return { answer: json.summary || '', fixes: fixes.map(f => ({ page: f.page, find: f.find, replace: f.replace, why: f.why || '' })), pages: doc.pages, word: true };
@@ -573,9 +681,10 @@ async function applyFixes() {
 // ---------- IPC ----------
 ipcMain.on('buddy:grab', (e, info) => { if (fromIsland(e)) grab(info); });
 ipcMain.on('buddy:drop', e => { if (fromIsland(e)) drop(); });
-ipcMain.on('buddy:frame', (e, url) => { if (fromIsland(e) && typeof url === 'string' && url.startsWith('data:image/')) toBuddy('buddy:frame', url); });
-ipcMain.on('buddy:interactive', (e, on) => { if (fromLayer(e)) layer.setIgnoreMouseEvents(!on, { forward: true }); });
-ipcMain.on('buddy:regrab', e => { if (fromLayer(e) && (state === 'parked' || state === 'looking')) regrab(); });
+ipcMain.on('desk:state', (e, s) => { if (!fromIsland(e)) return; const next = desk.clean(s); if (next) { desk.set(next); toBuddy('desk:state', next); } });
+ipcMain.on('desk:out', (e, how) => { if (fromIsland(e)) sendOut(how === 'start' ? 'start' : 'fly'); });
+ipcMain.on('desk:home', e => { if (fromIsland(e)) callHome(); });
+ipcMain.on('buddy:landed', (e, speed) => { if (fromLayer(e)) landed(landing, Math.min(4000, Math.max(0, Number(speed) || 0))); });
 ipcMain.on('buddy:let-go', e => { if (fromLayer(e)) drop(); });
 ipcMain.on('buddy:arrived', e => { if (fromLayer(e) && state === 'flying') arrived(); });
 ipcMain.on('buddy:home', e => { if (fromLayer(e)) flyHome(); });
@@ -583,6 +692,7 @@ ipcMain.handle('buddy:ask', (e, payload) => fromLayer(e) || fromIsland(e) ? ask(
 ipcMain.handle('buddy:apply', e => fromLayer(e) || fromIsland(e) ? applyFixes() : null);
 ipcMain.handle('buddy:apply-fix', e => fromIsland(e) ? applyFix() : null); // "yes, change the file"
 ipcMain.on('buddy:cancel-fix', e => { if (fromIsland(e)) pendingFix = null; });
+ipcMain.on('buddy:stop', e => { if (fromIsland(e)) stopping?.abort(); }); // a new chat: nobody waits for that answer any more
 ipcMain.handle('buddy:ai', e => fromIsland(e) ? aiInfo() : null);
 ipcMain.handle('buddy:use-ai', (e, id) => fromIsland(e) ? useAgent(String(id || '')) : null);
 ipcMain.handle('buddy:login', e => fromIsland(e) ? chatgpt.login().then(() => ({ ok: true }), error => ({ ok: false, error: error.message })) : null);

@@ -132,11 +132,25 @@
   };
 
   // ---------------------------------------------------------------- countdowns, stopwatch, eye break
+  // ---------------------------------------------------------------- sleep timer: it runs in the main process (sleep-timer.cjs)
+  const api = window.lumadock || {}, sleep = { state: { on: false, sleep: true, able: false } };
+  function slept(state) {
+    const before = sleep.state; sleep.state = { able: before.able, ...state };
+    if (state.fading && !before.fading) ld.live?.news.sleep();
+    if (state.done) sounds.quiet();
+    if (state.woke) window.__lumadockFlash?.(t('live.more10'), 2600);
+    if (state.lost) window.__lumadockFlash?.(t('toolPages.focus.sleepLost'), 4000);
+    if (before.on !== state.on || before.sleep !== state.sleep || before.mode !== state.mode) changed();
+  }
+  /** what: { act: 'start', minutes } | { act: 'end' } | { act: 'more', minutes } | { act: 'stop' } | { act: 'sleep', on } → { ok, error } */
+  sleep.ask = async what => { const r = await api.sleepTimer?.(what).catch(error => ({ ok: false, error: error.message })) || { ok: false }; if (r.ok) slept(r.state); return r; };
+  api.onSleepTimer?.(slept); sleep.ask();
+
   const EYES = 20 * 60000;
   const timers = [], watch = { running: false, from: 0, kept: 0, laps: [] };
   let eyesAt = 0;
   const clocks = ld.clocks = {
-    sounds, timers, watch,
+    sounds, timers, watch, sleep,
     addTimer(minutes, label) { timers.push({ id: String(Date.now()) + timers.length, label, minutes, endAt: Date.now() + minutes * 60000 }); timers.sort((a, b) => a.endAt - b.endAt); changed(); },
     dropTimer(id) { const i = timers.findIndex(x => x.id === id); if (i >= 0) timers.splice(i, 1); changed(); },
     watchMs: () => watch.kept + (watch.running ? Date.now() - watch.from : 0),

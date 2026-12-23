@@ -10,7 +10,7 @@
   let seekingTo = null; // while the progress bar is dragged
   const position = () => {
     if (seekingTo != null) return seekingTo;
-    const raw = (spotifyState.progress_ms || 0) + (spotifyState.is_playing ? performance.now() - spotifySyncAt : 0);
+    const raw = window.LumaSong.position(spotifyState, spotifySyncAt, performance.now());
     return spotifyState.duration_ms > 0 ? Math.min(spotifyState.duration_ms, raw) : raw;
   };
   const stored = (key, fallback) => { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } };
@@ -32,11 +32,13 @@
   window.__lumadockMediaIcon = mediaIcon;
 
   // ---- lyrics ----
-  let lyrics = null, lyricsLoading = false, lastLyricsKey = '', lastLyricsAt = 0;
+  let lyrics = null, lyricsLoading = false, lastLyricsKey = '', lastLyricsAt = 0, lastLength = 0;
   let inIsland = stored('lumadock:lrc-enabled', '1') !== '0'; // the running line in the small island
-  async function loadLyrics(trackName, artistName, dur) {
+  /** video: the title was typed by someone and the length may be another one (song-match.cjs decides what fits). */
+  async function loadLyrics(trackName, artistName, dur, video) {
     if (!trackName) { lyrics = null; lastLyricsKey = ''; return; }
-    const key = `${trackName}:::${artistName || ''}`.toLowerCase();
+    const length = Number(dur) || 0; if (Math.abs(length - lastLength) >= 2000) lastLength = length; // a browser tells the length a moment after the title
+    const key = `${trackName}:::${artistName || ''}:::${lastLength}`.toLowerCase();
     const now = Date.now();
     if (key === lastLyricsKey) {
       if (lyrics || lyricsLoading || (now - lastLyricsAt) < 4500) return;
@@ -47,7 +49,7 @@
     lastLyricsAt = now;
     lyricsLoading = true;
     try {
-      const res = await api.spotifyLyrics?.({ title: trackName, artist: artistName, duration: dur });
+      const res = await api.spotifyLyrics?.({ title: trackName, artist: artistName, duration: dur, video: Boolean(video) });
       if (key !== lastLyricsKey) return;
       if (res?.ok && res.lines?.length) {
         lyrics = res;
@@ -80,13 +82,16 @@
     if (!inIsland) return null;
     if (spotifyState.is_playing) lastLrcPlayAt = performance.now();
     const recent = spotifyState.is_playing || (spotifyState.active && (performance.now() - lastLrcPlayAt) < 3500);
-    return recent ? lyrics?.lines?.[activeLine()] || null : null;
+    const i = recent ? activeLine() : -1; if (i < 0) return null;
+    // The lyrics say when a line starts, not when it ends: until the next one, but no longer than it takes to sing it.
+    const { timeMs, text } = lyrics.lines[i], gap = (lyrics.lines[i + 1]?.timeMs ?? Infinity) - timeMs, sung = Math.min(gap, Math.max(900, text.length * 85));
+    return { text, key: `${i}:${text}`, part: Math.max(0, Math.min(1, (lyricPosition() - timeMs) / sung)) };
   };
   api?.onMediaStateChanged?.(data => {
     const name = data?.cleanTitle || data?.title;
-    if (name && data.active) loadLyrics(name, data.cleanArtist || data.artist, data.duration);
+    if (name && data.active) loadLyrics(name, data.cleanArtist || data.artist, data.duration, data.video);
   });
-  setInterval(() => { if (spotifyState.track?.name && !lyricsLoading) loadLyrics(spotifyState.track.name, spotifyState.track.artist, spotifyState.duration_ms); }, 1200);
+  setInterval(() => { if (spotifyState.track?.name && !lyricsLoading) loadLyrics(spotifyState.track.name, spotifyState.track.artist, spotifyState.duration_ms, spotifyState.track.video); }, 1200);
 
   // ---- playlists ----
   const lists = { items: [], loading: false, needsAuth: false, note: '', open: null, tracks: [], tracksLoading: false, tracksNote: '' };

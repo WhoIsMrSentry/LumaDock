@@ -15,13 +15,14 @@
   const toggle = (key, icon, more) => ({ key, type: 'toggle', icon, ...more });
   const choice = (key, icon, values, more) => ({ key, type: 'choice', icon, values, ...more });
 
-  /** Page → groups → options. A group with `custom` is drawn by the page itself (shortcuts, tests, badges, …). */
+  /** Page → groups → options. A group with `custom` is drawn by the page itself (shortcuts, tests, badges, …), `only` as above. */
   const PAGES = {
     character: [
       { id: 'lights', custom: true, items: ['lightBusy', 'lightDone', 'lightError'].map(key => ({ key, type: 'colour', icon: 'palette', demo: 'lights' })) },
       { id: 'life', items: [
         toggle('faces', 'smile', { demo: 'faces' }), toggle('blink', 'eye', { demo: 'blink' }), toggle('dance', 'music', { demo: 'dance' }),
         toggle('startup', 'wave', { demo: 'hello' }), toggle('hunger', 'battery', { demo: 'hunger' })] },
+      { id: 'desk', items: [toggle('desk', 'monitor'), toggle('deskWalk', 'walk', { needs: ['desk', true] }), toggle('deskTalk', 'chat', { needs: ['desk', true] })] },
       { id: 'sleep', items: [
         toggle('sleep', 'moon', { store: 'sleep', demo: 'sleep' }), choice('sleepMin', 'clock', [5, 10, 30], { needs: ['sleep', true], demo: 'sleep' })] },
       { id: 'badges', custom: true, items: [] }
@@ -30,6 +31,8 @@
       { id: 'app', items: [
         choice('lang', 'translate', ['en', 'tr'], { now: true }), choice('theme', 'sun', ['system', 'light', 'dark'], { store: 'window' }),
         toggle('login', 'power', { store: 'login' })] },
+      { id: 'sound', items: [toggle('headphones', 'headphones', { only: ['win32'] })] },
+      { id: 'permissions', custom: true, only: ['darwin'], items: [] },
       { id: 'shortcuts', custom: true, items: [] },
       { id: 'tests', custom: true, items: [toggle('notchSim', 'monitor')] },
       { id: 'more', custom: true, items: [] }

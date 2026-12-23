@@ -117,8 +117,6 @@
   const strength = n => (n < 50 ? 'weak' : n < 75 ? 'fine' : 'strong');
 
   // ---------------------------------------------------------------- numbers for people
-  const speed = bps => (bps >= 1048576 ? `${(bps / 1048576).toFixed(1)} MB/s` : bps >= 1024 ? `${Math.round(bps / 1024)} KB/s` : `${Math.round(bps || 0)} B/s`);
-  const memory = mb => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${Math.round(mb || 0)} MB`);
   /** 75000 → "1:15", an hour and more → "1:01:15" */
   function clock(ms) {
     const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), two = n => String(n).padStart(2, '0');
@@ -132,5 +130,5 @@
     return values.map((v, i) => `${i ? 'L' : 'M'}${(i * w / (values.length - 1)).toFixed(1)} ${(h - 1 - Math.max(0, Math.min(1, v / max)) * (h - 2)).toFixed(1)}`).join('');
   }
 
-  return { fold, search, FX_CODES, convert, money, SLASH, slash, diff, KIT, TWO_FIELDS, NO_FIELD, kit, bits, strength, speed, memory, clock, sky, line };
+  return { fold, search, FX_CODES, convert, money, SLASH, slash, diff, KIT, TWO_FIELDS, NO_FIELD, kit, bits, strength, clock, sky, line };
 });

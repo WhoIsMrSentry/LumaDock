@@ -37,9 +37,8 @@ function make(opts = {}) {
     app,
     installType: opts.installType || 'nsis',
     configFile: opts.configFile ?? path.join(tmpDir(), 'updater.json'),
-    updaterFactory: type => { const u = fakeEngine(); u.type = type; engines.push(u); return u; },
+    updaterFactory: (type, tools) => { const u = fakeEngine(); u.type = type; u.tools = tools; engines.push(u); return u; },
     fetchJson: opts.fetchJson,
-    legacyMac: opts.legacyMac,
     setTimeout: opts.setTimeout,
     setInterval: opts.setInterval,
     now: () => 1234
@@ -87,7 +86,13 @@ test('install type: NSIS and AppImage update themselves, everything else gets a 
   assert.equal(detectInstallType({ ...base, execPath: '/home/a/LumaDock-2.0.0-linux-x64/lumadock', platform: 'linux', env: {} }), 'archive');
   // an AppImage stays an AppImage even if a package-type file was packed into it
   assert.equal(detectInstallType({ ...base, platform: 'linux', env: { APPIMAGE: '/a.AppImage' } }), 'appimage');
-  assert.equal(detectInstallType({ ...base, platform: 'darwin', env: {} }), 'mac');
+  // a Mac: only in Applications, where it may write, and in a build that knows our key
+  const mac = (execPath, updateKey = 'key', fsToo = { accessSync() {}, constants: fs.constants }) => detectInstallType({ ...base, execPath, platform: 'darwin', env: {}, updateKey, fs: fsToo });
+  assert.equal(mac('/Applications/LumaDock.app/Contents/MacOS/LumaDock'), 'mac');
+  assert.equal(mac('/Applications/LumaDock.app/Contents/MacOS/LumaDock', null), 'dmg');
+  assert.equal(mac('/Applications/LumaDock.app/Contents/MacOS/LumaDock', 'key', { accessSync() { throw new Error('EACCES'); }, constants: fs.constants }), 'dmg');
+  assert.equal(mac('/Volumes/LumaDock 2.0.0/LumaDock.app/Contents/MacOS/LumaDock'), 'mac-move');
+  assert.equal(detectInstallType({ ...base, isPackaged: false, platform: 'darwin', env: {} }), 'dev');
   assert.equal(detectInstallType({ ...base, isPackaged: false, platform: 'win32', env: {} }), 'dev');
 });
 
@@ -105,7 +110,7 @@ test('electron-updater is set up for background, differential downloads that ins
   assert.equal(updater.engine(), u, 'one engine only');
 
   assert.equal(make({ installType: 'appimage' }).updater.engine().type, 'appimage');
-  for (const type of ['portable', 'zip', 'archive', 'deb', 'rpm', 'pacman', 'dev', 'mac']) {
+  for (const type of ['portable', 'zip', 'archive', 'deb', 'rpm', 'pacman', 'dev', 'dmg', 'mac-move']) {
     const m = make({ installType: type });
     assert.equal(m.updater.engine(), null, `${type} must not get electron-updater`);
     assert.equal(m.updater.view().installable, false);
@@ -315,20 +320,20 @@ test('first check 30 s after start, then every 4 hours; a ready update only remi
   assert.equal(reminded, 1);
 });
 
-test('macOS keeps the old updater behind the platform check', async () => {
-  const calls = [];
-  const legacyMac = { check: silent => { calls.push(silent); return Promise.resolve({ ok: true, status: 'up_to_date', hash: 'abc1234' }); }, state: () => ({ status: 'up_to_date', tag: 'v1.3.0', hash: 'abc1234' }) };
-  const handlers = {};
-  const { updater, engines } = make({ installType: 'mac', legacyMac });
-  updater.attach({ ipcMain: { handle: (ch, fn) => { handlers[ch] = fn; } }, BrowserWindow: { getAllWindows: () => [] },
-    pageUrls: ['file:///Applications/LumaDock.app/mascot.html', 'file:///Applications/LumaDock.app/settings-app.html'] });
-  const fromSettings = { senderFrame: { url: 'file:///Applications/LumaDock.app/settings-app.html' } };
-  assert.deepEqual(await handlers['settings-app:update-check'](fromSettings, false), { ok: true, status: 'up_to_date', hash: 'abc1234' });
-  await updater.checkNow();
-  assert.deepEqual(calls, [false, true]);
-  assert.deepEqual(handlers['settings-app:update-state'](fromSettings), { status: 'up_to_date', tag: 'v1.3.0', hash: 'abc1234' });
-  assert.equal(engines.length, 0);
+test('macOS: our own updater behind the same buttons, and a link when a release can not be installed', async () => {
+  const releases = [{ tag_name: 'v2.0.0', html_url: 'https://github.com/WhoIsMrSentry/LumaDock/releases/tag/v2.0.0', body: 'Notes', assets: [{ name: 'latest-mac.json' }] }];
+  const { updater, engines } = make({ installType: 'mac', version: '1.9.0', fetchJson: async () => releases });
+  const u = updater.engine(); assert.equal(u.type, 'mac'); assert.equal(u.autoInstallOnAppQuit, true);
+  const found = await u.tools.findRelease(false); assert.equal(found.version, '2.0.0'); assert.equal(found.assets[0].name, 'latest-mac.json');
+  await updater.checkNow(); assert.equal(u.checks, 1);
+
+  u.emit('update-manual', { version: '2.0.0', releaseNotes: 'Notes' });
+  assert.deepEqual([updater.view().status, updater.view().installable, updater.legacyView().status], ['available', false, 'available_web']);
+  assert.equal(updater.view().url, 'https://github.com/WhoIsMrSentry/LumaDock/releases/tag/v2.0.0');
   assert.deepEqual(updater.installNow(), { ok: false, error: 'not_ready' });
+
+  u.emit('update-available', { version: '2.0.1' }); assert.equal(updater.view().installable, true, 'the next one installs itself again');
+  u.emit('update-downloaded', { version: '2.0.1' }); assert.deepEqual(updater.installNow(), { ok: true }); assert.deepEqual(engines[0].installs, [[true, true]]);
 });
 
 test('release notes become short plain text', () => {
@@ -353,7 +358,7 @@ test('packaging, CI and UI carry the update metadata and messages', () => {
   assert.match(linux, /-name '\*\.blockmap' -o -name 'latest\*\.yml'/);
   assert.match(linux, /latest-linux\.yml/);
   assert.match(linux, /latest-linux-arm64\.yml/);
-  assert.doesNotMatch(mac, /blockmap|latest[\w*-]*\.yml/, 'build-mac stays as it was');
+  assert.doesNotMatch(mac, /blockmap|latest[\w*-]*\.yml/, 'macOS has its own list, latest-mac.json');
   assert.match(mac, /cp dist\/\*\.dmg dist\/\*\.zip release-mac\//);
   assert.match(wf, /sha256sum \* > SHA256SUMS\.txt/);
 

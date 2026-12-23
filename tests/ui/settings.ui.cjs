@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { launch } = require('../../scripts/dev/island.cjs');
 
-const agents = (...on) => ({ ok: true, webMonitor: false, list: ['claudecode', 'codex', 'gemini', 'cursor', 'claude', 'chatgpt'].map(id => ({ id, on: on.includes(id), available: id !== 'gemini', soon: ['claude', 'chatgpt'].includes(id), state: on.includes(id) ? 'ready' : 'off', detail: '', project: '' })) });
+const agents = (...on) => ({ ok: true, webMonitor: false, agentTools: on.includes('agentTools'), list: ['claudecode', 'codex', 'gemini', 'cursor', 'claude', 'chatgpt'].map(id => ({ id, on: on.includes(id), available: id !== 'gemini', soon: ['claude', 'chatgpt'].includes(id), state: on.includes(id) ? 'ready' : 'off', detail: '', project: '' })) });
 
 test('the Settings window: options, search, shortcuts, language, connections and apps', { timeout: 120000 }, async t => {
   const app = await launch({ boot: 3000 });
@@ -104,6 +104,8 @@ test('the Settings window: options, search, shortcuts, language, connections and
     assert.equal(await js(`${q('[data-cx=gemini]')}.hasAttribute('disabled')`), true, 'not on this computer');
     await win.click('[data-cx=codex]'); await see(q('[data-key=cx-codex] .note'), 'what to do next');
     assert.deepEqual((await app.calls('settings-app:connect')).at(-1), [{ id: 'codex', on: true }]);
+    assert.equal(await js(`${q('[data-cx=agentTools]')}.checked`), false); await win.click('[data-cx=agentTools]'); await see(q('[data-key=cx-agentTools] .note'), 'that it is for new sessions');
+    assert.deepEqual((await app.calls('settings-app:connect')).at(-1), [{ id: 'agentTools', on: true }]);
     await win.click('[data-act=spConnect]'); await see("document.body.innerText.includes('No answer from Spotify')", 'the error of Spotify');
     await win.click('[data-key=more-spotify] summary'); assert.equal(await js(`${q('.tag')}.firstChild.data`), 'Focus <b>mix</b>', 'names are only text');
     await win.eval("navigator.clipboard.writeText = async text => { window.__copied = text; }"); await win.click('[data-act=spCopy]'); await see("window.__copied === 'http://127.0.0.1:8888/callback'", 'the address to copy');
@@ -121,6 +123,19 @@ test('the Settings window: options, search, shortcuts, language, connections and
     await win.click('[data-app=weather]'); await app.until(saveBar, 3000, 'the Save bar'); assert.equal(await there(), true);
     await saved('#sbSave'); assert.equal(await there(), false);
     await win.click('[data-app=weather]'); await app.until(saveBar, 3000, 'the Save bar'); await saved('#sbSave'); assert.equal(await there(), true);
+  });
+
+  await t.test('chat: a service on this computer (like Ollama) can be used without a key', async () => {
+    const asked = [], server = require('node:http').createServer((req, res) => { asked.push(req.url); res.setHeader('Content-Type', 'application/json'); res.end('{"data":[]}'); });
+    await new Promise(done => server.listen(0, '127.0.0.1', done));
+    const address = `http://127.0.0.1:${server.address().port}/v1`;
+    try {
+      await go('ai', '#aiBaseUrl');
+      await write('#aiBaseUrl', 'http://example.com/v1'); await win.click('[data-act=save]'); await see("document.body.innerText.includes('http:// when the service runs on this computer')", 'an open address elsewhere is refused');
+      await write('#aiBaseUrl', address); await write('#aiModelIn', 'llama3.2:3b'); await win.click('[data-act=save]');
+      await app.until(async () => { const ai = await win.eval('return window.settingsApp.ai.get()'); return ai.selectedProvider === 'openai' && ai.openai.baseUrl === address && ai.openai.model === 'llama3.2:3b' && ai.openai.ready; }, 4000, 'saved');
+      await see(`!${q('[data-act=test]')}.disabled`, 'ready for the test'); await win.click('[data-act=test]'); await app.until(async () => asked.includes('/v1/models'), 4000, 'the service was asked');
+    } finally { server.close(); server.closeAllConnections(); }
   });
 
   await t.test('back to the defaults keeps your character and language', async () => {

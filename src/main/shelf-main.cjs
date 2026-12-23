@@ -1,9 +1,10 @@
 'use strict';
-// The shelf in the main process: icons and previews, open, show in folder, copy to a folder, drag out.
+// The shelf in the main process: icons and previews, open, show in folder, copy or move to a folder, drag out.
 // Every action takes only files that are on the shelf (src/shared/shelf-store.cjs), never any other path.
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
-const { createShelf, copyInto } = require('../shared/shelf-store.cjs');
+const { createShelf, putInto, putBack } = require('../shared/shelf-store.cjs');
 
 const BLANK_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 const within = (ms, promise, fallback) => Promise.race([promise, new Promise(resolve => { const timer = setTimeout(() => resolve(fallback), ms); timer.unref?.(); })]).catch(() => fallback);
@@ -14,6 +15,11 @@ function setupShelf(electron, { handle, send, trusted, readJson, writeJson }) {
   // shelf.json since 2.0. tray.json (up to 1.x) is read once and left as it is, so an older version still works.
   const shelf = createShelf({ read: () => readJson('shelf.json', null) || readJson('tray.json', []), write: data => writeJson('shelf.json', data) });
   shelf.expire();
+
+  // Windows 11 (24H2 and later) opens a box of its own at the top of the screen when you drag files: Drag Tray, now called
+  // Drop Tray. It can lie over the island, so the shelf says once where to turn it off. Only you change that setting.
+  const dropTray = process.platform === 'win32' && Number(os.release().split('.')[2]) >= 26100;
+  const folderName = p => path.basename(p) || p;
 
   // ---- what the page shows ----
   const looks = new Map(); // path|time → { icon, preview }
@@ -37,7 +43,8 @@ function setupShelf(electron, { handle, send, trusted, readJson, writeJson }) {
         missing: !stat, folder: Boolean(stat?.isDirectory()), size: stat?.isFile() ? stat.size : 0, icon: seen?.icon || '', preview: seen?.preview || ''
       };
     }));
-    return { files, keepHours: shelf.keepHours(), canUndo: shelf.canUndo(), ...more };
+    const folders = await Promise.all(shelf.folders().map(async p => ({ path: p, name: folderName(p), missing: !(await within(1500, fs.promises.stat(p), null))?.isDirectory() })));
+    return { files, folders, moving: shelf.moving(), keepHours: shelf.keepHours(), canUndo: shelf.canUndo(), tip: dropTray && !shelf.seen('dropTray') ? 'dropTray' : '', ...more };
   }
   const changed = () => view().then(v => send('extras:tray', v)).catch(() => {});
   const add = paths => { const added = shelf.add(paths); if (added.length) changed(); return added; };
@@ -70,13 +77,36 @@ function setupShelf(electron, { handle, send, trusted, readJson, writeJson }) {
   });
   handle('extras:tray-reveal', async payload => { shell.showItemInFolder(mine(payload?.path)[0]); return {}; });
   handle('extras:tray-copy-path', async payload => { clipboard.writeText(mine(payload?.paths).join('\n')); return {}; });
-  handle('extras:tray-copy-to', async payload => {
-    const paths = mine(payload?.paths);
-    const pick = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] });
-    if (pick.canceled || !pick.filePaths?.[0]) return { cancelled: true };
-    const made = await copyInto(pick.filePaths[0], paths);
-    return { copied: made.length, folder: path.basename(pick.filePaths[0]) || pick.filePaths[0] };
+  let lastMove = [];
+  const trash = p => shell.trashItem(p);
+  /** Into one of your folders, or one you choose now. passing: dropped straight onto a folder, so it does not stay on the shelf. */
+  handle('extras:tray-put', async payload => {
+    const paths = mine(payload?.paths); let dir = payload?.folder;
+    if (dir) { if (!shelf.hasFolder(dir)) throw new Error(i18n.t('common.accessDenied')); if (!fs.existsSync(dir)) throw new Error(i18n.t('shelfPage.folderGone')); }
+    else {
+      const pick = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] });
+      if (pick.canceled || !pick.filePaths?.[0]) return view({ cancelled: true });
+      dir = pick.filePaths[0];
+    }
+    const move = typeof payload.move === 'boolean' ? payload.move : shelf.moving();
+    // Big files take a while: the small island says so.
+    const sizes = await Promise.all(paths.map(p => fs.promises.stat(p).then(s => (s.isFile() ? s.size : NaN), () => NaN)));
+    const busy = setTimeout(() => send('extras:tray-busy', { count: paths.length, bytes: sizes.reduce((a, b) => a + b, 0) || 0, folder: folderName(dir), move }), 700);
+    const { done, failed } = await putInto(dir, paths, { move, trash }).finally(() => { clearTimeout(busy); send('extras:tray-busy', null); });
+    if (!done.length) throw new Error(i18n.t('shelfPage.putFailed', { names: failed.join(', ') }));
+    shelf.useFolder(dir);
+    if (move) { for (const d of done) if (!d.kept) shelf.moved(d.from, d.to); lastMove = done.filter(d => !d.kept && d.from !== d.to); }
+    if (payload.passing) shelf.remove(done.map(d => (move && !d.kept ? d.to : d.from)));
+    return view({ put: { count: done.length, failed, folder: folderName(dir), move, kept: done.some(d => d.kept), canUndo: move && lastMove.length > 0 } });
   });
+  handle('extras:tray-put-undo', async () => {
+    const back = await putBack(lastMove, { trash }); lastMove = [];
+    for (const d of back) shelf.moved(d.to, d.from);
+    return view({ back: back.length });
+  });
+  handle('extras:tray-folder-forget', async payload => { shelf.forgetFolder(payload?.folder); return view(); });
+  handle('extras:tray-moving', async payload => { shelf.setMoving(payload?.on); return view(); });
+  handle('extras:tray-tip', async payload => { shelf.see('dropTray'); if (payload?.open) await shell.openExternal('ms-settings:multitasking'); return view(); });
   // Drag out, one file or several. On Windows startDrag returns when you let go.
   ipcMain.on('extras:tray-drag', async (event, wanted) => {
     if (!trusted(event)) return;

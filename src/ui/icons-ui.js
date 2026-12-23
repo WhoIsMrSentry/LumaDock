@@ -28,6 +28,9 @@
       c.beginPath(); c.arc(13, 12, 4, -0.9, 0.9); c.stroke();
       if (level > 0.5) { c.beginPath(); c.arc(13, 12, 7.5, -0.9, 0.9); c.stroke(); }
     },
+    sun(c, level = 1) { c.beginPath(); c.arc(12, 12, 4, 0, Math.PI * 2); c.stroke(); // (its rays grow with the light)
+      const far = 7.4 + 2.4 * Math.max(0, Math.min(1, level));
+      for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; c.beginPath(); c.moveTo(12 + Math.cos(a) * 6.8, 12 + Math.sin(a) * 6.8); c.lineTo(12 + Math.cos(a) * far, 12 + Math.sin(a) * far); c.stroke(); } },
     music(c) { c.beginPath(); c.moveTo(9, 17); c.lineTo(9, 6); c.lineTo(19, 4); c.lineTo(19, 15); c.stroke();
       c.beginPath(); c.ellipse(6.5, 17, 3, 2.4, 0, 0, Math.PI * 2); c.fill(); c.stroke(); c.beginPath(); c.ellipse(16.5, 15, 3, 2.4, 0, 0, Math.PI * 2); c.fill(); c.stroke(); },
     terminal(c) { c.beginPath(); c.roundRect(3, 5, 18, 14, 3); c.fill(); c.stroke(); c.beginPath(); c.moveTo(7, 10); c.lineTo(10, 12.5); c.lineTo(7, 15); c.moveTo(12, 15); c.lineTo(16, 15); c.stroke(); },
@@ -61,8 +64,6 @@
     vault(c) { c.beginPath(); c.moveTo(12, 4); c.lineTo(19, 6.8); c.lineTo(19, 12.2); c.quadraticCurveTo(19, 17.5, 12, 20); c.quadraticCurveTo(5, 17.5, 5, 12.2); c.lineTo(5, 6.8); c.closePath(); c.fill(); c.stroke();
       c.beginPath(); c.arc(12, 11.5, 1.8, 0, Math.PI * 2); c.moveTo(12, 13.3); c.lineTo(12, 16); c.stroke(); }
   };
-  // Old glyphs used by pill(...) calls → icon names.
-  const GLYPHS = { '♫': 'music', '›_': 'terminal', '◔': 'timer', '⚙': 'gear', '⌂': 'home', '+': 'plus' };
   function icon(name, x, y, size = 18, colour = LINE, arg, fill = '#000') {
     const draw = ICONS[name]; if (!draw) return false;
     ctx.save(); ctx.translate(x - size / 2, y - size / 2); ctx.scale(size / 24, size / 24);
@@ -70,16 +71,6 @@
     draw(ctx, arg); ctx.restore(); return true;
   }
   window.__lumadockIcon = icon;
-
-  // ---- pills: same box, but a line icon instead of a text glyph ----
-  pill = function (x, y, width, glyph, label, key) {
-    const bounds = { x, y, width, height: 34 }, over = inside(pointer.x, pointer.y, bounds);
-    box(x, y, width, 34, 17, over ? '#1d221d' : '#121512');
-    ctx.save(); ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, width - 1, 33, 16.5); ctx.strokeStyle = over ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.07)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-    if (!icon(GLYPHS[glyph] || glyph, x + 19, y + 17, 17)) text(glyph, x + 19, y + 22, 12, LINE, 600, 'center');
-    text(label, x + 36, y + 21, 11, '#e8eee4', 600, 'left', width - 44);
-    hit[key] = bounds;
-  };
 
   // ---- volume: 0 = silent, 1 = loud (replaces the on/off sound toggle) ----
   const read = () => { try { const v = Number(localStorage.getItem('lumadock:volume')); return Number.isFinite(v) && localStorage.getItem('lumadock:volume') !== null ? v : soundEnabled ? 0.7 : 0; } catch { return 0.7; } };
@@ -91,6 +82,7 @@
   };
   setVolume(volume);
   window.__lumadockVolume = () => volume;
+  window.__lumadockSetVolume = v => { setVolume(v); barOpen = true; barTouched = performance.now(); };
   // Never two open/close sounds on top of each other (that sounded like a glitch).
   const baseSound = sound;
   let lastUiSound = 0;
@@ -186,19 +178,13 @@
     }
     if (onNow) icon('plus', editX, hy + 18, 19);
     icon('speaker', soundX, hy + 18, 19, LINE, volume); icon('gear', settingsX, hy + 18, 18); icon('collapse', collapseX, hy + 18, 19); drawPower(powerX, hy + 18, inside(pointer.x, pointer.y, hit.power) || quitAsk > 0);
-    // editing the home widgets: a Done button (like iPhone) and a hint cleanly inside wings without crossing the notch
+    // editing the home widgets: a Done button (like iPhone), never across the notch
     if (currentView === 'home' && window.__lumadockHomeEditing?.() && !barOpen) {
       const t = key => (window.__lumadockT ? window.__lumadockT(key) : key);
       const doneX = editX + 20, maxDoneW = nz.active ? Math.min(62, Math.max(44, (nz.notchLeft - 8) - doneX)) : 62;
       const b = { x: doneX, y: hy + 5, width: maxDoneW, height: 26 }, over = inside(pointer.x, pointer.y, b);
       ctx.beginPath(); ctx.roundRect(b.x, b.y, b.width, b.height, 13); ctx.fillStyle = over ? '#d9f7b3' : '#c6e994'; ctx.fill();
       text(t('header.doneBtn'), b.x + b.width / 2, b.y + 17, 11.5, '#10180c', 700, 'center');
-      if (nz.active) {
-        const hx = nz.notchRight + 10, hw = (soundX - 20) - hx;
-        if (hw >= 48) text(t('header.dragHint'), hx, b.y + 17, 10.5, '#7f8a7a', 500, 'left', hw);
-      } else {
-        text(t('header.dragHint'), b.x + b.width + 12, b.y + 17, 11, '#7f8a7a', 500, 'left', Math.max(40, soundX - 26 - (b.x + b.width + 12)));
-      }
       hit.hmDone = b;
     }
     if (barOpen && performance.now() - barTouched > 3500 && !dragging) barOpen = false;
@@ -220,7 +206,7 @@
         ctx.beginPath(); ctx.roundRect(tx, ty - 3, Math.max(6, tw * v), 6, 3); ctx.fillStyle = g; ctx.shadowColor = '#9fe0c0'; ctx.shadowBlur = 8; ctx.fill(); ctx.shadowBlur = 0;
         const kx = tx + tw * v, kr = dragging ? 8.5 : 7;
         ctx.beginPath(); ctx.arc(kx, ty, kr, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 6; ctx.fill(); ctx.shadowBlur = 0;
-        text(Math.round(volume * 100) + '%', pr - (nz.active ? 34 : 40), ty + 4, 11, '#e8eee4', 700, 'right');
+        text(ld.num.pct(volume * 100), pr - (nz.active ? 34 : 40), ty + 4, 11, '#e8eee4', 700, 'right');
         track = { x: tx, width: tw };
         hit.volumeBar = { x: tx - 14, y: hy, width: tw + 28, height: 34 };
       }
@@ -236,7 +222,7 @@
       hit.collapse = { x: collapseX - 15, y: hy + 2, width: 30, height: 30 };
       hit.power = { x: powerX - 15, y: hy + 2, width: 30, height: 30 };
     }
-    drawQuitAsk(left, right, hy, nz);
+    drawQuitAsk(left, right, hy, nz, (onNow ? editX + 18 : lastBox.x + lastBox.width) + 8);
     ctx.restore();
   };
   // The power button: a click asks "are you sure?" in the header first; Yes closes LumaDock (with the goodbye).
@@ -246,12 +232,12 @@
     ctx.beginPath(); ctx.arc(x, y + 1, 7, -Math.PI / 2 + 0.75, Math.PI * 1.5 - 0.75); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 0.5); ctx.stroke(); ctx.restore();
   }
-  function drawQuitAsk(left, right, hy = 0, nz = null) {
+  function drawQuitAsk(left, right, hy = 0, nz = null, from = 0) { // from: where the tabs end
     const open = quitAsk > 0 && performance.now() - quitAskAt < 7000; // no answer: it goes away by itself
     if (!open) { quitAsk = 0; hit.quitYes = hit.quitNo = null; return; }
     const t = key => (window.__lumadockT ? window.__lumadockT(key) : key);
     const k = Math.min(1, (performance.now() - quitAskAt) / 220), e = 1 - Math.pow(1 - k, 3);
-    const availW = nz?.active ? Math.max(196, (right - 8) - (nz.notchRight + 8)) : 356;
+    const availW = nz?.active ? Math.max(196, (right - 8) - (nz.notchRight + 8)) : Math.min(356, Math.max(280, right - 8 - from));
     const w = Math.min(356, availW) * e, x = right - 8 - w, y = hy + 4, h = 28;
     ctx.save(); ctx.globalAlpha *= Math.min(1, k * 1.5);
     ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.fillStyle = 'rgba(30,22,22,.98)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,138,138,.35)'; ctx.stroke();

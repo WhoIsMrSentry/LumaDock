@@ -12,7 +12,7 @@
 
   const card = x => {
     const [base, quote] = String(x.pair).split('/'), up = x.change > 0, has = x.change !== null && x.change !== undefined;
-    return raw(html`<button type="button" class="ma-card${base === from && quote === to ? ' is-on' : ''}" data-act="pair" data-id="${x.pair}" style="--tint:${TINTS[base] || '#8ab4ff'}"><span>${base === 'GAU' ? P.$('gram') : base}<i>${quote}</i></span><b class="ld-num">${x.symbol}${x.price}</b>${has ? raw(html`<small class="ld-num ${x.change === 0 ? '' : up ? 'is-up' : 'is-down'}">${x.change === 0 ? '' : raw(html`<ld-icon name="${up ? 'arrowUp' : 'arrowDown'}" size="11"></ld-icon>`)}${Math.abs(x.change).toLocaleString(loc(), { maximumFractionDigits: 2 })}%</small>`) : raw('<small>&nbsp;</small>')}</button>`);
+    return raw(html`<button type="button" class="ma-card${base === from && quote === to ? ' is-on' : ''}" data-act="pair" data-id="${x.pair}" style="--tint:${TINTS[base] || '#8ab4ff'}"><span>${base === 'GAU' ? P.$('gram') : base}<i>${quote}</i></span><b class="ld-num">${x.symbol}${ld.num.price(x.price)}</b>${has ? raw(html`<small class="ld-num ${x.change === 0 ? '' : up ? 'is-up' : 'is-down'}">${x.change === 0 ? '' : raw(html`<ld-icon name="${up ? 'arrowUp' : 'arrowDown'}" size="11"></ld-icon>`)}${ld.num.pct(Math.abs(x.change), 2)}</small>`) : raw('<small>&nbsp;</small>')}</button>`);
   };
   const P = ld.toolPage({
     view: 'market', data: ['market'],

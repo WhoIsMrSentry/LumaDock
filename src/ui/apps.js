@@ -69,7 +69,7 @@
     // ---- Tools: everyday ----
     { id: 'focus', order: 10, group: 'everyday', view: 'focus', icon: 'timer',
       name: () => t('toolPages.focus.title'), tint: '#ffb35c',
-      status: () => { const f = window.__lumadockFocus; return f?.active() ? f.label() : t('appStatus.focus'); },
+      status: () => { const f = window.__lumadockFocus; const s = window.ld.clocks?.sleep.state; return f?.active() ? f.label() : s?.on ? t('appStatus.sleeps', { mins: Math.ceil(s.left / 60000) }) : t('appStatus.focus'); },
       live: () => { const f = window.__lumadockFocus; return f?.active() ? { kind: 'timer', priority: 70, text: f.label() } : null; } },
     { id: 'net', order: 20, group: 'everyday', view: 'net', icon: 'net', aliases: ['cpu'],
       name: () => t('toolPages.net.title'), tint: '#5ef2b6',
@@ -79,7 +79,7 @@
       status: () => { const wx = window.__lumadockWeather?.(); return wx ? `${wx.temp}° ${wx.place}` : t('appStatus.weatherOff'); } },
     { id: 'market', order: 40, group: 'everyday', view: 'market', icon: 'market',
       name: () => t('toolPages.market.title'), tint: '#a8ff78',
-      status: () => { const m = window.__lumadockMarket?.()?.items?.[0]; return m ? `${m.pair} ${m.symbol}${m.price}` : t('appStatus.marketOff'); } },
+      status: () => { const m = window.__lumadockMarket?.()?.items?.[0]; return m ? `${m.pair} ${m.symbol}${window.ld.num.price(m.price)}` : t('appStatus.marketOff'); } },
     { id: 'translate', order: 50, group: 'everyday', view: 'translate', icon: 'translate',
       name: () => t('toolPages.translate.title'), tint: '#7fb2ff', status: () => t('appStatus.translate') },
     { id: 'clock', order: 60, group: 'everyday', run: () => window.ld.tools.open('focus', 'timers'), icon: 'clock',

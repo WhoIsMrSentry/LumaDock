@@ -13,6 +13,11 @@ const { nodeScriptCommand, detectScriptRunner } = require('./bundled-runtime.cjs
 const { t } = require('../shared/i18n.cjs');
 const { mapHookEvent } = require('../ui/character/hook-map.js');
 const { assessTool } = require('../shared/command-safety.cjs');
+const { createUsageLog } = require('../shared/usage-log.cjs');
+const { tidyNote } = require('../shared/agent-note.cjs');
+const { taskTitle, outcome, projectOf, tidyTask } = require('../shared/task-words.cjs');
+const { createAgentTools } = require('./agent-tools.cjs');
+const { ALL_FACES, GESTURES, SECONDS } = require('./lumadock-mcp.cjs');
 
 const PORT = Number(process.env.LUMADOCK_HOOK_PORT) || 47823;
 const ROUTE = '/lumadock-hook';
@@ -20,6 +25,8 @@ const STATUS_ROUTE = '/lumadock-status';
 const STATUS_SCRIPT = path.join(__dirname, 'lumadock-statusline.cjs');
 const WAIT_ROUTE = '/lumadock-wait';
 const REPLY_SCRIPT = path.join(__dirname, 'lumadock-reply.cjs');
+const MCP_ROUTE = '/lumadock-mcp';
+const MCP_SCRIPT = path.join(__dirname, 'lumadock-mcp.cjs');
 const REPLY_WAIT_S = 1800; // how long an island answer can still wake Claude after it stopped
 const VERSION = 5; // Bump when the installed hook config changes; older installs are upgraded on start.
 const HOOK_URL = 'http://127.0.0.1:' + PORT + ROUTE + '?v=' + VERSION;
@@ -60,6 +67,7 @@ function createHub(options = {}) {
   const cursorFile = path.join(cursorHome, 'hooks.json');
   const onChange = options.onChange || (() => {});
   const onFinish = options.onFinish || (() => {});
+  const onTool = options.onTool || (() => {}); // an agent used "face" or "notify"
   // The pid a hook sends is a short-lived helper shell. Right away (while it still exists) we look up the
   // window that really runs Claude Code (Windows Terminal, VS Code, ...) and remember that one.
   const resolvePid = options.resolvePid || (pid => Promise.resolve(pid));
@@ -97,19 +105,34 @@ function createHub(options = {}) {
   let history = [];
   try {
     history = JSON.parse(fs.readFileSync(historyFile, 'utf8'));
-    if (!Array.isArray(history)) history = [];
+    history = Array.isArray(history) ? history.map(tidyTask).filter(Boolean) : [];
   } catch {}
   function remember(s, result) {
     if (!historyFile || !s.prompt) return;
     if (s.id === 'lumadock-test' || (s.cwd && s.cwd.toLowerCase().includes('c:\\test'))) return; // never persist synthetic test scenes to real history
     const entry = { at: Date.now(), agent: s.agent || 'claude', name: (AGENTS[s.agent] || AGENTS.claude).name, project: s.project || '', cwd: s.cwd || '', prompt: s.prompt,
-      result, files: (s.files || []).length, seconds: s.startedAt ? Math.round((Date.now() - s.startedAt) / 1000) : 0 };
+      result, files: (s.files || []).length, seconds: s.startedAt ? Math.round((Date.now() - s.startedAt) / 1000) : 0, session: s.id, said: result === 'error' ? '' : outcome(s.lastMessage) };
+    // It went on by itself (a background task was done): still the same task of yours.
+    const before = s.goesOn ? history.findIndex(h => h.session === s.id && h.prompt === s.prompt) : -1;
+    if (before >= 0) { const [was] = history.splice(before, 1); entry.files += was.files || 0; entry.seconds += was.seconds || 0; entry.said ||= was.said; }
     if (s.tokens) entry.tokens = s.tokens;
     if (s.costUsd) entry.costUsd = s.costUsd;
     history.unshift(entry);
     history = history.slice(0, 40);
     try { fs.writeFileSync(historyFile + '.tmp', JSON.stringify(history)); fs.renameSync(historyFile + '.tmp', historyFile); } catch {}
   }
+
+  // What Claude Code used, per day (src/shared/usage-log.cjs). It reports after every answer: written a moment later.
+  const usageFile = userData ? path.join(userData, 'lumadock-usage.json') : null;
+  let usageLater = null, usageDraft = null;
+  function saveUsage() {
+    clearTimeout(usageLater); usageLater = null; if (!usageDraft || !usageFile) return;
+    try { fs.writeFileSync(usageFile + '.tmp', JSON.stringify(usageDraft)); fs.renameSync(usageFile + '.tmp', usageFile); usageDraft = null; } catch {}
+  }
+  const spending = createUsageLog({
+    read: () => { try { return JSON.parse(fs.readFileSync(usageFile, 'utf8')); } catch { return null; } },
+    write: data => { usageDraft = data; usageLater ||= setTimeout(saveUsage, 1500); usageLater.unref?.(); }
+  });
 
   function token() {
     const file = path.join(userData, 'claude-code-hook-token');
@@ -129,7 +152,7 @@ function createHub(options = {}) {
   const installedScript = source => path.join(hookScriptsDir(), path.basename(source));
   function ensureHookScripts() {
     fs.mkdirSync(hookScriptsDir(), { recursive: true });
-    for (const source of [REPLY_SCRIPT, STATUS_SCRIPT]) {
+    for (const source of [REPLY_SCRIPT, STATUS_SCRIPT, MCP_SCRIPT]) {
       const target = installedScript(source);
       const content = fs.readFileSync(source, 'utf8');
       let current = null;
@@ -141,6 +164,48 @@ function createHub(options = {}) {
     }
   }
   const scriptCommand = source => nodeScriptCommand(installedScript(source), [token()], scriptRunner());
+
+  // ---- "face" and "notify" (lumadock-mcp.cjs): one switch, for every agent that is connected ----
+  const agentTools = createAgentTools({ script: () => installedScript(MCP_SCRIPT), runner: scriptRunner,
+    files: { claude: options.claudeJsonFile || path.join(path.dirname(path.dirname(settingsFile)), '.claude.json'), codex: path.join(codexHome, 'config.toml'), gemini: geminiFile, cursor: path.join(cursorHome, 'mcp.json') } });
+  const toolsFile = () => path.join(userData, 'agent-tools.json');
+  let toolsOn = null;
+  function toolsWanted() {
+    if (toolsOn === null) try { toolsOn = JSON.parse(fs.readFileSync(toolsFile(), 'utf8')).on === true; } catch { toolsOn = agentTools.AGENTS.some(agentTools.mine); }
+    return toolsOn;
+  }
+  const follows = { claude: () => ours().length > 0, codex: () => codexInstalled(), gemini: () => geminiInstalled(), cursor: () => cursorInstalled() };
+  const putTools = agent => { if (toolsWanted() && follows[agent]()) agentTools.add(agent); else agentTools.remove(agent); };
+  /** An agent was connected or disconnected: that worked, whatever its other settings file says. */
+  const followTools = agent => { try { putTools(agent); } catch {} };
+  function setTools(on) {
+    toolsOn = on; let problem = null, worked = 0; ensureHookScripts();
+    for (const agent of agentTools.AGENTS) try { putTools(agent); if (on && follows[agent]()) worked++; } catch (error) { problem ||= error; }
+    if (on && problem && !worked) toolsOn = false;
+    fs.writeFileSync(toolsFile(), JSON.stringify({ on: toolsOn }));
+    if (problem) throw problem;
+    return { ok: true, on };
+  }
+  let noted = [];
+  /** Asked by an agent. The answer is for the agent, so it is in English. */
+  function useTool(data) {
+    const agent = Object.hasOwn(AGENTS, data?.agent) ? data.agent : 'claude', now = Date.now();
+    if (!toolsWanted()) return { ok: false, error: 'The user has switched these tools off in LumaDock. Do not use them.' };
+    if (data?.tool === 'face') {
+      if (!ALL_FACES.includes(data.name) || (data.gesture && !GESTURES.includes(data.gesture))) return { ok: false, error: 'LumaDock does not know this face.' };
+      const seconds = Number(data.seconds) || SECONDS.usual;
+      onTool({ kind: 'face', agent, name: data.name, gesture: data.gesture || '', ms: Math.max(SECONDS.min, Math.min(SECONDS.max, seconds)) * 1000 });
+      return { ok: true };
+    }
+    if (data?.tool === 'notify') {
+      const text = tidyNote(data.reason); if (!text) return { ok: false, error: 'There is nothing to show.' };
+      noted = noted.filter(at => now - at < 60000);
+      if (noted.length >= 4 || now - (noted.at(-1) || 0) < 2000) return { ok: false, error: 'Too many notes in a short time: this one was not shown.' };
+      noted.push(now); onTool({ kind: 'note', agent, provider: AGENTS[agent].id, who: AGENTS[agent].short, text });
+      return { ok: true };
+    }
+    return { ok: false, error: 'LumaDock does not know this tool.' };
+  }
 
   // ---- settings.json ----
   const isReplyHook = hook => hook?.type === 'command' && typeof hook.command === 'string' && hook.command.includes('lumadock-reply');
@@ -204,13 +269,14 @@ function createHub(options = {}) {
     // Answer from the island: runs in the background after Claude stops; exit 2 wakes Claude with your text.
     settings.hooks.Stop.push({ hooks: [{ type: 'command', command: replyCommand(), asyncRewake: true, timeout: REPLY_WAIT_S + 10 }] });
     if (!settings.statusLine || isOurStatus(settings.statusLine)) settings.statusLine = { type: 'command', command: statusCommand(), padding: 0 };
-    writeSettings(settings); changed(); return { ok: true };
+    writeSettings(settings); followTools('claude'); changed(); return { ok: true };
   }
   function uninstall() {
     const settings = readSettings();
     if (ours().length || isOurStatus(settings.statusLine)) {
       strip(settings); if (isOurStatus(settings.statusLine)) delete settings.statusLine; writeSettings(settings);
     }
+    followTools('claude');
     for (const id of [...waiting.keys()]) release(id);
     for (const id of [...replies.keys()]) answer(id, '');
     sessions.clear(); changed(); return { ok: true };
@@ -248,10 +314,10 @@ function createHub(options = {}) {
     function installCfg() {
       const config = readCfg(); stripCfg(config); config.hooks ||= {};
       for (const event of events) (config.hooks[event] ||= []).push({ hooks: [{ type: 'command', command: cmd(), timeout: 5, async: true, statusMessage: 'LumaDock' }] });
-      writeCfg(config); changed(); return { ok: true };
+      writeCfg(config); followTools(agent); changed(); return { ok: true };
     }
     function uninstallCfg() {
-      const config = readCfg(); stripCfg(config); writeCfg(config);
+      const config = readCfg(); stripCfg(config); writeCfg(config); followTools(agent);
       for (const [id, s] of sessions) if (s.agent === agent) sessions.delete(id);
       changed(); return { ok: true };
     }
@@ -381,14 +447,14 @@ function createHub(options = {}) {
     usage = {
       fiveHour: win(data.five_hour) || usage.fiveHour,
       sevenDay: win(data.seven_day) || usage.sevenDay,
-      costUsd: Number.isFinite(data.cost?.total_cost_usd) ? data.cost.total_cost_usd : (Number.isFinite(data.total_cost_usd) ? data.total_cost_usd : usage.costUsd || null),
-      tokens: Number.isFinite(data.tokens) ? data.tokens : (Number.isFinite(data.context_window?.total_tokens) ? data.context_window.total_tokens : usage.tokens || null),
       at: Date.now()
     };
-    const s = sessions.get(String(data.session_id || ''));
+    const id = String(data.session_id || ''), s = sessions.get(id), cost = data.cost?.total_cost_usd ?? data.total_cost_usd, tokens = data.tokens ?? data.context_window?.total_tokens;
     if (s && Number.isFinite(data.context)) s.context = data.context;
-    if (s && Number.isFinite(usage.costUsd)) s.costUsd = usage.costUsd;
-    if (s && Number.isFinite(usage.tokens)) s.tokens = usage.tokens;
+    // What it cost belongs to this session only.
+    if (s && Number.isFinite(cost)) s.costUsd = cost;
+    if (s && Number.isFinite(tokens)) s.tokens = tokens;
+    if (id !== 'lumadock-test') spending.record({ session: id, project: s?.project || String(data.project || ''), cost, added: data.cost?.total_lines_added, removed: data.cost?.total_lines_removed, ageMs: data.cost?.total_duration_ms });
     if (s) learnPid(s, data.pid);
     if (s && typeof data.model === 'string' && data.model) s.modelName = data.model.slice(0, 40); // the model this session really uses
     onChange();
@@ -421,7 +487,7 @@ function createHub(options = {}) {
     const now = Date.now();
     const s = sessions.get(id) || { id, agent, state: 'ready', detail: '', question: '', permission: null, startedAt: null, endedAt: null, updatedAt: now };
     s.agent = agent;
-    if (typeof event.cwd === 'string') { s.project = path.basename(event.cwd); s.cwd = event.cwd; }
+    if (typeof event.cwd === 'string') { s.project = projectOf(event.cwd); s.cwd = event.cwd; }
     const u = event.usage || event.token_usage;
     if (u && typeof u === 'object') {
       const tot = Number(u.total_tokens ?? ((Number(u.input_tokens || 0) + Number(u.output_tokens || 0)) || NaN));
@@ -445,7 +511,8 @@ function createHub(options = {}) {
       case 'UserPromptSubmit':
         s.startedAt = now; s.endedAt = null; s.state = 'running'; setDetail(s, 'status.workingNamed', { name: who.short }); s.question = ''; s.permission = null;
         s.ask = null; s.plan = null; s.stats = {}; s.steps = []; s.files = []; s.commands = []; s.code = null; s.run = null;
-        s.prompt = String(event.prompt || '').replace(/\s+/g, ' ').trim().slice(0, 240); s.lastMessage = ''; break;
+        { const said = taskTitle(event.prompt); s.goesOn = said.auto; if (!said.auto) s.prompt = said.picture ? t('monitor.onlyPicture') : said.title; }
+        s.lastMessage = ''; break;
       case 'PreToolUse':
         start();
         // Step list for the Claude page: what Claude is doing, one line per tool call.
@@ -555,11 +622,13 @@ function createHub(options = {}) {
     if (server) return;
     if (ours().length) { try { ensureHookScripts(); } catch {} } // refresh the copied scripts after an update
     if (ours().length && !installed()) { try { install(); } catch {} } // upgrade an older LumaDock install
+    // An older LumaDock put the key for this server into the agent's settings: the copy without it takes its place.
+    if (toolsWanted()) for (const agent of agentTools.AGENTS) try { if (agentTools.mine(agent)) { ensureHookScripts(); if (!agentTools.current(agent)) agentTools.add(agent); } } catch {}
     const expected = Buffer.from(token());
     server = http.createServer((req, res) => {
       const given = Buffer.from(String(req.headers['x-lumadock-token'] || ''));
       const route = String(req.url).split('?')[0];
-      if (req.method !== 'POST' || ![ROUTE, STATUS_ROUTE, WAIT_ROUTE].includes(route) || given.length !== expected.length || !timingSafeEqual(given, expected)) {
+      if (req.method !== 'POST' || ![ROUTE, STATUS_ROUTE, WAIT_ROUTE, MCP_ROUTE].includes(route) || given.length !== expected.length || !timingSafeEqual(given, expected)) {
         res.writeHead(403).end(); req.resume(); return;
       }
       let body = '';
@@ -578,6 +647,10 @@ function createHub(options = {}) {
             applyUsage(data);
             // The status line script prints this; it has no translations of its own.
             res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }).end(JSON.stringify({ line: statusLineText(data) }));
+            held = true;
+          }
+          else if (route === MCP_ROUTE) {
+            res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }).end(JSON.stringify(useTool(data)));
             held = true;
           }
           else {
@@ -614,7 +687,7 @@ function createHub(options = {}) {
       onChange();
     });
   }
-  function stop() { for (const id of [...waiting.keys()]) release(id); for (const id of [...replies.keys()]) answer(id, ''); try { server?.closeAllConnections?.(); server?.close(); } catch {} server = null; listening = false; }
+  function stop() { saveUsage(); for (const id of [...waiting.keys()]) release(id); for (const id of [...replies.keys()]) answer(id, ''); try { server?.closeAllConnections?.(); server?.close(); } catch {} server = null; listening = false; }
 
   // One entry for the island: the session that needs you most first.
   let codexCache = false, geminiCache = false, cursorCache = false;
@@ -631,7 +704,8 @@ function createHub(options = {}) {
     const errText = serverErrorKey ? t(serverErrorKey, { port: activePort }) : serverError;
     const base = { provider: who.id, name: who.name, agent, kind: 'hooks', hooksInstalled: hooks, available,
       model: agent === 'claude' ? getModel() : '', modelNow: top?.modelName || '', canReply: false, questionId: '', error: errText,
-      usage: { fiveHour: live(usage.fiveHour, now), sevenDay: live(usage.sevenDay, now), context: top?.context ?? null, costUsd: top?.costUsd ?? usage.costUsd ?? null, tokens: top?.tokens ?? usage.tokens ?? null } };
+      usage: { fiveHour: live(usage.fiveHour, now), sevenDay: live(usage.sevenDay, now), context: top?.context ?? null, costUsd: top?.costUsd ?? null, tokens: top?.tokens ?? null },
+      ...(agent === 'claude' ? { spending: spending.view() } : {}) };
     if (!hooks || !listening) return { ...base, connected: false, state: 'disconnected', detail: t(hooks ? 'status.notActive' : 'status.notConnectedYet'), question: '', elapsed: 0, list: [] };
     const item = s => ({ id: s.id, project: s.project || who.name, state: s.state, detail: detailOf(s),
       elapsed: s.startedAt ? Math.floor(((s.endedAt || now) - s.startedAt) / 1000) : 0 });
@@ -656,6 +730,7 @@ function createHub(options = {}) {
   return { projects, start, stop, install, uninstall, installed, installCodex, uninstallCodex, codexInstalled, codexAvailable,
     installGemini, uninstallGemini, geminiInstalled, geminiAvailable,
     installCursor, uninstallCursor, cursorInstalled, cursorAvailable,
+    tools: () => ({ on: toolsWanted() }), setTools, useTool,
     history: () => history.slice(), view, apply, applyUsage, decide, decideMany, pendingRequests, seen, reply, answerQuestions, decidePlan, pidOf, forgetWindow, getModel, setModel, PORT };
 }
 
@@ -681,6 +756,14 @@ function toolKind(tool) {
   if (/^(Agent|Task)$/.test(tool)) return 'agent';
   return '';
 }
+/** For people: mcp__chrome-devtools__take_snapshot → "Chrome devtools". A server that is only a number goes by what it does. */
+function toolName(tool) {
+  const [, server, what] = /^mcp__(.+?)__(.+)$/.exec(tool) || [];
+  if (!server) return tool;
+  const nameless = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(server);
+  const words = (nameless ? what : server.replace(/^(claude_ai|plugin_[^_]+)_/, '')).replace(/[_-]+/g, ' ').trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : tool;
+}
 function toolLabelInfo(event, who = 'Claude') {
   const tool = String(event.tool_name || '');
   const file = event.tool_input?.file_path ? path.basename(String(event.tool_input.file_path)) : '';
@@ -691,7 +774,7 @@ function toolLabelInfo(event, who = 'Claude') {
   if (/^(WebSearch|WebFetch)$/.test(tool)) return { key: 'tools.live.searchingWeb', params: null };
   if (/^(Agent|Task)$/.test(tool)) return { key: 'tools.live.startingHelper', params: null };
   if (/^apply_patch$/i.test(tool)) return { key: 'tools.live.editingFiles', params: null };
-  return tool ? { key: 'tools.live.usingTool', params: { tool } } : { key: 'status.workingNamed', params: { name: who } };
+  return tool ? { key: 'tools.live.usingTool', params: { tool: toolName(tool) } } : { key: 'status.workingNamed', params: { name: who } };
 }
 function toolLabel(event, who = 'Claude') {
   const info = toolLabelInfo(event, who);

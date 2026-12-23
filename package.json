@@ -1,14 +1,20 @@
 {
   "name": "lumadock-assistant-electron",
-  "version": "1.3.0-beta.3",
+  "version": "2.0.0-beta.1",
   "description": "LumaDock: Dynamic Island for Windows, macOS, and Linux with native AI monitoring.",
   "main": "main.js",
   "scripts": {
-    "test": "node --test tests/monitor.test.cjs tests/windows-check.test.cjs tests/claude-code-hooks.test.cjs tests/extras.test.cjs tests/features.test.cjs tests/linux-helpers.test.cjs tests/darwin-helpers.test.cjs tests/usability.test.cjs tests/connections.test.cjs tests/app-registry.test.cjs tests/character-engine.test.cjs tests/updater.test.cjs tests/character-species.test.cjs tests/character-look.test.cjs tests/command-safety.test.cjs tests/shelf.test.cjs tests/settings.test.cjs tests/tools.test.cjs tests/live.test.cjs",
+    "test": "node --test tests/monitor.test.cjs tests/windows-check.test.cjs tests/claude-code-hooks.test.cjs tests/extras.test.cjs tests/features.test.cjs tests/linux-helpers.test.cjs tests/darwin-helpers.test.cjs tests/mac.test.cjs tests/mac-real.test.cjs tests/usability.test.cjs tests/connections.test.cjs tests/app-registry.test.cjs tests/character-engine.test.cjs tests/updater.test.cjs tests/character-species.test.cjs tests/character-look.test.cjs tests/command-safety.test.cjs tests/shelf.test.cjs tests/settings.test.cjs tests/tools.test.cjs tests/live.test.cjs tests/desk.test.cjs tests/agent-tools.test.cjs tests/usage-log.test.cjs tests/code.test.cjs tests/frame.test.cjs tests/ducking.test.cjs tests/num.test.cjs tests/song.test.cjs tests/sound.test.cjs tests/task-words.test.cjs tests/ollama.test.cjs tests/guide.test.cjs",
+    "check:names": "node --expose-internals scripts/dev/check-names.cjs",
+    "test:pictures": "node --test tests/ui/pictures.ui.cjs",
+    "pictures:approve": "node scripts/dev/approve-pictures.cjs",
+    "pictures:readme": "node scripts/dev/pictures.cjs",
     "test:ui": "node --test --test-concurrency=1 \"tests/ui/*.ui.cjs\"",
     "start": "electron .",
     "check:windows": "node src/main/check-windows.cjs",
     "build:mac-native": "bash scripts/mac/build-native.sh",
+    "mac:keys": "node scripts/mac/make-keys.cjs",
+    "mac:picture": "electron scripts/mac/dmg-picture.cjs",
     "vm:check": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/vm/check-vm-ready.ps1",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win nsis portable zip",
@@ -35,6 +41,7 @@
       "settings-app-preload.js",
       "mascot.html",
       "buddy.html",
+      "desk.html",
       "settings-app.html",
       "assets/**/*",
       "src/**/*"
@@ -44,9 +51,11 @@
       "src/native/**/*",
       "src/main/lumadock-reply.cjs",
       "src/main/lumadock-statusline.cjs",
+      "src/main/lumadock-mcp.cjs",
       "node_modules/@openai/codex/vendor/**/*",
       "node_modules/@openai/codex-*/**/*"
     ],
+    "afterPack": "scripts/ci/sign-mac-app.cjs",
     "win": {
       "icon": "assets/icon.ico",
       "target": [
@@ -69,36 +78,50 @@
       "icon": "assets/icon-512.png",
       "category": "public.app-category.productivity",
       "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "arm64",
-            "x64"
-          ]
-        },
-        {
-          "target": "zip",
-          "arch": [
-            "arm64",
-            "x64"
-          ]
-        }
+        "dmg",
+        "zip"
       ],
       "identity": null,
       "hardenedRuntime": false,
       "extendInfo": {
         "LSUIElement": true,
         "NSSupportsAutomaticGraphicsSwitching": true,
-        "NSScreenCaptureUsageDescription": "LumaDock uses Screen Recording to capture regions, pick colors, run OCR, and inspect windows with Buddy.",
-        "NSAppleEventsUsageDescription": "LumaDock uses Apple Events to detect active windows, jump to terminals, and control Spotify or Apple Music playback.",
-        "NSMicrophoneUsageDescription": "LumaDock monitors microphone activity indicators and can mute mic input during Presentation Shield.",
-        "NSCameraUsageDescription": "LumaDock displays privacy indicators when a camera is active or Mirror view is opened.",
-        "NSBluetoothAlwaysUsageDescription": "LumaDock reads connected Bluetooth headphone and accessory battery levels."
+        "NSScreenCaptureUsageDescription": "For cutting out a part of the screen, the colour picker, recording, and questions about a window.",
+        "NSAppleEventsUsageDescription": "For the volume of Spotify and Music in the mixer, and to turn them down while you are in a call.",
+        "NSMicrophoneUsageDescription": "For recording the screen together with your voice.",
+        "NSCameraUsageDescription": "For the mirror. Nothing is saved or sent.",
+        "NSBluetoothAlwaysUsageDescription": "To show the battery of connected headphones.",
+        "NSDownloadsFolderUsageDescription": "To show running downloads on the island."
       },
-      "artifactName": "LumaDock-${version}-mac-${arch}.${ext}"
+      "artifactName": "LumaDock-${version}-mac-${arch}.${ext}",
+      "extraResources": [
+        {
+          "from": "packaging/mac/tr.lproj",
+          "to": "tr.lproj"
+        }
+      ]
     },
     "dmg": {
-      "title": "LumaDock ${version}"
+      "title": "LumaDock ${version}",
+      "background": "packaging/mac/background.png",
+      "iconSize": 104,
+      "window": {
+        "width": 720,
+        "height": 500
+      },
+      "contents": [
+        {
+          "x": 190,
+          "y": 150,
+          "type": "file"
+        },
+        {
+          "x": 530,
+          "y": 150,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     },
     "linux": {
       "icon": "assets/icon-512.png",

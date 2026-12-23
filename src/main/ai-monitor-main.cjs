@@ -8,6 +8,7 @@ const { PROVIDERS, observe, Session, resolveNativeError } = require('./ai-monito
 const { createHub } = require('./claude-code-hooks.cjs');
 const { darwinFindWindowPid, darwinFocusPid } = require('./darwin-helpers.cjs');
 const { t, getLanguage, onLanguageChange } = require('../shared/i18n.cjs');
+const { nativeFile } = require('./bundled-runtime.cjs');
 
 class NativeWorker {
   constructor(options = {}) { this.spawn = options.spawn || spawn; this.platform = options.platform || process.platform; this.queue = Promise.resolve(); this.serial = 0; }
@@ -20,7 +21,7 @@ class NativeWorker {
     if (this.child) return;
     if (this.platform !== 'win32') throw new Error(t('monitor.errors.workerPlatform'));
     const executable = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-    const child = this.spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Mta', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '..', 'native', 'windows-ai-access.ps1')],
+    const child = this.spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Mta', '-ExecutionPolicy', 'Bypass', '-File', nativeFile('windows-ai-access.ps1')],
       { windowsHide: true, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
     this.child = child; this.decoder = new StringDecoder('utf8'); this.buffer = ''; this.stderr = '';
     child.stdout.on('data', data => {
@@ -144,13 +145,14 @@ function setup(electron, options = {}) {
   };
   // Coding agents report status via hooks (tests pass no hub).
   const hub = options.hub !== undefined ? options.hub : options.worker ? null : createHub({
-    userData: app.getPath('userData'), onChange: () => emit(), onFinish: session => notifyHook(session), resolvePid: windowPidOf });
+    userData: app.getPath('userData'), onChange: () => emit(), onFinish: session => notifyHook(session), resolvePid: windowPidOf,
+    onTool: what => { for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed() && trusted({ sender: win.webContents })) win.webContents.send('ai-monitor:agent-tool', what); } });
   const view = () => ({ ok: true, available: process.platform === 'win32' || Boolean(options.worker), chatSoon,
     providers: [...Object.keys(PROVIDERS).map(provider => (!chatSoon && sessions.get(provider)?.public()) ||
       { provider, name: PROVIDERS[provider].name, state: 'disconnected', connected: false, soon: chatSoon, detail: t(chatSoon ? 'monitor.soon' : 'monitor.connectChat'), question: '', elapsed: 0, canReply: false }),
     ...(hub ? [hub.view('claude'), hub.view('codex'), hub.view('gemini'), hub.view('cursor')] : [])],
     // the last jobs across coding agents, so a quiet page still shows what they did for you
-    history: (hub?.history?.() || []).slice(0, 12).map(h => ({ at: h.at, agent: h.agent, project: h.project, prompt: String(h.prompt || '').slice(0, 300), result: h.result, files: h.files, seconds: h.seconds, tokens: h.tokens, costUsd: h.costUsd })) });
+    history: (hub?.history?.() || []).slice(0, 12).map(h => ({ at: h.at, agent: h.agent, project: h.project, prompt: String(h.prompt || '').slice(0, 300), said: h.said || '', result: h.result, files: h.files, seconds: h.seconds, tokens: h.tokens, costUsd: h.costUsd })) });
   const emit = () => {
     const v = view();
     const asking = (v.providers || []).some(p => p.state === 'question' || p.permission || p.ask || p.plan);
@@ -327,6 +329,8 @@ function setup(electron, options = {}) {
       hub[op]();
       return view();
     },
+    'ai-monitor:tools-get': async () => ({ ok: true, on: Boolean(hub?.tools().on) }),
+    'ai-monitor:tools-set': async payload => { if (!hub) throw new Error(t('monitor.errors.notAvailable')); return hub.setTools(payload?.on === true); },
     'ai-monitor:hooks-answer': async payload => {
       if (!hub) throw new Error(t('monitor.errors.notAvailable'));
       hub.answerQuestions(String(payload?.sessionId || ''), payload?.answers || {}); return view();

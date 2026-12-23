@@ -1,0 +1,7 @@
+/* What macOS shows in its own permission windows on a Turkish Mac (English: package.json, build.mac.extendInfo) */
+"NSScreenCaptureUsageDescription" = "Ekrandan kesmek, renk seçmek, kayıt almak ve bir pencere hakkında soru sormak için.";
+"NSAppleEventsUsageDescription" = "Mikserde Spotify ve Müzik'in sesini ayarlamak ve görüşme sırasında kısmak için.";
+"NSMicrophoneUsageDescription" = "Ekranı kendi sesinizle birlikte kaydederken.";
+"NSCameraUsageDescription" = "Ayna için. Hiçbir şey kaydedilmez veya gönderilmez.";
+"NSDownloadsFolderUsageDescription" = "Süren indirmeleri adada göstermek için.";
+"NSBluetoothAlwaysUsageDescription" = "Bağlı kulaklıkların pilini göstermek için.";

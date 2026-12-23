@@ -70,7 +70,8 @@ test('calendar ICS parser extracts meeting URLs and ignores unsafe schemes', () 
 });
 
 test('settings-app URL allowlist & semver comparison behave securely', () => {
-  const { isAllowedExternalUrl, compareVersions } = require(path.join(ROOT, 'src', 'main', 'settings-app-main.cjs'));
+  const { isAllowedExternalUrl } = require(path.join(ROOT, 'src', 'main', 'settings-app-main.cjs'));
+  const { compareVersions } = require(path.join(ROOT, 'src', 'main', 'updater.cjs'));
   assert.equal(isAllowedExternalUrl('https://github.com/WhoIsMrSentry/LumaDock/releases'), true);
   assert.equal(isAllowedExternalUrl('https://lumadock.app/docs'), true);
   assert.equal(isAllowedExternalUrl('https://github.com/WhoIsMrSentry/LumaDockEvil'), false);
@@ -464,11 +465,11 @@ test('all C#/PowerShell native AI monitor exceptions map to localized EN/TR keys
 
 test('packaging metadata includes all renderers/preloads, distinct Windows .exe artifacts, and macOS dmg/zip targets', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  for (const requiredFile of ['main.js', 'preload.js', 'buddy-preload.js', 'settings-app-preload.js', 'mascot.html', 'buddy.html', 'settings-app.html']) {
+  for (const requiredFile of ['main.js', 'preload.js', 'buddy-preload.js', 'settings-app-preload.js', 'mascot.html', 'buddy.html', 'desk.html', 'settings-app.html']) {
     assert.ok(pkg.build.files.includes(requiredFile), `package.json build.files must include ${requiredFile}`);
   }
   assert.notEqual(pkg.build.nsis?.artifactName, pkg.build.portable?.artifactName, 'nsis and portable must not overwrite the same .exe name');
-  const macTargets = (pkg.build.mac?.target || []).map(t => t.target);
+  const macTargets = pkg.build.mac?.target || [];
   assert.ok(macTargets.includes('dmg'));
   assert.ok(macTargets.includes('zip'));
 });
@@ -665,7 +666,7 @@ test('content detective classifies developer/clipboard patterns cleanly & skips 
 });
 
 test('pure Node ZIP builder generates valid PKZIP archives', async () => {
-  const { createZipBuffer, createZipFromPaths } = require(path.join(ROOT, 'src/main/zip-and-media.cjs'));
+  const { createZipBuffer, createZipFromPaths } = require(path.join(ROOT, 'src/main/zip-files.cjs'));
   const rawBuf = createZipBuffer([{ name: 'hello.txt', data: Buffer.from('Merhaba LumaDock!', 'utf8') }]);
   assert.equal(rawBuf.readUInt32LE(0), 0x04034b50);
   assert.ok(rawBuf.includes(Buffer.from('hello.txt', 'utf8')));
@@ -728,7 +729,7 @@ test('Studio, Relay and the shelf can add and delete, avoid emojis, and support 
   for (const call of ['profilesSave', 'profilesDel', 'workspaceDelete', 'watchdogSave', 'watchdogDelete']) assert.ok(studioUi.includes(`'${call}'`), `Studio and Relay must offer ${call}`);
   assert.ok(/vaultPromptSave/.test(shelfUi) && /vaultPromptDel/.test(shelfUi), 'the shelf must support Prompt template add/delete');
   assert.ok(/__lumadockTools = \{ open: \(view, tab, qrText\)/.test(shelfUi), 'the shelf must open directly on one of its tabs');
-  assert.ok(/__lumadockConvertWebp/.test(studioUi) && /__lumadockConvertWebp/.test(shelfUi), 'shelf quick image/EXIF converters must be wired');
+  assert.ok(/__lumadockShelf\.convert\(/.test(studioUi) && /mediaRead/.test(shelfUi) && /mediaSave/.test(shelfUi), 'shelf quick image/EXIF converters must be wired');
 
   const emojiRe = /[\u{1F300}-\u{1FAFF}]/u;
   for (const [name, src] of [['dock-studio-ui', studioUi], ['shelf-ui', shelfUi], ['pages', pages]]) {
@@ -797,7 +798,7 @@ test('power-tools-main generates RFC 6238 TOTP, parses otpauth URIs, generates p
 
 test('platform polish: PrintScreen exclusion, dark scrollbars, zero emojis, unlocked custom Buddy, menu clarity and empty-state discoverability', () => {
   const psVol = fs.readFileSync(path.join(ROOT, 'src/native/volume-watch.ps1'), 'utf8');
-  const mainJs = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
+  const mainJs = fs.readFileSync(path.join(ROOT, 'src/main/mascot-window.cjs'), 'utf8');
   const pagesUi = fs.readFileSync(path.join(ROOT, 'src/ui/pages-ui.js'), 'utf8');
   const mascot = fs.readFileSync(path.join(ROOT, 'mascot.html'), 'utf8');
   const buddy = fs.readFileSync(path.join(ROOT, 'buddy.html'), 'utf8');
@@ -893,34 +894,10 @@ test('dev-kit cron explainer, regex tester, encrypted vault backup and smart cli
   assert.ok(['AA', 'AAA', 'Low'].includes(colorClip.meta.wcag));
 });
 
-test('IPC contracts, updater fail-closed checksum, public GitHub calendar parser and layout consolidation pass', async () => {
+test('IPC contracts, public GitHub calendar parser and layout consolidation pass', async () => {
   const os = require('node:os');
-  const crypto = require('node:crypto');
   const { parsePublicContributionsHtml, setupGitHub } = require(path.join(ROOT, 'src/main/github-main.cjs'));
   const { setupPowerTools, validateSshTunnelSpec } = require(path.join(ROOT, 'src/main/power-tools-main.cjs'));
-  const { verifyInstallerChecksum } = require(path.join(ROOT, 'src/main/settings-app-main.cjs'));
-
-  // 1. Fail-closed updater checksum verification
-  const payload = Buffer.from('fake-installer-binary');
-  const sha = crypto.createHash('sha256').update(payload).digest('hex');
-  assert.equal(await verifyInstallerChecksum({
-    buf: payload,
-    installerAsset: { name: 'LumaDock-Setup.exe', digest: `sha256:${sha}` },
-    assets: []
-  }), true);
-  await assert.rejects(
-    () => verifyInstallerChecksum({ buf: payload, installerAsset: { name: 'LumaDock-Setup.exe' }, assets: [] }),
-    /checksum|doğrulama toplamı/i
-  );
-  await assert.rejects(
-    () => verifyInstallerChecksum({
-      buf: payload,
-      installerAsset: { name: 'LumaDock-Setup.exe' },
-      assets: [{ name: 'SHA256SUMS.txt', url: 'https://example.com/SHA256SUMS.txt' }],
-      fetchText: async () => { throw new Error('network down'); }
-    }),
-    /checksum|doğrulama toplamı/i
-  );
 
   // 2. GitHub public HTML contributions parser
   const cal = parsePublicContributionsHtml(

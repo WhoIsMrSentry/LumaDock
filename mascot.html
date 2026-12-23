@@ -45,50 +45,6 @@ canvas {
    type, select, backspace, Ctrl+A, etc. normally.
 ========================================================= */
 
-#project-query {
-  position: absolute;
-
-  z-index: 20;
-
-  display: none;
-
-  height: 34px;
-
-  border: 1px solid rgba(255,255,255,.09);
-
-  border-radius: 17px;
-
-  outline: none;
-
-  background:
-    #151a15;
-
-  color:
-    #f2f5f0;
-
-  padding:
-    0 15px;
-
-  font:
-    500 11px "Inter Variable", "Segoe UI", system-ui, sans-serif;
-
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.025);
-}
-
-#project-query::placeholder {
-  color:
-    #6f796d;
-}
-
-#project-query:focus {
-  border-color:
-    rgba(198,233,148,.42);
-
-  background:
-    #181e18;
-}
-
 </style>
 <!-- LumaDock design system: tokens, components (DOM pages opt in with class="ld") -->
 <link rel="stylesheet" href="./src/ui/ds/tokens.css">
@@ -102,21 +58,15 @@ canvas {
 <canvas id="canvas"></canvas>
 
 
-<input
-  id="project-query"
-  type="text"
-  autocomplete="off"
-  spellcheck="false"
-  placeholder="What do you want to find in this project?"
-  data-i18n-placeholder="project.queryPlaceholder"
->
-
 
 <script src="./src/ui/i18n-ui.js"></script>
 <script src="./src/ui/ds/icons.js"></script>
 <script src="./src/ui/ds/components.js"></script>
 <script src="./src/ui/app-registry.js"></script>
 <script src="./src/ui/apps.js"></script>
+<script src="./src/ui/frame.js"></script>
+<script src="./src/ui/num.js"></script>
+<script src="./src/ui/song-clock.js"></script>
 <script src="./src/ui/character/core.js"></script>
 <script src="./src/ui/character/engine.js"></script>
 <script src="./src/ui/character/draw.js"></script>
@@ -141,12 +91,6 @@ const canvas =
 const ctx =
   canvas.getContext(
     '2d'
-  );
-
-
-const projectInput =
-  document.getElementById(
-    'project-query'
   );
 
 
@@ -183,17 +127,12 @@ const UI = {
   PROJECT_H:
     270,
 
+  // pages that do not say how high they are
   PROMPT_H:
     156,
 
   SPOTIFY_H:
     196,
-
-  HOME_BODY:
-    62,
-
-  OVERVIEW_BODY:
-    70,
 
   COMPACT_BODY:
     30,
@@ -201,20 +140,11 @@ const UI = {
   NORMAL_PEEK_DELAY:
     330,
 
-  NORMAL_LEAVE_DELAY:
-    220,
-
   HOME_LEAVE_DELAY:
     450,
 
   VIEW_LEAVE_DELAY:
-    2500,
-
-  SPOTIFY_COLLAPSE_DELAY:
-    240,
-
-  SPOTIFY_EXPAND_DELAY:
-    90
+    2500
 };
 
 
@@ -460,129 +390,14 @@ let leaveStartedAt =
   null;
 
 
+// opened from somewhere else (the character on the taskbar): time for your mouse to get here
+let keepOpenUntil = 0;
+window.__lumadockKeepOpen = ms => { keepOpenUntil = performance.now() + ms; };
 let lastActivity =
   performance.now();
 
 
 let hit = {};
-
-
-// ============================================================
-// PROJECT MODE
-// ============================================================
-
-let projectState = {
-  ok:
-    true,
-
-  selected:
-    false
-};
-
-
-let projectLoading =
-  false;
-
-
-let projectError =
-  '';
-
-
-let projectSearchLoading =
-  false;
-
-
-let projectSearchError =
-  '';
-
-
-let projectSearchResults =
-  [];
-
-
-let projectSearchMeta =
-  null;
-
-
-let projectSelectedResult =
-  null;
-
-
-let projectReadLoading =
-  false;
-
-
-let projectReadData =
-  null;
-
-
-let projectInputBounds =
-  null;
-
-
-let projectInputFocused =
-  false;
-
-
-// ============================================================
-// PROJECT INPUT EVENTS
-// ============================================================
-
-projectInput.addEventListener(
-  'focus',
-
-  () => {
-    projectInputFocused =
-      true;
-
-
-    lastActivity =
-      performance.now();
-
-
-    sendInteractive(
-      true
-    );
-  }
-);
-
-
-projectInput.addEventListener(
-  'blur',
-
-  () => {
-    projectInputFocused =
-      false;
-  }
-);
-
-
-projectInput.addEventListener(
-  'keydown',
-
-  async event => {
-    if (
-      event.key ===
-      'Enter'
-    ) {
-      event.preventDefault();
-
-
-      await performProjectSearch();
-    }
-
-
-    if (
-      event.key ===
-      'Escape'
-    ) {
-      event.preventDefault();
-
-
-      projectInput.blur();
-    }
-  }
-);
 
 
 // ============================================================
@@ -599,33 +414,8 @@ let ghostLookY =
 let angry =
   0;
 
-let angryUntil =
-  0;
-
 
 let dizzy =
-  0;
-
-let dizzyUntil =
-  0;
-
-
-let sleepy =
-  0;
-
-
-let clicks =
-  [];
-
-
-let movement =
-  [];
-
-
-let danceEnergy =
-  0;
-
-let dancePhase =
   0;
 
 
@@ -1043,7 +833,11 @@ function targetHeight() {
 
 
 let buddyBurst = { until: 0, startedAt: 0, kind: '', label: '', color: '' };
+window.__lumadockNoBurst = () => { buddyBurst.until = 0; };
+/** The small island has words in it (an agent at work, the computer's numbers). */
+window.__lumadockRestWords = () => (buddyBurst.until > performance.now() && Boolean(buddyBurst.label)) || Boolean(window.__lumadockPrefs?.()?.miniHud);
 window.__lumadockBuddyBurst = (kind = 'happy', label = '', durationMs = 5000, color = '') => {
+  if (window.__lumadockCarried?.() && !label) return; // nobody there to glow
   const now = performance.now();
   buddyBurst = {
     startedAt: now,
@@ -1053,6 +847,18 @@ window.__lumadockBuddyBurst = (kind = 'happy', label = '', durationMs = 5000, co
     color: String(color || '')
   };
 };
+
+/** Who says what in the small island: first the character, then the words, and an island just wide enough for both.
+ *  While the character is on your taskbar, a dot in the colour of the news stands in its place. */
+function burstLayout() {
+  if (!buddyBurst.label) return null;
+  const away = Boolean(window.__lumadockCarried?.()), privacy = window.__lumadockPrivacy?.() || {}, dots = (privacy.mic ? 10 : 0) + (privacy.cam ? 10 : 0);
+  const size = Math.round(34 * (window.__lumadockCharacter?.size?.().small || 1) + 18), half = away ? 4 : Math.round(size * 0.6); // (ears and a hat are wider than its body)
+  ctx.save(); ctx.font = '700 12px "Inter Variable","Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
+  const words = Math.ceil(ctx.measureText(buddyBurst.label).width); ctx.restore();
+  const middle = (away ? 18 : 12) + half, text = middle + half + (away ? 10 : 8), room = Math.min(words + 2, 230);
+  return { away, middle, text, room, width: Math.max(away ? 150 : 204, text + room + 20 + dots), height: away ? UI.BAR_H : 68 };
+}
 
 function modeTarget(
   targetMode
@@ -1080,11 +886,8 @@ function modeTarget(
           radius: notchRad
         };
       }
-      return {
-        width: buddyBurst.label ? 286 : 204,
-        height: 68,
-        radius: 28
-      };
+      const said = burstLayout();
+      return said ? { width: said.width, height: said.height, radius: Math.min(28, said.height / 2) } : { width: 204, height: 68, radius: 28 };
     }
     const fsQuiet = Boolean(window.__lumadockFullscreenActive && prefs.fullscreenQuiet !== false);
     const hudOn = !fsQuiet && Boolean(prefs.miniHud);
@@ -1166,6 +969,8 @@ function setMode(
   next,
   playSound = true
 ) {
+  ld.frame.hurry();
+
   const target =
     modeTarget(
       next
@@ -1295,73 +1100,22 @@ function updateTransition(
 // DRAW HELPERS
 // ============================================================
 
-function islandPath(
-  x,
-  y,
-  width,
-  height,
-  radius
-) {
-  radius = Math.max(0, Math.min(radius || 0, (width || 0) / 2, Math.max(0, (height || 0) - 1)));
+/** A gap above the island: it hangs free, so its upper corners are round too. Without one it grows out of the screen's edge. */
+const floating = () => Number(window.__lumadockPrefs?.()?.topOffset) > 0;
+
+function islandPath(x, y, width, height, radius, top = floating() ? radius : 0) {
+  width = Math.max(0, width || 0); height = Math.max(0, height || 0);
+  const r = Math.max(0, Math.min(radius || 0, width / 2, top ? height / 2 : height - 1)), u = Math.min(r, Math.max(0, top || 0));
+  const right = x + width, bottom = y + height;
   ctx.beginPath();
-
-
-  ctx.moveTo(
-    x,
-    y
-  );
-
-
-  ctx.lineTo(
-    x +
-    width,
-    y
-  );
-
-
-  ctx.lineTo(
-    x +
-    width,
-    y +
-    height -
-    radius
-  );
-
-
-  ctx.quadraticCurveTo(
-    x +
-    width,
-    y +
-    height,
-
-    x +
-    width -
-    radius,
-    y +
-    height
-  );
-
-
-  ctx.lineTo(
-    x +
-    radius,
-    y +
-    height
-  );
-
-
-  ctx.quadraticCurveTo(
-    x,
-    y +
-    height,
-
-    x,
-    y +
-    height -
-    radius
-  );
-
-
+  ctx.moveTo(x + u, y);
+  ctx.lineTo(right - u, y);
+  if (u) ctx.quadraticCurveTo(right, y, right, y + u);
+  ctx.lineTo(right, bottom - r);
+  ctx.quadraticCurveTo(right, bottom, right - r, bottom);
+  ctx.lineTo(x + r, bottom);
+  ctx.quadraticCurveTo(x, bottom, x, bottom - r);
+  if (u) { ctx.lineTo(x, y + u); ctx.quadraticCurveTo(x, y, x + u, y); }
   ctx.closePath();
 }
 
@@ -1464,237 +1218,6 @@ function text(
     x,
     y
   );
-}
-
-
-function codeText(
-  value,
-  x,
-  y,
-  size = 9,
-  color = '#d5ddd2',
-  maxWidth = null
-) {
-  ctx.font =
-    `${size}px Consolas, monospace`;
-
-
-  ctx.fillStyle =
-    color;
-
-
-  ctx.textAlign =
-    'left';
-
-
-  ctx.textBaseline =
-    'alphabetic';
-
-
-  let content =
-    String(
-      value ??
-      ''
-    )
-      .replace(
-        /\t/g,
-        '  '
-      );
-
-
-  if (
-    maxWidth
-  ) {
-    while (
-      content.length >
-        1 &&
-      ctx.measureText(
-        content
-      ).width >
-        maxWidth
-    ) {
-      content =
-        content.slice(
-          0,
-          -2
-        ) +
-        '…';
-    }
-  }
-
-
-  ctx.fillText(
-    content,
-    x,
-    y
-  );
-}
-
-
-// ============================================================
-// SPEAKER
-// ============================================================
-
-function drawSpeakerIcon(
-  x,
-  y,
-  muted = false
-) {
-  ctx.save();
-
-
-  ctx.strokeStyle =
-    '#d8e2d4';
-
-
-  ctx.fillStyle =
-    '#d8e2d4';
-
-
-  ctx.lineWidth =
-    1.5;
-
-
-  ctx.lineCap =
-    'round';
-
-
-  ctx.lineJoin =
-    'round';
-
-
-  ctx.beginPath();
-
-
-  ctx.moveTo(
-    x -
-    8,
-    y -
-    3
-  );
-
-
-  ctx.lineTo(
-    x -
-    4,
-    y -
-    3
-  );
-
-
-  ctx.lineTo(
-    x +
-    1,
-    y -
-    7
-  );
-
-
-  ctx.lineTo(
-    x +
-    1,
-    y +
-    7
-  );
-
-
-  ctx.lineTo(
-    x -
-    4,
-    y +
-    3
-  );
-
-
-  ctx.lineTo(
-    x -
-    8,
-    y +
-    3
-  );
-
-
-  ctx.closePath();
-
-
-  ctx.fill();
-
-
-  if (
-    muted
-  ) {
-    ctx.beginPath();
-
-
-    ctx.moveTo(
-      x +
-      5,
-      y -
-      5
-    );
-
-
-    ctx.lineTo(
-      x +
-      11,
-      y +
-      5
-    );
-
-
-    ctx.moveTo(
-      x +
-      11,
-      y -
-      5
-    );
-
-
-    ctx.lineTo(
-      x +
-      5,
-      y +
-      5
-    );
-
-
-    ctx.stroke();
-
-  } else {
-    ctx.beginPath();
-
-
-    ctx.arc(
-      x +
-      1,
-      y,
-      5,
-      -0.75,
-      0.75
-    );
-
-
-    ctx.stroke();
-
-
-    ctx.beginPath();
-
-
-    ctx.arc(
-      x +
-      1,
-      y,
-      9,
-      -0.72,
-      0.72
-    );
-
-
-    ctx.stroke();
-  }
-
-
-  ctx.restore();
 }
 
 
@@ -1826,10 +1349,14 @@ function lumadockColorRgba(c, alpha) {
   return c;
 }
 
+/** The middle of the island in its window. "Left" and "right" (Settings) mean its edge stays there and it grows to the other side. */
+function islandCenter(width = visual.width) {
+  const side = window.__lumadockPrefs?.()?.alignment, gap = (innerWidth - UI.EXPANDED_W) / 2;
+  return side === 'left' ? gap + width / 2 : side === 'right' ? innerWidth - gap - width / 2 : innerWidth / 2;
+}
+
 function drawIsland() {
-  const centerX =
-    innerWidth /
-    2;
+  const centerX = islandCenter();
 
 
   const x =
@@ -1891,6 +1418,11 @@ function drawIsland() {
 
   ctx.fill();
   ctx.restore();
+  if (floating()) { // the window ends where the island begins, so the glow fades out before it gets there
+    const fade = ctx.createLinearGradient(0, 0, 0, 22); fade.addColorStop(0, '#000'); fade.addColorStop(1, 'transparent');
+    ctx.save(); islandPath(x, 0, visual.width, visual.height, visual.radius); ctx.rect(0, 0, innerWidth, 22); ctx.clip('evenodd');
+    ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = fade; ctx.fillRect(0, 0, innerWidth, 22); ctx.restore();
+  }
 
   // Dynamic ambient aurora + weather particle layer clipped strictly inside the island shell
   ctx.save();
@@ -1953,13 +1485,9 @@ function drawIsland() {
   ctx.restore();
 
   // Dynamic notch border stroke
-  islandPath(
-    x,
-    0,
-    visual.width,
-    visual.height,
-    visual.radius
-  );
+  const rim = floating() ? 0.5 : 0;
+  islandPath(x, rim, visual.width, visual.height - rim, visual.radius);
+
 
   const edge = ctx.createLinearGradient(x, 0, x + visual.width, visual.height);
   if (glow && styleKind !== 'obsidian') {
@@ -2048,333 +1576,14 @@ function contentRect() {
 // HEADER
 // ============================================================
 
-function drawHeader(
-  alpha
-) {
-  const left =
-    islandBounds.x;
-
-
-  const right =
-    islandBounds.x +
-    islandBounds.width;
-
-
-  ctx.save();
-
-
-  ctx.globalAlpha =
-    alpha;
-
-
-  ctx.strokeStyle =
-    'rgba(255,255,255,.055)';
-
-
-  ctx.beginPath();
-
-
-  ctx.moveTo(
-    left +
-    12,
-    35
-  );
-
-
-  ctx.lineTo(
-    right -
-    12,
-    35
-  );
-
-
-  ctx.stroke();
-
-
-  const homeX =
-    left +
-    27;
-
-
-  text(
-    '⌂',
-    homeX,
-    22,
-    15,
-    '#dce4d9',
-    600,
-    'center'
-  );
-
-
-  const appsX =
-    left +
-    63;
-
-
-  text(
-    '+',
-    appsX,
-    23,
-    18,
-    '#dce4d9',
-    600,
-    'center'
-  );
-
-
-  const soundX =
-    right -
-    68;
-
-
-  drawSpeakerIcon(
-    soundX,
-    17,
-    !soundEnabled
-  );
-
-
-  const settingsX =
-    right -
-    30;
-
-
-  text(
-    '⚙',
-    settingsX,
-    21,
-    13,
-    '#dce4d9',
-    600,
-    'center'
-  );
-
-
-  if (
-    alpha >
-    0.85
-  ) {
-    hit.home = {
-      x:
-        homeX -
-        16,
-
-      y:
-        2,
-
-      width:
-        32,
-
-      height:
-        30
-    };
-
-
-    hit.sound = {
-      x:
-        soundX -
-        16,
-
-      y:
-        1,
-
-      width:
-        32,
-
-      height:
-        31
-    };
-
-
-    hit.settings = {
-      x:
-        settingsX -
-        15,
-
-      y:
-        2,
-
-      width:
-        30,
-
-      height:
-        30
-    };
-  }
-
-
-  ctx.restore();
-}
-
-
-// ============================================================
-// BUTTON
-// ============================================================
-
-function button(
-  x,
-  y,
-  width,
-  label,
-  key,
-  primary = false
-) {
-  const bounds = {
-    x,
-    y,
-    width,
-
-    height:
-      30
-  };
-
-
-  const over =
-    inside(
-      pointer.x,
-      pointer.y,
-      bounds
-    );
-
-
-  box(
-    x,
-    y,
-    width,
-    30,
-    15,
-
-    primary
-      ?
-        over
-          ?
-            '#d4f6a5'
-          :
-            '#c6e994'
-      :
-        over
-          ?
-            '#222822'
-          :
-            '#171c17'
-  );
-
-
-  text(
-    label,
-    x +
-    width /
-    2,
-    y +
-    20,
-    10,
-
-    primary
-      ?
-        '#12180f'
-      :
-        '#dce4da',
-
-    600,
-    'center'
-  );
-
-
-  hit[
-    key
-  ] =
-    bounds;
-}
+function drawHeader() {} // src/ui/icons-ui.js
 
 
 // ============================================================
 // PILL
 // ============================================================
 
-function pill(
-  x,
-  y,
-  width,
-  icon,
-  label,
-  key
-) {
-  const bounds = {
-    x,
-    y,
-    width,
-
-    height:
-      34
-  };
-
-
-  const over =
-    inside(
-      pointer.x,
-      pointer.y,
-      bounds
-    );
-
-
-  box(
-    x,
-    y,
-    width,
-    34,
-    17,
-
-    over
-      ?
-        '#202620'
-      :
-        '#151915'
-  );
-
-
-  box(
-    x +
-    5,
-    y +
-    5,
-    24,
-    24,
-    12,
-    '#232a22'
-  );
-
-
-  text(
-    icon,
-    x +
-    17,
-    y +
-    22,
-    12,
-    '#dcefcf',
-    600,
-    'center'
-  );
-
-
-  text(
-    label,
-    x +
-    38,
-    y +
-    22,
-    10,
-    '#dde4da',
-    500
-  );
-
-
-  hit[
-    key
-  ] =
-    bounds;
-}
+ // the buttons on the right of the header: src/ui/icons-ui.js
 
 
 // ============================================================
@@ -2386,1027 +1595,10 @@ function drawHome() {}
 
 
 // ============================================================
-// PROJECT LOAD
-// ============================================================
-
-async function loadProject() {
-  projectLoading =
-    true;
-
-
-  projectError =
-    '';
-
-
-  try {
-    const result =
-      await window.lumadock
-        .projectGet();
-
-
-    projectState =
-      result ||
-      {
-        ok:
-          false,
-
-        selected:
-          false
-      };
-
-
-    if (
-      !projectState.ok
-    ) {
-      projectError =
-        projectState.error ||
-        __t('project.errors.loadFailed');
-    }
-
-  } catch {
-    projectError =
-      __t('project.errors.loadFailed');
-  }
-
-
-  projectLoading =
-    false;
-}
-
-
-async function chooseProject() {
-  projectLoading =
-    true;
-
-
-  projectError =
-    '';
-
-
-  projectSearchResults =
-    [];
-
-
-  projectReadData =
-    null;
-
-
-  try {
-    const result =
-      await window.lumadock
-        .projectChoose();
-
-
-    if (
-      result?.cancelled
-    ) {
-      projectLoading =
-        false;
-
-      return;
-    }
-
-
-    projectState =
-      result;
-
-
-    if (
-      !result?.ok
-    ) {
-      projectError =
-        result?.error ||
-        __t('project.errors.folderOpenFailed');
-    }
-
-  } catch {
-    projectError =
-      __t('project.errors.folderOpenFailed');
-  }
-
-
-  projectLoading =
-    false;
-}
-
-
-async function rescanProject() {
-  projectLoading =
-    true;
-
-
-  projectError =
-    '';
-
-
-  try {
-    const result =
-      await window.lumadock
-        .projectRescan();
-
-
-    projectState =
-      result;
-
-
-    if (
-      !result?.ok
-    ) {
-      projectError =
-        result?.error ||
-        __t('project.errors.rescanFailed');
-    }
-
-  } catch {
-    projectError =
-      __t('project.errors.rescanFailed');
-  }
-
-
-  projectLoading =
-    false;
-}
-
-
-// ============================================================
-// PROJECT SEARCH
-// ============================================================
-
-async function performProjectSearch() {
-  const query =
-    projectInput.value
-      .trim();
-
-
-  if (
-    !query
-  ) {
-    projectSearchError =
-      __t('project.errors.typeSearchFirst');
-
-    return;
-  }
-
-
-  projectSearchLoading =
-    true;
-
-
-  projectSearchError =
-    '';
-
-
-  projectSearchResults =
-    [];
-
-
-  projectReadData =
-    null;
-
-
-  projectSelectedResult =
-    null;
-
-
-  try {
-    const result =
-      await window.lumadock
-        .projectSearch(
-          query
-        );
-
-
-    if (
-      !result?.ok
-    ) {
-      projectSearchError =
-        result?.error ||
-        __t('project.errors.searchFailed');
-
-    } else {
-      projectSearchResults =
-        result.results ||
-        [];
-
-
-      projectSearchMeta =
-        result;
-
-
-      if (
-        projectSearchResults.length ===
-        0
-      ) {
-        projectSearchError =
-          __t('project.errors.noRelevantResults');
-      }
-    }
-
-  } catch {
-    projectSearchError =
-      __t('project.errors.searchError');
-  }
-
-
-  projectSearchLoading =
-    false;
-}
-
-
-// ============================================================
-// PROJECT READ
-// ============================================================
-
-async function openProjectResult(
-  result
-) {
-  if (
-    !result
-  ) {
-    return;
-  }
-
-
-  projectInput.blur();
-
-
-  projectReadLoading =
-    true;
-
-
-  projectReadData =
-    null;
-
-
-  projectSelectedResult =
-    result;
-
-
-  const line =
-    result.matches?.[0]
-      ?.line ||
-    1;
-
-
-  try {
-    const read =
-      await window.lumadock
-        .projectRead(
-          result.file,
-          line
-        );
-
-
-    if (
-      !read?.ok
-    ) {
-      projectSearchError =
-        read?.error ||
-        __t('project.errors.fileReadError');
-
-    } else {
-      projectReadData =
-        read;
-    }
-
-  } catch {
-    projectSearchError =
-      __t('project.errors.fileReadError');
-  }
-
-
-  projectReadLoading =
-    false;
-}
-
-
-// ============================================================
 // PROJECT DRAW
 // ============================================================
 
-function drawProject(
-  content
-) {
-  projectInputBounds =
-    null;
-
-
-  const ghostX =
-    content.x +
-    43;
-
-
-  const ghostY =
-    content.y +
-    content.height /
-    2;
-
-
-  drawGhost(
-    ghostX,
-    ghostY,
-    58
-  );
-
-
-  hit.ghost = {
-    x:
-      ghostX -
-      40,
-
-    y:
-      ghostY -
-      36,
-
-    width:
-      80,
-
-    height:
-      72
-  };
-
-
-  const startX =
-    content.x +
-    92;
-
-
-  const right =
-    content.x +
-    content.width;
-
-
-  const width =
-    right -
-    startX;
-
-
-  text(
-    'Project',
-    startX,
-    content.y +
-    20,
-    16,
-    '#fff',
-    600
-  );
-
-
-  if (
-    projectLoading
-  ) {
-    text(
-      'Project scannen...',
-      startX,
-      content.y +
-      53,
-      11,
-      '#aeb8ab',
-      500
-    );
-
-
-    return;
-  }
-
-
-  if (
-    projectError
-  ) {
-    text(
-      projectError,
-      startX,
-      content.y +
-      50,
-      10,
-      '#ff9090',
-      500,
-      'left',
-      width
-    );
-
-
-    button(
-      startX,
-      content.y +
-      72,
-      125,
-      __t('project.otherFolderBtn'),
-      'projectChoose',
-      true
-    );
-
-
-    return;
-  }
-
-
-  if (
-    !projectState
-      ?.selected
-  ) {
-    text(
-      __t('project.noFolderChosen'),
-      startX,
-      content.y +
-      50,
-      12,
-      '#dde5da',
-      600
-    );
-
-
-    text(
-      __t('project.chooseHint'),
-      startX,
-      content.y +
-      70,
-      9,
-      '#818b7f'
-    );
-
-
-    button(
-      startX,
-      content.y +
-      92,
-      135,
-      __t('project.chooseFolderBtn'),
-      'projectChoose',
-      true
-    );
-
-
-    return;
-  }
-
-
-  if (
-    projectReadLoading
-  ) {
-    text(
-      projectSelectedResult
-        ?.file ||
-      __t('project.openingFile'),
-
-      startX,
-      content.y +
-      48,
-      11,
-      '#dce5d9',
-      600
-    );
-
-
-    text(
-      __t('project.loadingLocalCode'),
-      startX,
-      content.y +
-      70,
-      9,
-      '#7e897c'
-    );
-
-
-    return;
-  }
-
-
-  if (
-    projectReadData
-  ) {
-    drawProjectCode(
-      content,
-      startX,
-      width
-    );
-
-
-    return;
-  }
-
-
-  // project name
-  text(
-    projectState.name,
-    startX,
-    content.y +
-    43,
-    12,
-    '#f4f6f3',
-    600,
-    'left',
-    width
-  );
-
-
-  text(
-    __t('project.readableFiles', { tech: projectState.technology || 'Project', count: projectState.textFileCount || 0 }),
-    startX,
-    content.y +
-    60,
-    9,
-    '#7f8a7c'
-  );
-
-
-  // input
-  const searchButtonWidth =
-    72;
-
-
-  const gap =
-    8;
-
-
-  const inputWidth =
-    width -
-    searchButtonWidth -
-    gap;
-
-
-  projectInputBounds = {
-    x:
-      startX,
-
-    y:
-      content.y +
-      72,
-
-    width:
-      inputWidth,
-
-    height:
-      34
-  };
-
-
-  button(
-    startX +
-    inputWidth +
-    gap,
-    content.y +
-    74,
-    searchButtonWidth,
-    __t('project.searchBtn'),
-    'projectSearch',
-    true
-  );
-
-
-  if (
-    projectSearchLoading
-  ) {
-    text(
-      __t('project.searchingCode'),
-      startX,
-      content.y +
-      127,
-      10,
-      '#a9b4a5',
-      500
-    );
-
-
-    return;
-  }
-
-
-  if (
-    projectSearchError
-  ) {
-    text(
-      projectSearchError,
-      startX,
-      content.y +
-      128,
-      9,
-      '#c79696',
-      500,
-      'left',
-      width
-    );
-
-
-    return;
-  }
-
-
-  if (
-    projectSearchResults.length ===
-    0
-  ) {
-    text(
-      __t('project.examples'),
-      startX,
-      content.y +
-      128,
-      9,
-      '#697468'
-    );
-
-
-    text(
-      __t('project.exampleWave'),
-      startX,
-      content.y +
-      145,
-      9,
-      '#8a9587'
-    );
-
-
-    text(
-      __t('project.exampleSettings'),
-      startX,
-      content.y +
-      162,
-      9,
-      '#8a9587'
-    );
-
-
-    return;
-  }
-
-
-  text(
-    __t('project.resultsCount', { count: projectSearchResults.length }),
-    startX,
-    content.y +
-    126,
-    9,
-    '#879384',
-    500
-  );
-
-
-  const maxRows =
-    3;
-
-
-  for (
-    let i = 0;
-    i <
-    Math.min(
-      maxRows,
-      projectSearchResults.length
-    );
-    i++
-  ) {
-    const result =
-      projectSearchResults[
-        i
-      ];
-
-
-    const rowY =
-      content.y +
-      137 +
-      i *
-      37;
-
-
-    drawProjectResultRow(
-      startX,
-      rowY,
-      width,
-      result,
-      i
-    );
-  }
-}
-
-
-// ============================================================
-// PROJECT RESULT ROW
-// ============================================================
-
-function drawProjectResultRow(
-  x,
-  y,
-  width,
-  result,
-  index
-) {
-  const bounds = {
-    x,
-    y,
-    width,
-    height:
-      32
-  };
-
-
-  const over =
-    inside(
-      pointer.x,
-      pointer.y,
-      bounds
-    );
-
-
-  box(
-    x,
-    y,
-    width,
-    32,
-    10,
-
-    over
-      ?
-        '#1c231c'
-      :
-        '#131713'
-  );
-
-
-  const match =
-    result.matches?.[0];
-
-
-  text(
-    result.file,
-    x +
-    10,
-    y +
-    13,
-    9,
-    '#e0e7dd',
-    600,
-    'left',
-    width -
-    90
-  );
-
-
-  if (
-    match
-  ) {
-    text(
-      __t('project.lineAt', { line: match.line }),
-      x +
-      width -
-      10,
-      y +
-      13,
-      8,
-      '#81907c',
-      500,
-      'right'
-    );
-
-
-    codeText(
-      match.text.trim(),
-      x +
-      10,
-      y +
-      26,
-      8,
-      '#899586',
-      width -
-      20
-    );
-  }
-
-
-  hit[
-    `projectResult${index}`
-  ] =
-    bounds;
-}
-
-
-// ============================================================
-// PROJECT CODE VIEW
-// ============================================================
-
-function drawProjectCode(
-  content,
-  startX,
-  width
-) {
-  const data =
-    projectReadData;
-
-
-  text(
-    data.file,
-    startX,
-    content.y +
-    45,
-    11,
-    '#f2f4f1',
-    600,
-    'left',
-    width -
-    95
-  );
-
-
-  text(
-    __t('project.linesRange', { start: data.startLine, end: data.endLine, total: data.totalLines }),
-    startX,
-    content.y +
-    62,
-    8,
-    '#788375'
-  );
-
-
-  button(
-    startX +
-    width -
-    86,
-    content.y +
-    34,
-    86,
-    '← Resultaten',
-    'projectReadBack'
-  );
-
-
-  const codeY =
-    content.y +
-    75;
-
-
-  const codeHeight =
-    126;
-
-
-  box(
-    startX,
-    codeY,
-    width,
-    codeHeight,
-    11,
-    '#0c100c'
-  );
-
-
-  ctx.save();
-
-
-  ctx.beginPath();
-
-
-  ctx.roundRect(
-    startX,
-    codeY,
-    width,
-    codeHeight,
-    11
-  );
-
-
-  ctx.clip();
-
-
-  const focusLine =
-    data.focusLine;
-
-
-  const lineHeight =
-    11;
-
-
-  for (
-    let i = 0;
-    i <
-    data.lines.length;
-    i++
-  ) {
-    const line =
-      data.lines[
-        i
-      ];
-
-
-    const lineY =
-      codeY +
-      15 +
-      i *
-      lineHeight;
-
-
-    if (
-      line.number ===
-      focusLine
-    ) {
-      box(
-        startX +
-        4,
-        lineY -
-        9,
-        width -
-        8,
-        11,
-        4,
-        '#1d2919'
-      );
-    }
-
-
-    codeText(
-      String(
-        line.number
-      ).padStart(
-        4,
-        ' '
-      ),
-
-      startX +
-      8,
-      lineY,
-      8,
-
-      line.number ===
-      focusLine
-        ?
-          '#c6e994'
-        :
-          '#536050'
-    );
-
-
-    codeText(
-      line.text,
-      startX +
-      42,
-      lineY,
-      8,
-
-      line.number ===
-      focusLine
-        ?
-          '#eff6e8'
-        :
-          '#b8c2b5',
-
-      width -
-      52
-    );
-  }
-
-
-  ctx.restore();
-
-
-  text(
-    __t('project.readLocallyNote'),
-    startX,
-    codeY +
-    codeHeight +
-    16,
-    8,
-    '#647061'
-  );
-}
-
-
-// ============================================================
-// PLACEHOLDER
-// ============================================================
-
-function drawPrompt(
-  content,
-  title,
-  description
-) {
-  drawGhost(
-    content.x +
-    38,
-    content.y +
-    content.height /
-    2,
-    44
-  );
-
-
-  text(
-    title,
-    content.x +
-    78,
-    content.y +
-    29,
-    16,
-    '#fff',
-    600
-  );
-
-
-  text(
-    description,
-    content.x +
-    78,
-    content.y +
-    51,
-    10,
-    '#828d80'
-  );
-}
+function drawProject() {} // src/ui/project-mode-ui.js
 
 
 // ============================================================
@@ -3452,6 +1644,12 @@ function setAlbum(
 }
 
 
+const songClock = LumaSong.createClock(); // src/ui/song-clock.js
+const settledPosition = (name, playing, told) => songClock.settle(
+  LumaSong.position(spotifyState, spotifySyncAt, performance.now()), told,
+  Boolean(name && spotifyState?.track?.name === name && spotifyState.is_playing && playing));
+
+
 async function refreshSpotify() {
   if (window.__lumadockLicense?.().locked.includes('spotify')) return; // the Music pack (license-main.cjs)
   try {
@@ -3474,16 +1672,7 @@ async function refreshSpotify() {
     if (
       result.connected
     ) {
-      const incomingPos = Number(result.progress_ms || 0);
-      const sameTrack = Boolean(spotifyState?.track?.name && result.track?.name && spotifyState.track.name === result.track.name);
-      let finalPos = incomingPos;
-      if (sameTrack && spotifyState?.is_playing && result.is_playing) {
-        const curPos = (spotifyState.progress_ms || 0) + (performance.now() - spotifySyncAt);
-        // Prevent backward jitter/rewind that causes lyrics to jump back to earlier lines
-        if (incomingPos < curPos && (curPos - incomingPos) < 3500) {
-          finalPos = curPos;
-        }
-      }
+      const finalPos = settledPosition(result.track?.name, result.is_playing, Number(result.progress_ms || 0));
 
       spotifyState = {
         active:
@@ -3504,6 +1693,9 @@ async function refreshSpotify() {
             result.duration_ms ||
             0
           ),
+
+        rate:
+          result.rate ?? 1,
 
         track:
           result.track ||
@@ -3537,27 +1729,21 @@ window.lumadock?.onMediaStateChanged?.(data => {
     spotifyConnected = true;
     const trackName = data.cleanTitle || data.title;
     const trackArtist = data.cleanArtist || data.artist || __t('spotify.fallbackArtist');
-    const incomingPos = Number(data.position || 0);
-    const sameTrack = Boolean(spotifyState?.track?.name && trackName && spotifyState.track.name === trackName);
-    let finalPos = incomingPos;
-    if (sameTrack && spotifyState?.is_playing && data.is_playing) {
-      const curPos = (spotifyState.progress_ms || 0) + (performance.now() - spotifySyncAt);
-      // Prevent backward jitter/rewind so lyrics never hop back to previous lines
-      if (incomingPos < curPos && (curPos - incomingPos) < 3500) {
-        finalPos = curPos;
-      }
-    }
+    const sameTrack = spotifyState?.track?.name === trackName;
+    const finalPos = settledPosition(trackName, data.is_playing, Number(data.position || 0));
 
     spotifyState = {
       active: true,
       is_playing: Boolean(data.is_playing),
       progress_ms: finalPos,
       duration_ms: Number(data.duration || 0),
+      rate: data.rate ?? 1,
       track: {
         id: 'local-' + String(trackName).slice(0, 12),
         name: trackName,
         artist: trackArtist,
-        image_url: data.image_url || albumUrl || ''
+        video: Boolean(data.video),
+        image_url: data.image_url || (sameTrack && albumUrl) || ''
       },
       device: { id: 'local', name: 'Bu Bilgisayar', type: 'Computer', active: true, here: true }
     };
@@ -3586,12 +1772,7 @@ function drawSpotify() {}
 function setView(
   next
 ) {
-  projectInput.blur();
-
-
-  projectInput.style.display =
-    'none';
-
+  ld.frame.hurry(400); // the new page fades in
 
   const leavingProject =
     currentView === 'project' && next !== 'project';
@@ -3622,14 +1803,6 @@ function setView(
 
   if (
     next ===
-    'project'
-  ) {
-    loadProject();
-  }
-
-
-  if (
-    next ===
     'spotify'
   ) {
     refreshSpotify();
@@ -3652,9 +1825,7 @@ let introFinished =
 function drawIntro(
   now
 ) {
-  const centerX =
-    innerWidth /
-    2;
+  const centerX = islandCenter();
 
   const restTarget = modeTarget('rest');
   const N = window.__lumadockNotch?.() || { active: false };
@@ -3776,6 +1947,12 @@ window.lumadock.onPointer(
     }
 
 
+    if (position.x !== pointer.x || position.y !== pointer.y) {
+      mouseMovedAt = performance.now();
+      ld.frame.hurry(position.insideWindow && inside(position.x, position.y, { x: islandBounds.x - 40, y: 0, width: islandBounds.width + 80, height: islandBounds.height + 40 }) ? 300 : 0);
+    }
+
+
     pointer = {
       x:
         position.x,
@@ -3797,9 +1974,7 @@ window.lumadock.onPointer(
 // ============================================================
 
 function drawSmall() {
-  const centerX =
-    innerWidth /
-    2;
+  const centerX = islandCenter();
   const now = performance.now();
   const burstActive = buddyBurst.until > now;
   const burstK = burstActive
@@ -3822,20 +1997,23 @@ function drawSmall() {
       ? Math.round(Math.min(visual.height - 8, 24 * sizeK) + 4 * burstK)
       : Math.round(34 * sizeK + (hasLabel ? 18 : 12) * burstK);
     const wingW = N.active ? Math.max(36, Math.round((islandBounds.width - N.width) / 2)) : 0;
+    const away = Boolean(window.__lumadockCarried?.()), said = !N.active && burstActive ? burstLayout() : null;
     const gx = N.active
       ? islandBounds.x + Math.min(24, Math.round(wingW * 0.48))
-      : (hasLabel || showMiniHud)
-        ? islandBounds.x + 28
-        : centerX;
-    const fit = window.__lumadockCharacter?.fit?.(visual.height - 2, dia) || { size: dia, dy: 2 };
+      : said
+        ? centerX + (islandBounds.x + said.middle - centerX) * Math.min(1, burstK * 1.6) // it steps aside for the words
+        : showMiniHud
+          ? islandBounds.x + 28
+          : centerX;
+    const fit = window.__lumadockCharacter?.fit?.(visual.height - (burstK > 0.02 && !N.active ? 10 : 2), dia) || { size: dia, dy: 2 };
     const gy = visual.height / 2 + fit.dy + bob;
 
-    if (burstK > 0.02) {
+    if (burstK > 0.02 && !away) {
       const auraCol = buddyBurst.color || window.__lumadockEyes?.()?.color || '#c6e994';
       ctx.save();
       ctx.globalAlpha = 0.28 * burstK * (0.75 + 0.25 * Math.sin(tSec * 6));
       ctx.beginPath();
-      ctx.arc(gx, gy, dia * 0.62, 0, Math.PI * 2);
+      ctx.arc(gx, visual.height / 2, Math.min(dia * 0.62, visual.height / 2 - 3), 0, Math.PI * 2);
       ctx.fillStyle = auraCol;
       ctx.fill();
       ctx.restore();
@@ -3853,23 +2031,22 @@ function drawSmall() {
 
     if (hasLabel) {
       ctx.save();
-      ctx.globalAlpha = Math.min(1, burstK * 1.4);
+      ctx.globalAlpha = said ? Math.max(0, Math.min(1, burstK * 1.8 - 0.8)) : Math.min(1, burstK * 1.4);
       if (N.active) {
         const rx = N.notchRight + 10;
         const maxTw = Math.max(30, islandBounds.x + islandBounds.width - rx - 10);
         text(buddyBurst.label, rx, visual.height / 2 + 4, 11, '#f4f7ef', 700, 'left', maxTw);
       } else {
-        const tx = islandBounds.x + 60;
-        const maxTw = Math.max(40, islandBounds.width - 74);
-        text(buddyBurst.label, tx, visual.height / 2 + 4, 12, '#f4f7ef', 700, 'left', maxTw);
+        if (said.away) { ctx.beginPath(); ctx.arc(islandBounds.x + said.middle, visual.height / 2, 4, 0, Math.PI * 2); ctx.fillStyle = buddyBurst.color || '#c6e994'; ctx.fill(); }
+        text(buddyBurst.label, islandBounds.x + said.text, visual.height / 2 + 4, 12, '#f4f7ef', 700, 'left', said.room);
       }
       ctx.restore();
     } else if (showMiniHud) {
       const st = window.__lumadockLiveStats || {};
-      const cpu = Number.isFinite(st.cpuPct) ? `${Math.round(st.cpuPct)}%` : '--';
-      const ram = Number.isFinite(st.memPct) ? `${Math.round(st.memPct)}%` : '--';
+      const cpu = Number.isFinite(st.cpuPct) ? ld.num.pct(st.cpuPct) : '--';
+      const ram = Number.isFinite(st.memPct) ? ld.num.pct(st.memPct) : '--';
       const rx = Number(st.rxBps || 0);
-      const rxStr = rx >= 1048576 ? `${(rx / 1048576).toFixed(1)}M` : rx >= 1024 ? `${Math.round(rx / 1024)}K` : `${Math.round(rx)}B`;
+      const rxStr = rx >= 1048576 ? `${ld.num.n(rx / 1048576, 1)}M` : rx >= 1024 ? `${Math.round(rx / 1024)}K` : `${Math.round(rx)}B`;
       if (N.active) {
         const priv = window.__lumadockPrivacy?.();
         const privW = ((priv?.mic ? 10 : 0) + (priv?.cam ? 10 : 0));
@@ -3877,9 +2054,9 @@ function drawSmall() {
         const maxTw = Math.max(32, (islandBounds.x + islandBounds.width) - rxX - privW - (privW ? 12 : 8));
         text(`${cpu} ${ram} ${rxStr}`, rxX, visual.height / 2 + 3.5, 9.5, 'rgba(244,247,239,0.88)', 600, 'left', maxTw);
       } else {
-        const tx = islandBounds.x + 54;
-        const maxTw = Math.max(40, islandBounds.width - 66);
-        text(`CPU ${cpu}  RAM ${ram}  D ${rxStr}`, tx, visual.height / 2 + 4, 10.5, 'rgba(244,247,239,0.88)', 600, 'left', maxTw);
+        const line = `CPU ${cpu}  RAM ${ram}  D ${rxStr}`;
+        if (away) text(line, centerX, visual.height / 2 + 4, 10.5, 'rgba(244,247,239,0.88)', 600, 'center'); // nobody sits beside it
+        else text(line, islandBounds.x + 54, visual.height / 2 + 4, 10.5, 'rgba(244,247,239,0.88)', 600, 'left', Math.max(40, islandBounds.width - 66));
       }
     }
 
@@ -4019,9 +2196,7 @@ function updateHover(
       }
 
 
-      const peekDelay = (typeof music === 'function' && music())
-        ? (UI.MUSIC_PEEK_DELAY || 1100)
-        : UI.NORMAL_PEEK_DELAY;
+      const peekDelay = UI.NORMAL_PEEK_DELAY;
 
       if (
         now -
@@ -4061,6 +2236,7 @@ function updateHover(
       !over &&
       !isTyping() &&
 
+      performance.now() > keepOpenUntil &&
       !window.__lumadockStayOpen // screenshots / demos (scripts/dev/snap.cjs) keep the island open
     ) {
       if (
@@ -4100,6 +2276,8 @@ function updateHover(
 
 
 function isTyping() {
+  if (window.ld.keys?.busy()) return true; // walking through it with the keyboard
+
   const element =
     document.activeElement;
 
@@ -4129,13 +2307,6 @@ function collapseIdle() {
     currentView !==
     'home'
   ) {
-    projectInput.blur();
-
-
-    projectInput.style.display =
-      'none';
-
-
     currentView =
       'home';
   }
@@ -4154,9 +2325,7 @@ function collapseIdle() {
 function updateCharacter(
   dt
 ) {
-  let ghostX =
-    innerWidth /
-    2;
+  let ghostX = islandCenter();
 
 
   let ghostY =
@@ -4294,73 +2463,7 @@ function drawExpanded(
   }
 
 
-  if (
-    currentView ===
-    'assistant'
-  ) {
-    drawPrompt(
-      content,
-      __t('home.assistant'),
-      __t('home.assistantPlaceholder')
-    );
-  }
-
-
   ctx.restore();
-}
-
-
-// ============================================================
-// PROJECT INPUT POSITION
-// ============================================================
-
-function updateProjectInput() {
-  const shouldShow =
-    currentView ===
-      'project' &&
-    mode ===
-      'expanded' &&
-    projectState
-      ?.selected &&
-    !projectLoading &&
-    !projectReadData &&
-    !projectReadLoading &&
-    projectInputBounds &&
-    visual.width >
-      600 &&
-    visual.height >
-      220;
-
-
-  if (
-    !shouldShow
-  ) {
-    projectInput.style.display =
-      'none';
-
-
-    return;
-  }
-
-
-  projectInput.style.display =
-    'block';
-
-
-  projectInput.style.left =
-    `${projectInputBounds.x}px`;
-
-
-  projectInput.style.top =
-    `${projectInputBounds.y}px`;
-
-
-  projectInput.style.width =
-    `${projectInputBounds.width}px`;
-
-
-  projectInput.style.height =
-    `${projectInputBounds.height}px`;
 }
 
 
@@ -4398,22 +2501,6 @@ function sendInteractive(
     .setIslandInteractive(
       next
     );
-}
-
-
-// "Typing" only counts while a visible text field really has focus and LumaDock's window is active.
-// (A text field that was removed or hidden while focused used to keep this on forever.)
-function typingNow() {
-  const el =
-    document.activeElement;
-
-  return Boolean(
-    projectInputFocused &&
-    document.hasFocus() &&
-    el &&
-    /^(INPUT|TEXTAREA)$/.test(el.tagName) &&
-    el.offsetParent !== null
-  );
 }
 
 
@@ -4466,7 +2553,7 @@ function drawIslandFrame(
         lastFrame
       ) /
       1000,
-      0.04
+      0.1
     );
 
 
@@ -4485,20 +2572,12 @@ function drawIslandFrame(
   hit = {};
 
 
-  projectInputBounds =
-    null;
-
-
   if (
     !introFinished
   ) {
     drawIntro(
       now
     );
-
-
-    projectInput.style.display =
-      'none';
 
 
     sendInteractive(
@@ -4603,9 +2682,6 @@ function drawIslandFrame(
   const stripBox = window.__lumadockStripBounds?.();
   if (stripBox) hit.actionStrip = stripBox;
 
-  updateProjectInput();
-
-
   const overIsland =
     pointer.known &&
     (
@@ -4649,43 +2725,46 @@ function drawIslandFrame(
 }
 
 
+/** How much is moving right now (src/ui/frame.js). */
+let mouseMovedAt = -Infinity;
 
-let lumadockLastFrameError = -Infinity;
-let lumadockLastDraw = -Infinity;
+function islandPace(now) {
+  if (!introFinished || transition || window.__lumadockHelloBusy?.() || window.__lumadockDragging?.()) return 'fast';
+  if (mode === 'expanded') return currentView === 'home' || currentView === 'chat' ? 'smooth' : 'lively'; // the big character
+  const face = window.__lumadockCharacter?.face;
+  const quiet =
+    mode === 'rest' &&
+    now - mouseMovedAt > 500 && // its eyes follow the mouse
+    (!face || face.resting()) &&
+    !window.__lumadockEyes?.()?.blink && // an agent works
+    !spotifyState.is_playing &&
+    !window.__lumadockFocus?.active?.() &&
+    !window.__lumadockCompactMessage?.() &&
+    !window.__lumadockFaceForSettings &&
+    !(buddyBurst.until > now) &&
+    !window.ld.live?.shown;
+  return quiet ? 'calm' : 'lively';
+}
 
-function render(now) {
+ld.frame.pace(islandPace);
+
+ld.frame.draw(now => {
   try {
-    // Allow full 60Hz+ VSync pacing without skipping frames due to 15.8ms timer jitter; cap ultra-high >120Hz displays at ~120fps
-    if (now - lumadockLastDraw < 7) return;
-    // Resting and the mouse is elsewhere: ~30 frames a second unless 5s Buddy Hero animation is active
-    if (mode === 'rest' && !pointer.known && !(buddyBurst.until > now) && now - lumadockLastDraw < 31) return;
-    lumadockLastDraw = now;
     drawIslandFrame(now);
   } catch (error) {
-    if (now - lumadockLastFrameError >= 1000) {
-      lumadockLastFrameError = now;
-
-      console.error(
-        '[LumaDock frame]',
-        error.stack || error.message || String(error)
-      );
-    }
-
     try { ctx.reset?.(); } catch {} // a half-drawn frame can leave ctx.save() states behind
-    try {
-      resize();
-    } catch {}
+    try { resize(); } catch {}
     // Still decide if the window catches clicks: otherwise one broken frame left the island "click-through"
     // until you hovered or clicked LumaDock again.
     try { sendInteractive(pointer.known && inside(pointer.x, pointer.y, islandBounds)); } catch {}
-  } finally {
-    requestAnimationFrame(render);
+    throw error;
   }
-}
+});
 
-requestAnimationFrame(
-  render
-);
+// Whatever you do in the island is answered at once.
+for (const type of ['pointermove', 'pointerdown', 'pointerup', 'wheel', 'keydown', 'dragover']) {
+  addEventListener(type, () => ld.frame.hurry(300), { capture: true, passive: true });
+}
 
 
 // ============================================================
@@ -4774,82 +2853,6 @@ canvas.addEventListener(
 
     const y =
       event.clientY;
-
-
-    // ======================================================
-    // PROJECT
-    // ======================================================
-
-    if (
-      inside(
-        x,
-        y,
-        hit.projectChoose
-      )
-    ) {
-      await chooseProject();
-
-      return;
-    }
-
-
-    if (
-      inside(
-        x,
-        y,
-        hit.projectSearch
-      )
-    ) {
-      await performProjectSearch();
-
-      return;
-    }
-
-
-    if (
-      inside(
-        x,
-        y,
-        hit.projectReadBack
-      )
-    ) {
-      projectReadData =
-        null;
-
-
-      projectSelectedResult =
-        null;
-
-
-      return;
-    }
-
-
-    for (
-      let i = 0;
-      i <
-      3;
-      i++
-    ) {
-      if (
-        inside(
-          x,
-          y,
-          hit[
-            `projectResult${i}`
-          ]
-        )
-      ) {
-        await openProjectResult(
-          projectSearchResults[
-            i
-          ]
-        );
-
-
-        return;
-      }
-    }
 
 
     // ======================================================
@@ -4967,41 +2970,10 @@ addEventListener(
     }
 
 
-    if (
-      document.activeElement ===
-      projectInput
-    ) {
-      projectInput.blur();
-
-      return;
-    }
-
-
-    if (
-      currentView ===
-        'project' &&
-      projectReadData
-    ) {
-      projectReadData =
-        null;
-
-
-      projectSelectedResult =
-        null;
-
-
-      return;
-    }
-
-
     const leavingProject = currentView === 'project';
 
     currentView =
       'home';
-
-
-    projectInput.style.display =
-      'none';
 
 
     setMode(
@@ -5052,7 +3024,10 @@ try {
 <script src="./src/ui/dock-studio-ui.js"></script>
 <script src="./src/ui/live-logic.js"></script>
 <script src="./src/ui/live-ui.js"></script>
+<script src="./src/ui/desk-ui.js"></script>
 <script src="./src/ui/island-window-ui.js"></script>
+<script src="./src/ui/keyboard-ui.js"></script>
+<script src="./src/ui/guide-ui.js"></script>
 <script src="./src/ui/pages/tools-page.js"></script>
 <script src="./src/ui/pages/now-page.js"></script>
 <script src="./src/ui/pages/media-page.js"></script>
@@ -5065,6 +3040,7 @@ try {
 <script src="./src/ui/pages/command-page.js"></script>
 <script src="./src/ui/pages/studio-page.js"></script>
 <script src="./src/ui/pages/mirror-page.js"></script>
+<script src="./src/ui/pages/permission-page.js"></script>
 <script src="./src/ui/pages/net-page.js"></script>
 <script src="./src/ui/pages/weather-page.js"></script>
 <script src="./src/ui/pages/market-page.js"></script>

@@ -54,7 +54,8 @@
 
   const t = (key, params, langOverride) => {
     const lang = normalizeLang(langOverride || currentLang);
-    const raw = resolveKey(catalogs[lang], key) ?? resolveKey(catalogs.en, key);
+    const one = params?.count === 1 ? resolveKey(catalogs[lang], key + '_one') : undefined; // "1 file", not "1 files"
+    const raw = one ?? resolveKey(catalogs[lang], key) ?? resolveKey(catalogs.en, key);
     if (typeof raw !== 'string') return raw !== undefined ? raw : String(key);
     return formatTemplate(raw, params);
   };

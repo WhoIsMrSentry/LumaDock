@@ -42,7 +42,7 @@
     if (strip.style.left !== left) strip.style.left = left;
     if (strip.style.top !== top) strip.style.top = top;
   }
-  (function watch() { follow(); requestAnimationFrame(watch); })();
+  ld.frame.each(follow);
   strip.addEventListener('mouseenter', () => clearTimeout(timer));
   strip.addEventListener('mouseleave', () => { if (shown) timer = setTimeout(hideStrip, 4000); });
   strip.addEventListener('click', async e => {
@@ -60,16 +60,6 @@
   window.__lumadockOpenRelayWithText = relayWith;
   window.__lumadockStudioOpen = (view, tab) => ld.tools.open(view, tab);
 
-  // ---------------------------------------------------------------- pictures to WebP (the canvas does what the main process can't)
-  window.__lumadockConvertWebp = async file => {
-    const r = await api.mediaConvert?.(file, 'webp');
-    if (!r?.needsCanvasWebp) return r;
-    const img = new Image(); img.src = r.dataUrl; await img.decode();
-    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
-    c.getContext('2d').drawImage(img, 0, 0);
-    return api.mediaWriteWebp?.(r.filePath, c.toDataURL('image/webp', 0.84));
-  };
-
   // ---------------------------------------------------------------- recording the screen
   let recorder = null, chunks = [], streams = [];
   const rec = data.recorder = {
@@ -85,7 +75,7 @@
       try {
         const screen = await navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: id } } });
         streams = [screen];
-        if (rec.mic) { try { const mic = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); streams.push(mic); for (const track of mic.getAudioTracks()) screen.addTrack(track); } catch {} } // without a microphone: only the picture
+        if (rec.mic && (api.platform !== 'darwin' || (await api.permissionNeed('microphone').catch(() => null))?.granted)) { try { const mic = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); streams.push(mic); for (const track of mic.getAudioTracks()) screen.addTrack(track); } catch {} } // without a microphone: only the picture
         const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
         chunks = []; recorder = new MediaRecorder(screen, type ? { mimeType: type } : undefined);
         recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data); };
@@ -113,10 +103,10 @@
     data.set('watchdog', { ...data.watchdog, state: st });
     if (st.running) { window.__lumadockBuddyBurst?.('focus', st.name, 5000, '#ffd166'); return; }
     const ask = !st.ok && st.errorTail ? { label: t('studio.askAi'), primary: true, run: () => relayWith(st.errorTail) } : null, open = () => ld.tools.open('relay', 'scripts');
-    const said = ld.live?.news.note({ id: 'command', kind: st.ok ? 'done' : 'error', title: t(st.ok ? 'toolPages.relay.passed' : 'toolPages.relay.failedRun', { name: st.name }), sub: `${((st.durationMs || 0) / 1000).toFixed(1)} s`,
+    const said = ld.live?.news.note({ id: 'command', kind: st.ok ? 'done' : 'error', title: t(st.ok ? 'toolPages.relay.passed' : 'toolPages.relay.failedRun', { name: st.name }), sub: ld.num.seconds((st.durationMs || 0) / 1000),
       icon: st.ok ? 'done' : 'alert', tint: st.ok ? '#22e05a' : '#ff6b6b', feel: st.ok ? 'happy' : 'sad', open, actions: ask ? [ask] : [] });
     if (!said) showStrip({
-      badge: t(st.ok ? 'toolPages.relay.ok' : 'toolPages.relay.bad'), text: `${st.name} · ${((st.durationMs || 0) / 1000).toFixed(1)} s`,
+      badge: t(st.ok ? 'toolPages.relay.ok' : 'toolPages.relay.bad'), text: `${st.name} · ${ld.num.seconds((st.durationMs || 0) / 1000)}`,
       buttons: [...(!st.ok && st.errorTail ? [{ label: t('studio.askAi'), pri: true, run: () => relayWith(st.errorTail) }] : []), { label: t('common.open'), run: () => { setMode('expanded'); ld.tools.open('relay', 'scripts'); } }]
     });
   });
@@ -154,7 +144,7 @@
     const picture = /\.(?:png|jpe?g|webp|bmp)$/i.test(paths[0]), name = paths.length > 1 ? t('trayApp.processingFiles', { count: paths.length }).replace(/…$/, '') : paths[0].split(/[\\/]/).pop();
     window.__lumadockBuddyBurst?.('surprised', '', 3000);
     showStrip({ badge: name.slice(0, 16), text: t('studio.dropReady'), buttons: [
-      ...(picture ? [{ label: 'WebP', pri: true, run: () => window.__lumadockConvertWebp(paths[0]) }, { label: t('studio.actCompress'), run: () => api.mediaConvert?.(paths[0], 'compress') }, { label: t('studio.actStripExif'), run: () => api.mediaConvert?.(paths[0], 'strip') }] : []),
+      ...(picture ? [['WebP', 'webp', true], [t('studio.actCompress'), 'small'], [t('studio.actStripExif'), 'clean']].map(([label, how, pri]) => ({ label, pri, run: () => window.__lumadockShelf.convert([paths[0]], how) })) : []),
       { label: 'ZIP', pri: !picture, run: () => api.mediaZip?.(paths) },
       { label: 'QR', run: async () => { await api.lanShareStart?.(paths); setMode('expanded'); setView('tray'); } }] });
   };

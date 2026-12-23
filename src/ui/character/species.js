@@ -55,7 +55,7 @@
   const TALL_HATS = new Set(['hat', 'crown', 'beanie', 'cap', 'party', 'santa', 'witch', 'sprout']);
 
   function computeQuirk(species, t, fx) {
-    const q = { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1, headTurn: 0, faceSx: 1, faceDx: 0, tailAngle: 0, earTwitch: 0, wingFlap: 0, dropY: -1 };
+    const q = { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1, headTurn: 0, faceSx: 1, faceDx: 0, tailAngle: 0, earTwitch: 0, wingFlap: 0, dropY: -1, step: 0, paw: 0 };
     if (species === 'robo') {
       q.dy = Math.sin(t * 2.2) * 1.1;
     } else if (species === 'owl') {
@@ -102,12 +102,19 @@
       q.rot += fx.tilt || 0;
       q.sx *= fx.sx ?? 1;
       q.sy *= fx.sy ?? 1;
+      // Living on the desktop (desk/brain.js): step -1…1 lifts the left or right foot, flap, tail, paw 0…1, turn 0…1: the head all the way round
+      q.step = fx.step || 0; q.paw = fx.paw || 0; q.wingFlap += fx.flap || 0; q.tailAngle += fx.tail || 0;
+      if (species === 'owl' && fx.turn != null) { // on the desktop it turns its head when brain.js says so, not while it walks
+        q.headTurn = fx.turn; q.faceSx = Math.cos(fx.turn * Math.PI); q.faceDx = Math.sin(fx.turn * Math.PI) * 9;
+      }
     }
     return q;
   }
 
   /** Both sides of the body: fn draws the right one, the left one is its mirror image. */
   function sides(ctx, fn) { for (const s of [1, -1]) { ctx.save(); ctx.scale(s, 1); fn(s); ctx.restore(); } }
+  /** A foot goes up when it is its turn. s: 1 right, -1 left. */
+  const lift = (ctx, q, s) => { if (q.step * s > 0) ctx.translate(0, -5 * q.step * s); };
   const blush = (ctx, colour, x, y) => sides(ctx, () => { oval(ctx, x, y, 5.4, 3.1); faded(ctx, 0.42, () => paint(ctx, colour)); });
 
   // ---- each species: body(ctx, p, q, detail) behind the face, front(ctx, p, detail) before it ----
@@ -150,7 +157,7 @@
     owl: {
       body(ctx, p, q, detail) {
         const edge = darker(p.body2, 0.25);
-        sides(ctx, () => { path(ctx, 'M5,30Q4,35 8,34.5Q11,37 13,34.5Q18,35 17,30Z'); paint(ctx, p.accent, darker(p.accent, 0.35), 0.9); });
+        sides(ctx, (s) => { lift(ctx, q, s); path(ctx, 'M5,30Q4,35 8,34.5Q11,37 13,34.5Q18,35 17,30Z'); paint(ctx, p.accent, darker(p.accent, 0.35), 0.9); });
         sides(ctx, () => { ctx.translate(30, 0); ctx.rotate(-0.14 - q.wingFlap); path(ctx, 'M-3,-13C8,-12 11,2 8,16Q6,25 0,26Q-6,14 -3,-13Z'); paint(ctx, p.body2, edge); });
         path(ctx, 'M-27,-39Q-18,-30 -8,-31Q0,-32 8,-31Q18,-30 27,-39Q33,-27 34,-9C38,18 22,33 0,33C-22,33 -38,18 -34,-9Q-33,-27 -27,-39Z');
         paint(ctx, fur(ctx, p), 'rgba(255,255,255,.14)');
@@ -182,7 +189,7 @@
           path(ctx, 'M8,-24L25,-40Q29,-43 31,-38L35,-8Z'); paint(ctx, p.body, edge);
           path(ctx, 'M14,-24L26.5,-35.5L30.5,-15Z'); paint(ctx, lighter(p.accent, 0.25));
         });
-        sides(ctx, () => { oval(ctx, 11.5, 31, 8.4, 4.4); paint(ctx, p.body, edge); });
+        sides(ctx, (s) => { lift(ctx, q, s); oval(ctx, 11.5, 31, 8.4, 4.4); paint(ctx, p.body, edge); });
         path(ctx, 'M0,-29C23,-29 37,-15 37,3C37,22 22,32 0,32C-22,32 -37,22 -37,3C-37,-15 -23,-29 0,-29Z'); paint(ctx, fur(ctx, p, -29, 32), edge);
         if (!detail) return;
         path(ctx, 'M0,-28L0,-20M-8,-27L-6.4,-21M8,-27L6.4,-21'); ctx.lineCap = 'round'; paint(ctx, '', p.body2, 2.8);
@@ -213,7 +220,7 @@
           ctx.save(); path(ctx, ear); ctx.clip(); ctx.fillStyle = dark; ctx.fillRect(10, -48, 30, 16.5); ctx.restore();
           path(ctx, 'M14,-22L25.6,-33L30,-14Z'); paint(ctx, lighter(p.accent, 0.62));
         });
-        sides(ctx, () => { oval(ctx, 11.5, 31, 8.2, 4.4); paint(ctx, dark); });
+        sides(ctx, (s) => { lift(ctx, q, s); oval(ctx, 11.5, 31, 8.2, 4.4); paint(ctx, dark); });
         path(ctx, 'M0,-28C20,-28 33,-17 36,-1L42,7L36.5,9.5L38,17L30,18.5C23,28 12,32 0,32C-12,32 -23,28 -30,18.5L-38,17L-36.5,9.5L-42,7L-36,-1C-33,-17 -20,-28 0,-28Z');
         paint(ctx, fur(ctx, p, -28, 32));
         // White muzzle and cheeks
@@ -232,7 +239,7 @@
         const edge = darker(p.body2, 0.2);
         path(ctx, 'M-2,-31Q-3,-39 -8,-40M0,-31Q1,-41 6,-42M2,-31Q5,-37 11,-36'); ctx.lineCap = 'round'; paint(ctx, '', p.body, 3);
         sides(ctx, () => { ctx.translate(30, -4); ctx.rotate(-0.34 - q.wingFlap); path(ctx, 'M-4,-3C6,-6 12,6 11,19Q9,27 4,24C-1,17 -5,8 -4,-3Z'); paint(ctx, mix(p.body, p.body2, 0.5), edge); });
-        sides(ctx, () => { path(ctx, 'M3,31Q3,37 9,35.4Q13,38 16,35.4Q22,36 21,31Q13,26 3,31Z'); paint(ctx, p.accent, darker(p.accent, 0.35), 0.9); });
+        sides(ctx, (s) => { lift(ctx, q, s); path(ctx, 'M3,31Q3,37 9,35.4Q13,38 16,35.4Q22,36 21,31Q13,26 3,31Z'); paint(ctx, p.accent, darker(p.accent, 0.35), 0.9); });
         path(ctx, 'M0,-33C21,-33 34,-17 34,4C34,23 20,33 0,33C-20,33 -34,23 -34,4C-34,-17 -21,-33 0,-33Z'); paint(ctx, fur(ctx, p, -33, 33), edge);
         const g = ctx.createLinearGradient(0, -20, 0, 32); g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#f3f7fc'); g.addColorStop(1, '#d6e1ee');
         path(ctx, 'M0,-12C5,-22 27,-20 28,-3C28.6,6 27,14 25,18C20,28 10,31 0,31C-10,31 -20,28 -25,18C-27,14 -28.6,6 -28,-3C-27,-20 -5,-22 0,-12Z'); paint(ctx, g);
@@ -331,6 +338,11 @@
     layer('face');
     layer('head');
     layer('hand');
+    if (id === 'cat' && q.paw > 0.02) { // a paw in the air
+      const edge = darker(p.body2, 0.16), up = q.paw * 24;
+      ctx.lineCap = 'round'; path(ctx, `M20,27Q${28 + up * 0.2},${24 - up * 0.5} ${27 + up * 0.25},${20 - up}`); paint(ctx, '', edge, 13); paint(ctx, '', p.body, 10.6);
+      oval(ctx, 27 + up * 0.25, 19 - up, 2.9, 2.4); paint(ctx, lighter(p.accent, 0.25));
+    }
     ctx.restore();
   }
 

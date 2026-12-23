@@ -68,6 +68,8 @@ function restart() {
   app.relaunch(); app.quit();
 }
 
+app.on('lumadock-restart', restart); // after a permission of macOS that only counts from the next start
+
 // A downloaded update (updater.cjs): restart into it from here, or a link when this copy can't update itself.
 let update = null, updateKey = '';
 app.on('lumadock-update-state', s => {

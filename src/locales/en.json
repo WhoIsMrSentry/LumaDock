@@ -1,8 +1,6 @@
 {
   "common": {
     "appName": "LumaDock",
-    "on": "On",
-    "off": "Off",
     "save": "Save",
     "cancel": "Cancel",
     "reset": "Reset",
@@ -12,37 +10,16 @@
     "back": "Back",
     "add": "Add",
     "remove": "Remove",
-    "yes": "Yes",
-    "no": "No",
-    "done": "Done",
-    "loading": "Loading…",
     "error": "Error",
-    "edit": "Edit",
     "clear": "Clear",
-    "copied": "Copied",
     "copiedCheck": "Copied ✓",
     "copy": "Copy",
-    "more": "more",
-    "settings": "Settings",
-    "connections": "Connections",
     "tryAgain": "Try again",
-    "search": "Search",
-    "apply": "Apply",
-    "undo": "Undo",
     "send": "Send",
-    "never": "Never",
-    "primary": "Primary",
-    "none": "None",
-    "best": "Best",
     "connect": "Connect",
     "disconnect": "Disconnect",
     "reconnect": "Reconnect",
     "reauthorize": "Reauthorize",
-    "signIn": "Sign in",
-    "signOut": "Sign out",
-    "restart": "Restart",
-    "quit": "Quit",
-    "thisPc": "This PC",
     "accessDenied": "Access denied.",
     "notFound": "Not found.",
     "generate": "Generate"
@@ -357,7 +334,8 @@
         "multipleSendButtons": "Multiple send buttons found. Send your reply in the app.",
         "sendUnsupported": "The reply is typed in the chat, but sending is not supported. Click Send there.",
         "unknownCommand": "Unknown command."
-      }
+      },
+      "toolNameTaken": "Another tool server is already called \"lumadock\" there. LumaDock left it alone."
     },
     "demo": {
       "busyPrompt": "Make the button on the homepage blue",
@@ -377,7 +355,9 @@
       "optOrange": "Orange",
       "optOrangeDesc": "Warm and friendly",
       "planDefault": "## Dark mode\n1. Add a theme switch to the header\n2. Save the choice in localStorage\n3. Use CSS variables for every colour\n4. Test both themes"
-    }
+    },
+    "stepNow": "{doing} {what}",
+    "onlyPicture": "A picture"
   },
   "checkWindows": {
     "unavailable": "Windows integration unavailable.",
@@ -415,7 +395,6 @@
     "btLowTitle": "{name} is almost empty",
     "btLowBody": "{pct}% battery remaining.",
     "btFlash": "{name}: {pct}% left",
-    "calendarInTenTitle": "In 10 minutes",
     "calendarInTenFlash": "In 10 min: {title}",
     "downloaded": "⬇ Downloaded: {name}",
     "focusCompleteTitle": "Focus complete!",
@@ -423,22 +402,22 @@
   },
   "header": {
     "doneBtn": "Done",
-    "dragHint": "Hide or show cards",
     "quitTitle": "Quit LumaDock?",
     "quitYes": "Yes, quit",
     "quitNo": "No",
-    "muted": "Muted",
     "join": "Join",
     "nowWord": "Now",
-    "todayWord": "today",
     "inMinutes": "in {mins} min",
-    "meetingDefault": "Meeting"
+    "meetingDefault": "Meeting",
+    "editCards": "Add or remove cards",
+    "volume": "Volume of the sounds",
+    "settings": "Settings",
+    "collapse": "Close the island",
+    "quit": "Quit LumaDock"
   },
   "home": {
     "noMusic": "No music playing",
     "colorsSoundMore": "Colors, sound and more",
-    "assistant": "Assistant",
-    "assistantPlaceholder": "AI interface coming here.",
     "copiedColor": "{hex} copied",
     "appsLabels": {
       "picker": "Color Picker",
@@ -450,7 +429,7 @@
     "connectTitle": "Connect Spotify",
     "connectSub": "See and control your music right here.",
     "connectBtn": "Connect Spotify",
-    "nothingPlayingTitle": "Nothing is playing right now",
+    "nothingPlayingTitle": "Nothing playing",
     "nothingPlayingPrompt": "Start music in Spotify",
     "playAll": "Play All",
     "loadingTracks": "Loading tracks…",
@@ -556,32 +535,10 @@
   },
   "buddy": {
     "overlay": {
-      "lensCarry": "Robo looks here",
+      "lensCarry": "Looking here",
       "lensLook": "Looking…",
-      "lensHome": "Let go: back home",
-      "seen": "This is what I see:",
-      "at": "Robo is looking at",
-      "here": "this part of the screen",
-      "placeholder": "Ask about what is here…",
-      "explain": "Explain",
-      "explainError": "Explain error",
-      "ocr": "Copy text",
-      "ocrEmpty": "No readable text found in screenshot.",
-      "spelling": "Check my spelling",
-      "translate": "Translate",
-      "summary": "Summarize",
-      "thinking": "Thinking…",
-      "copy": "Copy",
-      "copied": "Copied ✓",
-      "again": "New question",
-      "home": "Go home",
-      "put": "Put in Word",
-      "putting": "Working in Word…",
-      "noFixes": "No mistakes found. Nice!",
-      "pages": "Read {count} pages",
-      "putDone": "{applied} of {total} fixes are in Word as tracked changes. Accept or reject them in Word.",
-      "wordHint": "I read every page, not just what you see.",
-      "close": "Go home"
+      "lensHome": "Let go: back into the island",
+      "lensStay": "Let go: it stays here"
     },
     "chat": {
       "chips": {
@@ -601,7 +558,7 @@
       "forget": "Stop looking at this",
       "which": "Which AI answers",
       "gives": "This AI gives the answers",
-      "connect": "Connect Claude Code or Codex",
+      "connect": "Connect an AI",
       "fresh": "New chat",
       "sent": "Robo saw this and sent it to the AI · click to close",
       "login": "Sign in with ChatGPT",
@@ -630,7 +587,9 @@
       "line": "line {line}",
       "inWord": "Working in Word…",
       "applied": "{applied} of {total} fixes are in Word, as changes. Click Accept or Reject in Word.",
-      "failed": "That did not work."
+      "failed": "That did not work.",
+      "stop": "Stop",
+      "stopped": "Stopped."
     },
     "apps": {
       "explorer": "Explorer",
@@ -642,7 +601,7 @@
       "pagesThinking": "Read {pages} pages. Thinking…"
     },
     "errors": {
-      "connectFirst": "Connect Claude Code or Codex first, then I can answer.",
+      "connectFirst": "Connect an AI first (Claude, Codex or Ollama), then I can answer.",
       "signInChatGptFirst": "Sign in with ChatGPT once, then Codex can answer.",
       "claudeTimeout": "Claude took too long. Try again.",
       "claudeMissing": "Could not find Claude Code on this PC.",
@@ -658,31 +617,25 @@
       "pairingDenied": "Pairing denied.",
       "pairingExpired": "Pairing expired.",
       "pairingTimeout": "Pairing timed out.",
-      "wordBusy": "Word is busy. Try again in a moment."
+      "wordBusy": "Word is busy. Try again in a moment.",
+      "connectCoder": "Only Claude Code or Codex can change the files of a project. Connect one of them first.",
+      "apiSilent": "Your API gave an empty answer.",
+      "ollamaOff": "Ollama is not running. Start it, then ask again.",
+      "ollamaMissing": "Ollama is not installed on this computer.",
+      "ollamaGone": "The model you chose is no longer in Ollama. Pick another one.",
+      "ollamaEmpty": "Ollama has no model yet. Download one first.",
+      "ollamaSlow": "The model took too long. A smaller model is faster.",
+      "ollamaStopped": "Stopped.",
+      "ollamaSilent": "The model gave an empty answer. Ask again, or pick another model.",
+      "ollamaSays": "Ollama says: {why}",
+      "ollamaAddress": "This address will not work. Use this computer, a computer in your own network, or an https address.",
+      "ollamaName": "That is not a model name. For example: gemma3:4b",
+      "ollamaBusy": "A model is already being downloaded."
     }
   },
   "project": {
     "chooseTitle": "Choose your LumaDock project",
     "chooseButton": "Select project",
-    "noFolderChosen": "No project selected yet",
-    "chooseHint": "LumaDock only reads the folder you pick.",
-    "chooseFolderBtn": "Choose project folder",
-    "otherFolderBtn": "Change folder",
-    "scanning": "Scanning project…",
-    "openingFile": "Opening file…",
-    "loadingLocalCode": "Loading local code…",
-    "readableFiles": "{tech} · {count} readable files",
-    "queryPlaceholder": "What do you want to find in this project?",
-    "searchBtn": "Search",
-    "searchingCode": "Searching code…",
-    "examples": "Examples:",
-    "exampleWave": "\"where is the Spotify wave?\"",
-    "exampleSettings": "\"which file controls settings?\"",
-    "resultsCount": "{count} relevant results found",
-    "lineAt": "line {line}",
-    "linesRange": "lines {start}-{end} of {total}",
-    "backToResults": "← Results",
-    "readLocallyNote": "Read directly from your local project.",
     "v2": {
       "kicker": "PROJECT · WHOLE FOLDER",
       "connectTitle": "Connect project",
@@ -741,26 +694,11 @@
     "errors": {
       "pickProjectFirst": "Choose a project folder first.",
       "folderMissing": "The chosen project folder no longer exists.",
-      "folderUnreadable": "The project folder cannot be read.",
-      "notAFolder": "The selected location is not a folder.",
-      "folderOpenFailed": "Could not open this folder.",
       "chooseFailed": "Could not select project folder.",
       "loadFailed": "Could not load project.",
       "chatLoadFailed": "Could not load project chat.",
-      "rescanFailed": "Could not rescan project.",
-      "typeSearchFirst": "Type what you want to search for first.",
-      "searchFailed": "Search failed.",
-      "noSearchTerms": "Could not extract useful search terms from your query.",
-      "noRelevantResults": "No matching code found yet.",
-      "searchError": "Project search failed.",
-      "fileReadError": "Could not read file.",
-      "noProjectSelected": "No project selected.",
       "invalidFile": "Invalid file.",
       "outsideProject": "This file is outside the selected project.",
-      "fileMissing": "File no longer exists.",
-      "sensitiveFileBlocked": "This file is protected for security reasons.",
-      "unsupportedFileType": "This file type cannot be opened as code.",
-      "notAFile": "This is not a file.",
       "fileTooLarge": "This file is too large for Project Mode.",
       "projectChanged": "The project folder changed. Nothing further was modified.",
       "noRelevantChosen": "LumaDock could not pick relevant files. Make your request a bit more specific.",
@@ -808,7 +746,6 @@
       "incompleteAiChange": "The AI change was not received completely. Nothing changed.",
       "invalidAiResponse": "The AI did not return a valid response.",
       "editorBusyAnother": "LumaDock is still applying another change.",
-      "fileAlreadyUpToDate": "Already up to date.",
       "fileChangedDuringEdit": "After saving, the file changed again. Check your recent edits in VS Code.",
       "waitCurrentEdit": "Wait until the current change finishes.",
       "noChangeToUndo": "There is no change to undo.",
@@ -817,6 +754,9 @@
       "appClosed": "LumaDock was closed.",
       "editorBusyTask": "LumaDock is still executing a request.",
       "modelUnsupported": "This model is not supported.",
+      "addressInvalid": "This address cannot be used. It has to start with https://, or with http:// when the service runs on this computer.",
+      "keyInvalid": "This does not look like an API key.",
+      "keyUnknown": "Unknown kind of key.",
       "noApiKey": "No API key has been configured yet.",
       "connectionFailed": "Connection failed.",
       "providerUnavailable": "This provider is not available yet.",
@@ -924,13 +864,6 @@
     },
     "hungryTitle": "I'm hungry… finish a task",
     "pokeDizzy": "Ouch! Too many taps… need a sec",
-    "fields": {
-      "weather": "Weather",
-      "cityPlaceholder": "e.g. Istanbul",
-      "calendar": "Calendar",
-      "miniHud": "Mini Performance HUD",
-      "miniHudSub": "Show live CPU, RAM and download speed next to resting Buddy"
-    },
     "demoTrack": "Cyber Synth Demo"
   },
   "settings": {
@@ -994,7 +927,7 @@
     "today": "Today",
     "yesterday": "Yesterday",
     "buddyTitle": "Tip: take {name} with you",
-    "buddyText": "Drag your character out of the island onto anything on your screen and ask what it says.",
+    "buddyText": "Drag your character out of the island. Let go over a window to ask about it, or at the bottom of the screen and it stays there.",
     "setupTitle": "Connect your AI",
     "agentState": {
       "running": "busy",
@@ -1033,6 +966,10 @@
       "webMonitor": [
         "Watch chat windows (beta)",
         "Lets LumaDock follow the ChatGPT and Claude windows on this computer."
+      ],
+      "agentTools": [
+        "Let them use the character",
+        "Your coding AI can change the character's face and show a short note in the island."
       ]
     },
     "cxOn": "Connected",
@@ -1051,7 +988,7 @@
     "spSaveConnect": "Save and connect",
     "spPinnedTitle": "Pinned playlists",
     "spPinnedDesc": "In Spotify: Share, Copy link. Paste it here.",
-    "aiHow": "{name} uses the AI you turned on in Connections. If both are on, you choose in the chat.",
+    "aiHow": "{name} uses the AI you turned on in Connections. If more than one is on, you choose in the chat.",
     "aiClaude": "Uses your own Claude account, through Claude Code.",
     "aiCodexOut": "Sign in once with your ChatGPT account. No API key needed.",
     "aiOff": "Not connected yet",
@@ -1062,7 +999,8 @@
     "aiOpenAiSavedPh": "•••••••• (saved)",
     "aiOpenAiClearKey": "Remove key",
     "aiOpenAiTest": "Test",
-    "stats": "{done} tasks done",
+    "stats": "{count} tasks done",
+    "stats_one": "{count} task done",
     "badges": "{badges} of {total} badges",
     "tagOn": "Connected",
     "gptIn": "Signed in{email}{plan}",
@@ -1091,7 +1029,6 @@
     "upToDateVersion": "You are up to date: v{version}{hash}",
     "currentUpdating": "You have v{version}{hash}",
     "releasesOnly": "LumaDock looks for a new version every 4 hours and installs it when it quits",
-    "updateNowBtn": "Update Now",
     "checkUpdatesBtn": "Check for updates",
     "checkingGithubToast": "Checking GitHub releases…",
     "upToDateToast": "You are up to date: v{version}{hash} verified.",
@@ -1114,11 +1051,10 @@
       "deb": "deb",
       "rpm": "rpm",
       "pacman": "pacman",
-      "dev": "source"
+      "dev": "source",
+      "mac": "dmg",
+      "dmg": "dmg"
     },
-    "downloadFailed": "Download failed: {status}",
-    "checksumUnavailable": "Update checksum verification is unavailable.",
-    "checksumMismatch": "Checksum mismatch for downloaded installer.",
     "openingDownloadPage": "Opening download page…",
     "newsError": "The news could not be loaded. Are you online?",
     "retry": "Try again",
@@ -1151,10 +1087,10 @@
     "ghRefreshed": "GitHub is up to date",
     "aiOwn": "With your own account",
     "aiApi": "With an API",
-    "aiApiSub": "OpenAI, OpenRouter, Gemini, or a model on this computer with Ollama",
+    "aiApiSub": "OpenAI, OpenRouter, Gemini, or any other address that works like OpenAI",
     "aiAddress": "Address",
     "aiModel": "Model",
-    "aiKey": "API key (not needed for Ollama)",
+    "aiKey": "API key (not needed for an address on this computer)",
     "aiSaveUse": "Save and use",
     "aiWorks": "Connection successful.",
     "appsMore": "Outside the island",
@@ -1186,9 +1122,49 @@
     "saveAll": "Save",
     "cancelAll": "Cancel",
     "buddyName": "Desktop companion",
-    "buddyAbout": "Drag your character out of the island, drop it on anything and ask about it.",
+    "buddyAbout": "Drag your character out of the island: ask about what is under it, or let it live on your taskbar.",
     "unsavedHelp": "You already see it here. The island gets it when you save.",
-    "noHistoryYet": "Nothing yet"
+    "noHistoryYet": "Nothing yet",
+    "cxToolsNote": "Works in new sessions. The first time, your AI asks whether it may use these tools.",
+    "ollama": {
+      "title": "AI on this computer",
+      "sub": "Your character can answer with a model that runs on your own computer: free, without an account.",
+      "starting": "Ollama is starting…",
+      "gone": "{model} is no longer in Ollama. Pick another model.",
+      "sleeps": "{model} · Ollama is asleep and starts when you ask something.",
+      "noAnswer": "No answer from {url}",
+      "uses": "Answers with {model}.",
+      "found": "Found on this computer, with {count} models.",
+      "empty": "Ollama is running, but has no model yet. Download one below.",
+      "off": "Installed, but not running.",
+      "missing": "Not installed yet. It is free and needs no account.",
+      "disconnect": "Disconnect",
+      "start": "Start",
+      "get": "Get Ollama",
+      "cloud": "This model runs on the servers of Ollama: your questions and screenshots go there.",
+      "private": "Your questions and screenshots stay on this computer.",
+      "elsewhere": "Your questions and screenshots go to {url}.",
+      "model": "Model",
+      "modelSub": "A model that can see also understands screenshots.",
+      "blind": "This model cannot see. It gets the text of a screenshot instead of the picture.",
+      "pick": "Pick a model…",
+      "isCloud": "cloud",
+      "sees": "can see",
+      "pulling": "Downloading {model}",
+      "pulled": "{percent}% · {done} of {all}",
+      "more": "Download a model",
+      "moreSub": "Pick one, or type the name of any model in the Ollama library.",
+      "pullFailed": "The download did not work: {why}",
+      "pullLost": "The download stopped. Try again: it goes on where it was.",
+      "namePh": "Model name, for example gemma3:4b",
+      "pull": "Download",
+      "library": "All models",
+      "addressSub": "Only change this when Ollama runs on another computer in your network."
+    },
+    "guideTitle": "Take the tour",
+    "guideText": "What is where in the island, in one minute. You press what lights up.",
+    "guideStart": "Start the tour",
+    "moveToApplications": "Move LumaDock to the Applications folder and open it from there: then it updates itself."
   },
   "snip": {
     "hint": "Drag to select region · Esc cancel",
@@ -1198,15 +1174,15 @@
     "ocrCopied": "Text copied from snip ✓",
     "toolBox": "Box",
     "toolArrow": "Arrow",
-    "toolStep": "1,2,3",
     "toolBlur": "Blur",
     "toolUndo": "Undo",
     "qrNotFound": "No QR code detected in selection.",
     "qrAdded": "2FA account added from QR ✓",
-    "qrAddedMigration": "Imported {added} Google Authenticator account(s) ({skipped} duplicates skipped) ✓"
+    "qrAddedMigration": "Imported {added} Google Authenticator account(s) ({skipped} duplicates skipped) ✓",
+    "notYet": "LumaDock may not look at your screen yet."
   },
   "studio": {
-    "duckShort": "Audio Ducked",
+    "duckShort": "Music turned down",
     "duckedToast": "Media gently lowered for call / AI",
     "restoredAudioToast": "Media volume restored",
     "shieldShort": "Shield",
@@ -1238,7 +1214,8 @@
     "rulerHint": "Drag to measure pixels · Click: Copy · R: Picker",
     "recSavedToast": "Screen recording saved",
     "shieldOnToast": "Privacy Shield ON",
-    "shieldOffToast": "Privacy Shield OFF"
+    "shieldOffToast": "Privacy Shield OFF",
+    "savedToast": "Saved: {name}"
   },
   "appsDir": {
     "aiName": "AI Assistants",
@@ -1296,9 +1273,13 @@
     "start": "Start",
     "shelfFiles": "files on the shelf",
     "shelfEmpty": "Drop files on the island",
-    "show": "Show card",
-    "hide": "Hide card",
-    "studio": "Open the Character Studio"
+    "studio": "Open the Character Studio",
+    "goOut": "Let it out onto the taskbar",
+    "away": "Out on your taskbar",
+    "call": "Call it back",
+    "add": "Add a card",
+    "addNamed": "Add the {name} card",
+    "hideNamed": "Remove the {name} card"
   },
   "aiPage": {
     "chat": "Chat with Robo",
@@ -1307,7 +1288,22 @@
     "cut": "Too long to show completely. Read all of it in the terminal first.",
     "waiting": "{n} requests are waiting",
     "apart": "{n} need a look of their own",
-    "allowThese": "Allow these {n}"
+    "allowThese": "Allow these {n}",
+    "use": {
+      "title": "Usage",
+      "limits": "Limits of your plan",
+      "cost": "Cost per day",
+      "today": "Today",
+      "week": "Last 7 days",
+      "lines": "+{added} −{removed} lines",
+      "noLimits": "They appear after the next answer of Claude Code (Pro and Max).",
+      "none": "Nothing measured yet. It starts with the next answer. If you made your own status line in Claude Code, LumaDock cannot see the cost.",
+      "note": "Claude Code's own estimate at API prices. With a subscription this is not an extra bill.",
+      "all": "Total",
+      "five": "5 hours",
+      "weekly": "Week",
+      "resets": "Resets {time}"
+    }
   },
   "mediaPage": {
     "lyrics": "Lyrics",
@@ -1349,7 +1345,6 @@
     "open": "Open",
     "reveal": "Show in folder",
     "copyPath": "Copy path",
-    "copyTo": "Copy to folder",
     "phone": "Phone",
     "pin": "Pin",
     "unpin": "Unpin",
@@ -1358,12 +1353,12 @@
     "add": "Add",
     "removed": "Off the shelf: {count}. The files themselves are untouched.",
     "pathCopied": "Path copied",
-    "copiedTo": "Copied to {folder}: {count}",
+    "copiedTo": "Copied to {folder}: {count}.",
     "zipDone": "{name} is ready on the shelf",
     "imageTools": "Picture tools",
-    "imageHint": "Makes a new file, the original stays",
+    "imageHint": "Keeps the original",
     "smaller": "Smaller JPG",
-    "strip": "Without location data",
+    "strip": "No location",
     "converted": "New pictures on the shelf: {count}",
     "working": "Working on it…",
     "notAFile": "That is not a file on this computer, so it can't go on the shelf.",
@@ -1384,7 +1379,32 @@
     "ocrText": "Select a part of your screen or choose a picture. It is read on this computer.",
     "noTodos": "All done",
     "noTodosText": "Add something above and tick it off later.",
-    "promptName": "Name"
+    "promptName": "Name",
+    "toFolder": "To a folder",
+    "copy": "Copy",
+    "move": "Move",
+    "chooseFolder": "Choose a folder",
+    "forgetFolder": "Take off this list",
+    "folderGone": "This folder is not there any more",
+    "intoFolder": "To a folder…",
+    "onItsWay": "On its way",
+    "movedTo": "Moved to {folder}: {count}.",
+    "keptOriginal": "That is another drive without a recycle bin, so the originals stayed.",
+    "putFailed": "Did not work: {names}.",
+    "movedBack": "Back in the old place: {count}",
+    "notBack": "They could not go back: something is in the way, or they were moved on.",
+    "size": "Size…",
+    "sizeHint": "Longest side. A new file is made, the original stays.",
+    "half": "Half",
+    "smallAlready": "These pictures are smaller than that already.",
+    "readText": "Text",
+    "badImage": "{name} cannot be read as a picture.",
+    "tooBig": "{name} is too big for this.",
+    "windowsTray": "Does Windows open its own box up here when you drag files? You can turn it off in System > Multitasking.",
+    "openSetting": "Open",
+    "okay": "OK",
+    "otherFolder": "Another folder…",
+    "other": "Other…"
   },
   "characterStudio": {
     "undo": "Undo the last change",
@@ -1676,7 +1696,7 @@
       },
       "shortcuts": {
         "title": "Keyboard shortcuts",
-        "sub": "They work everywhere, also when LumaDock is not in front"
+        "sub": "They work everywhere. Press a page’s keys twice to walk through it with the keyboard."
       },
       "more": {
         "title": "Reset and quit"
@@ -1708,6 +1728,18 @@
       "cards": {
         "title": "Live cards",
         "sub": "The small island grows for a moment and says what is new"
+      },
+      "desk": {
+        "title": "On your desktop",
+        "sub": "You can also drag it out of the island and let go at the bottom of the screen"
+      },
+      "sound": {
+        "title": "Sound",
+        "sub": ""
+      },
+      "permissions": {
+        "title": "Permissions",
+        "sub": "LumaDock asks for one only when you use something that needs it. All of them are optional."
       }
     },
     "items": {
@@ -1841,16 +1873,16 @@
         "sub": "Warns when this much of your 5-hour limit is used"
       },
       "batteryWarn": {
-        "title": "Battery low",
-        "sub": "Of this computer and Bluetooth devices"
+        "title": "Battery",
+        "sub": "Low or full, also for Bluetooth devices"
       },
       "focusDnd": {
         "title": "Quiet while you focus",
         "sub": "No alerts while the focus timer runs"
       },
       "volumeHud": {
-        "title": "Volume",
-        "sub": "When you change the volume"
+        "title": "Volume and brightness",
+        "sub": "When you change them"
       },
       "miniHud": {
         "title": "Computer load",
@@ -1871,6 +1903,22 @@
       "peekTime": {
         "title": "How long they stay",
         "sub": "Until the mouse leaves if you point at them"
+      },
+      "desk": {
+        "title": "Lives on the taskbar",
+        "sub": "It leaves the island: walks, dances to your music, sleeps, reacts when you click it"
+      },
+      "deskWalk": {
+        "title": "Walks around",
+        "sub": "When off, it stays where you put it"
+      },
+      "deskTalk": {
+        "title": "Speech bubble",
+        "sub": "Says it when your AI needs you or a timer ends"
+      },
+      "headphones": {
+        "title": "Headphone protection",
+        "sub": "Music stops when your headphones come off. Bad sound in a call: another microphone is suggested."
       }
     },
     "values": {
@@ -1988,6 +2036,35 @@
     "screen": {
       "title": "Claude Code is done",
       "sub": "12 files · 4 min"
+    },
+    "permissions": {
+      "granted": "Allowed",
+      "allow": "Allow…",
+      "open": "Open System Settings",
+      "screen": {
+        "title": "Screen",
+        "sub": "Cutting out, colour picker, recording, questions about a window"
+      },
+      "music": {
+        "title": "Spotify and Music",
+        "sub": "Volume in the mixer, quieter music during calls"
+      },
+      "camera": {
+        "title": "Camera",
+        "sub": "The mirror"
+      },
+      "microphone": {
+        "title": "Microphone",
+        "sub": "Your voice in screen recordings"
+      },
+      "downloads": {
+        "title": "Downloads folder",
+        "sub": "Shows running downloads on the island"
+      },
+      "clipboard": {
+        "title": "What you copy",
+        "sub": "The list of your last ten copies"
+      }
     }
   },
   "toolPages": {
@@ -2013,11 +2090,14 @@
       "behind": "{count} to pull",
       "clean": "Everything committed",
       "changed": "{count} changed files",
+      "changed_one": "{count} changed file",
       "streak": "Streak",
       "days": "{count} days",
+      "days_one": "{count} day",
       "longest": "Longest",
       "year": "Last 12 months",
       "day": "{date}: {count} contributions",
+      "day_one": "{date}: {count} contribution",
       "review": "Your review",
       "draft": "Draft",
       "prs": "Pull requests",
@@ -2213,7 +2293,9 @@
       "clears": "What you copy here leaves the clipboard after 30 seconds",
       "copied": "Copied for 30 seconds",
       "imported": "{count} items restored",
-      "exported": "Backup saved, {count} items"
+      "imported_one": "{count} item restored",
+      "exported": "Backup saved, {count} items",
+      "exported_one": "Backup saved, {count} item"
     },
     "command": {
       "title": "Search",
@@ -2222,7 +2304,8 @@
         "snip": "Cut out part of the screen",
         "ruler": "Measure on the screen",
         "sticky": "New sticky note",
-        "hide": "Hide the island for a while"
+        "hide": "Hide the island for a while",
+        "guide": "Take the tour"
       },
       "action": "Action",
       "kind": {
@@ -2231,6 +2314,7 @@
         "app": "Program"
       },
       "focusFor": "Focus for {count} minutes",
+      "focusFor_one": "Focus for {count} minute",
       "focusOpen": "Open the focus timer",
       "translateHow": "Write what to translate",
       "slashHelp": "Commands start with a slash. Add a number or text after them, like /focus 25.",
@@ -2335,7 +2419,8 @@
       "tabs": {
         "focus": "Focus",
         "timers": "Timers",
-        "watch": "Stopwatch"
+        "watch": "Stopwatch",
+        "sleep": "Sleep"
       },
       "of": "of {count} min",
       "doneAt": "Done at {time}",
@@ -2370,7 +2455,17 @@
         "brown": "Brown noise",
         "alpha": "Calm tone"
       },
-      "volume": "Volume"
+      "volume": "Volume",
+      "sleep": "Sleep timer",
+      "sleepText": "The sound slowly fades, what plays stops and the computer goes to sleep.",
+      "stopText": "The sound slowly fades and what plays stops.",
+      "sleepAlso": "Put the computer to sleep",
+      "sleepVideo": "When this video ends",
+      "sleepSong": "When this song ends",
+      "sleepNothing": "Nothing is playing right now",
+      "sleepsAt": "Sleeps at {time}",
+      "stopsAt": "Stops at {time}",
+      "sleepLost": "Sleep timer off: the player was closed"
     },
     "net": {
       "title": "System",
@@ -2477,7 +2572,11 @@
       "screen": "Screen",
       "duck": "Turn music down in calls",
       "ducked": "Music is turned down for your call",
-      "undo": "Turn it back up"
+      "undo": "Turn it back up",
+      "locked": "{name} is playing",
+      "lockedText": "LumaDock can set how loud it is once you allow that.",
+      "unlock": "Allow…",
+      "quietMac": "On a Mac, Spotify and Music show up here while they are open."
     },
     "relay": {
       "title": "Relay",
@@ -2512,12 +2611,60 @@
       "focus": "Focused",
       "minutes": "{count} min",
       "interrupts": "{count} distractions",
+      "interrupts_one": "{count} distraction",
       "turns": "Answers from AI",
       "builds": "Commands passed",
       "buildsBad": "{count} failed",
       "files": "Files changed today",
       "noFiles": "No files yet.",
       "copyDay": "Copy as Markdown"
+    },
+    "permission": {
+      "title": "Permission",
+      "continue": "Continue",
+      "notNow": "Not now",
+      "openSettings": "Open System Settings",
+      "restart": "Restart LumaDock",
+      "next": "Next, macOS asks you in a window of its own. Choose “Allow” there.",
+      "nextScreen": "Next, macOS opens its own window. Switch LumaDock on there; after that it has to start again.",
+      "waiting": "macOS is asking you now",
+      "waitingText": "Answer in the window that just opened.",
+      "waitingScreen": "Switch LumaDock on in the window that just opened.",
+      "denied": "LumaDock is not allowed to do this yet",
+      "kinds": {
+        "screen": {
+          "title": "May LumaDock look at your screen?",
+          "text": "Cutting out a picture, the colour picker, recording and questions about a window need it. LumaDock only looks when you start one of these."
+        },
+        "music": {
+          "title": "May LumaDock control Spotify and Music?",
+          "text": "The mixer then sets how loud they are, and turns them down while you are in a call."
+        },
+        "camera": {
+          "title": "May LumaDock use the camera?",
+          "text": "It is only on while the mirror is open. Nothing is saved or sent."
+        },
+        "microphone": {
+          "title": "May LumaDock use the microphone?",
+          "text": "It is only on while you record the screen together with your voice."
+        },
+        "downloads": {
+          "title": "May LumaDock look into Downloads?",
+          "text": "The island then shows how far a download is, and opens it when it is done."
+        },
+        "clipboard": {
+          "title": "May LumaDock read what you copy?",
+          "text": "Your last ten copies are then one click away. They stay on this Mac."
+        }
+      },
+      "turnOn": {
+        "screen": "Switch LumaDock on in System Settings → Privacy & Security → Screen & System Audio Recording, then restart it.",
+        "music": "Switch on Spotify and Music under LumaDock in System Settings → Privacy & Security → Automation.",
+        "camera": "Switch LumaDock on in System Settings → Privacy & Security → Camera.",
+        "microphone": "Switch LumaDock on in System Settings → Privacy & Security → Microphone.",
+        "downloads": "Switch on Downloads under LumaDock in System Settings → Privacy & Security → Files & Folders.",
+        "clipboard": "Allow LumaDock in System Settings → Privacy & Security."
+      }
     }
   },
   "appStatus": {
@@ -2539,7 +2686,8 @@
     "focus": "Timer, calm sounds",
     "translate": "Six languages",
     "mixer": "Volume per program",
-    "weatherOff": "Add your city"
+    "weatherOff": "Add your city",
+    "sleeps": "Sleep in {mins} min"
   },
   "live": {
     "close": "Dismiss",
@@ -2578,6 +2726,88 @@
     "play": "Play",
     "pause": "Pause",
     "sample": "This is a live card",
-    "sampleSub": "It stays while your mouse is on it."
+    "sampleSub": "It stays while your mouse is on it.",
+    "muted": "Muted",
+    "charging": "Charging",
+    "fullIn": "{pct}% · full in {mins} min",
+    "full": "Battery full",
+    "fullSub": "You can unplug the charger.",
+    "copying": "Copying to {folder}",
+    "moving": "Moving to {folder}",
+    "says": "{name} says",
+    "pct": "{n}%",
+    "more10": "10 min more",
+    "sleepSoon": "Going to sleep soon",
+    "stopSoon": "Stopping soon",
+    "inSec": "in {secs} s",
+    "headphonesOff": "Headphones came off",
+    "headphonesSub": "Paused, so it stays quiet.",
+    "playAnyway": "Play anyway",
+    "micTitle": "Worse sound in this call?",
+    "micSub": "Use the computer's microphone, not the headset's.",
+    "micSwitch": "Switch",
+    "micNow": "Microphone: {name}"
+  },
+  "desk": {
+    "chat": "Chat",
+    "open": "Open the island",
+    "roam": "Walk around",
+    "stay": "Stay here",
+    "studio": "Character Studio",
+    "home": "Back to the island"
+  },
+  "guide": {
+    "yes": "Show me",
+    "no": "No, thanks",
+    "skip": "Skip the tour",
+    "next": "Next",
+    "open": "Open",
+    "press": "Press the glowing place",
+    "finish": "Done",
+    "connect": "Connect my accounts",
+    "count": "Step {step} of {total}",
+    "space": "Space",
+    "steps": {
+      "hello": {
+        "title": "Hi, I'm {name}!",
+        "text": "I live at the top of your screen. Shall I show you what is where? It takes a minute."
+      },
+      "now": {
+        "title": "This is your home",
+        "text": "Clock, weather, music, your next appointment: the cards you want to see. With + you add, move and remove them."
+      },
+      "character": {
+        "title": "And this is me",
+        "text": "Grab me and carry me to your desktop: I will live on your taskbar. Drop me on a window and you can ask me about what is in it."
+      },
+      "media": {
+        "title": "Media",
+        "text": "What is playing, with its lyrics, volume and speakers. From Spotify, YouTube or any other player."
+      },
+      "ai": {
+        "title": "AI",
+        "text": "What Claude Code, Codex and the others are doing right now. When they need your permission, you answer here. You chat with me here too."
+      },
+      "shelf": {
+        "title": "Shelf",
+        "text": "Drop files on the island and they wait here until you need them. What you copied and your notes are here as well."
+      },
+      "tools": {
+        "title": "Tools",
+        "text": "Timer, screenshot, translation, colour picker, volume per app and much more, all in one place."
+      },
+      "search": {
+        "title": "Find anything",
+        "text": "These keys open the search from anywhere: apps, projects, sums, currencies. Try them now if you like."
+      },
+      "settings": {
+        "title": "Settings",
+        "text": "Here you connect your AI and Spotify, and choose how I look and what I tell you."
+      },
+      "end": {
+        "title": "That's it!",
+        "text": "Move the mouse away and I become small. Move it over me and I open again. You find this tour in Settings if you want to see it again."
+      }
+    }
   }
 }

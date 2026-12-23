@@ -3,6 +3,9 @@
 const crypto = require('node:crypto');
 const path = require('node:path');
 
+// (the levels below the taskbar lose their place on Windows: desk-main.cjs)
+const LEVEL = process.platform === 'win32' ? 'pop-up-menu' : 'floating';
+
 const COLORS = {
   mint: { bg: '#162019', border: 'rgba(198,233,148,.42)', accent: '#c6e994' },
   amber: { bg: '#211c12', border: 'rgba(255,179,92,.45)', accent: '#ffb35c' },
@@ -56,7 +59,7 @@ function setupStickyNotes(electron, deps) {
       }
     });
     if (note.pinned !== false) {
-      try { win.setAlwaysOnTop(true, 'floating'); } catch {}
+      try { win.setAlwaysOnTop(true, LEVEL); } catch {}
     }
     win.loadFile(HTML);
     win.webContents.once('did-finish-load', () => {
@@ -116,7 +119,7 @@ function setupStickyNotes(electron, deps) {
       note.pinned = Boolean(payload.pinned);
       const win = openWins.get(id);
       if (win && !win.isDestroyed()) {
-        try { win.setAlwaysOnTop(note.pinned, note.pinned ? 'floating' : 'normal'); } catch {}
+        try { win.setAlwaysOnTop(note.pinned, note.pinned ? LEVEL : 'normal'); } catch {}
       }
     }
     if (payload.opacity !== undefined) {

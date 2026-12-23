@@ -27,7 +27,7 @@ const ICONS = {
   undo: 'undo-2', phone: 'smartphone', qr: 'qr-code', scanText: 'scan-text',
   dice: 'dices', smile: 'smile', stop: 'square', reset: 'rotate-ccw',
   power: 'power', keyboard: 'keyboard', bolt: 'zap', party: 'party-popper', expand: 'maximize', gauge: 'gauge', award: 'award', crown: 'crown', layers: 'layers',
-  flask: 'flask-conical', transition: 'blend', alignTop: 'panel-top', offset: 'move-vertical', wave: 'hand', flame: 'flame', news: 'newspaper', sliders: 'sliders-horizontal',
+  flask: 'flask-conical', transition: 'blend', alignTop: 'panel-top', offset: 'move-vertical', wave: 'hand', walk: 'footprints', flame: 'flame', news: 'newspaper', sliders: 'sliders-horizontal',
   chevronDown: 'chevron-down', done: 'circle-check', upload: 'upload', info: 'info',
   cloud: 'cloud', rain: 'cloud-rain', snow: 'cloud-snow', thunder: 'cloud-lightning', wind: 'wind', drop: 'droplet', coffee: 'coffee', ghost: 'ghost',
   ruler: 'ruler', swap: 'arrow-left-right', record: 'circle-dot', video: 'video', globe: 'globe', send: 'send', disk: 'hard-drive', memory: 'memory-stick',

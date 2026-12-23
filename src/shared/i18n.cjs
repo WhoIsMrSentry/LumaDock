@@ -116,7 +116,8 @@ function formatTemplate(template, params) {
 function translate(lang, key, params) {
   const catalogs = getCatalogs();
   const safeLang = normalizeLang(lang);
-  const raw = resolveKey(catalogs[safeLang], key) ?? resolveKey(catalogs.en, key);
+  const one = params?.count === 1 ? resolveKey(catalogs[safeLang], key + '_one') : undefined; // "1 file", not "1 files"
+  const raw = one ?? resolveKey(catalogs[safeLang], key) ?? resolveKey(catalogs.en, key);
   if (typeof raw !== 'string') return raw !== undefined ? raw : String(key);
   return formatTemplate(raw, params);
 }
