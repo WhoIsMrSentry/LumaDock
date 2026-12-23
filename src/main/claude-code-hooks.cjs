@@ -15,6 +15,7 @@ const { mapHookEvent } = require('../ui/character/hook-map.js');
 const { assessTool } = require('../shared/command-safety.cjs');
 const { createUsageLog } = require('../shared/usage-log.cjs');
 const { tidyNote } = require('../shared/agent-note.cjs');
+const { taskTitle, outcome, projectOf, tidyTask } = require('../shared/task-words.cjs');
 const { createAgentTools } = require('./agent-tools.cjs');
 const { ALL_FACES, GESTURES, SECONDS } = require('./lumadock-mcp.cjs');
 
@@ -104,13 +105,16 @@ function createHub(options = {}) {
   let history = [];
   try {
     history = JSON.parse(fs.readFileSync(historyFile, 'utf8'));
-    if (!Array.isArray(history)) history = [];
+    history = Array.isArray(history) ? history.map(tidyTask).filter(Boolean) : [];
   } catch {}
   function remember(s, result) {
     if (!historyFile || !s.prompt) return;
     if (s.id === 'lumadock-test' || (s.cwd && s.cwd.toLowerCase().includes('c:\\test'))) return; // never persist synthetic test scenes to real history
     const entry = { at: Date.now(), agent: s.agent || 'claude', name: (AGENTS[s.agent] || AGENTS.claude).name, project: s.project || '', cwd: s.cwd || '', prompt: s.prompt,
-      result, files: (s.files || []).length, seconds: s.startedAt ? Math.round((Date.now() - s.startedAt) / 1000) : 0 };
+      result, files: (s.files || []).length, seconds: s.startedAt ? Math.round((Date.now() - s.startedAt) / 1000) : 0, session: s.id, said: result === 'error' ? '' : outcome(s.lastMessage) };
+    // It went on by itself (a background task was done): still the same task of yours.
+    const before = s.goesOn ? history.findIndex(h => h.session === s.id && h.prompt === s.prompt) : -1;
+    if (before >= 0) { const [was] = history.splice(before, 1); entry.files += was.files || 0; entry.seconds += was.seconds || 0; entry.said ||= was.said; }
     if (s.tokens) entry.tokens = s.tokens;
     if (s.costUsd) entry.costUsd = s.costUsd;
     history.unshift(entry);
@@ -483,7 +487,7 @@ function createHub(options = {}) {
     const now = Date.now();
     const s = sessions.get(id) || { id, agent, state: 'ready', detail: '', question: '', permission: null, startedAt: null, endedAt: null, updatedAt: now };
     s.agent = agent;
-    if (typeof event.cwd === 'string') { s.project = path.basename(event.cwd); s.cwd = event.cwd; }
+    if (typeof event.cwd === 'string') { s.project = projectOf(event.cwd); s.cwd = event.cwd; }
     const u = event.usage || event.token_usage;
     if (u && typeof u === 'object') {
       const tot = Number(u.total_tokens ?? ((Number(u.input_tokens || 0) + Number(u.output_tokens || 0)) || NaN));
@@ -507,7 +511,8 @@ function createHub(options = {}) {
       case 'UserPromptSubmit':
         s.startedAt = now; s.endedAt = null; s.state = 'running'; setDetail(s, 'status.workingNamed', { name: who.short }); s.question = ''; s.permission = null;
         s.ask = null; s.plan = null; s.stats = {}; s.steps = []; s.files = []; s.commands = []; s.code = null; s.run = null;
-        s.prompt = String(event.prompt || '').replace(/\s+/g, ' ').trim().slice(0, 240); s.lastMessage = ''; break;
+        { const said = taskTitle(event.prompt); s.goesOn = said.auto; if (!said.auto) s.prompt = said.picture ? t('monitor.onlyPicture') : said.title; }
+        s.lastMessage = ''; break;
       case 'PreToolUse':
         start();
         // Step list for the Claude page: what Claude is doing, one line per tool call.

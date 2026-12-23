@@ -259,6 +259,10 @@
     buddyApplyFix: () => ipcRenderer.invoke('buddy:apply-fix'),
     buddyCancelFix: () => ipcRenderer.send('buddy:cancel-fix'),
     onBuddyChat: callback => subscribe('buddy:chat', callback),
+    onBuddyPart: callback => subscribe('buddy:part', callback), // the answer so far
+    buddyStop: () => ipcRenderer.send('buddy:stop'),
+    guideDue: () => ipcRenderer.invoke('guide:due'), // the tour for someone new (guide-main.cjs)
+    guideDone: () => ipcRenderer.send('guide:done'),
     githubSummary: force => ipcRenderer.invoke('github:summary', { force: Boolean(force) }),
     githubConfigGet: () => ipcRenderer.invoke('github:config-get'),
     githubConfigSet: payload => ipcRenderer.invoke('github:config-set', payload),

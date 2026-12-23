@@ -24,6 +24,9 @@
   const all = new Map();
   let cameFrom = '';
   ld.bus.on('view:change', ({ view, from }) => { if (BACK_TO.includes(from) && !BACK_TO.includes(view)) cameFrom = from; });
+  /** Where the back button of a page goes: where you came from, else the page of its section. */
+  const backTo = (view, section) => (cameFrom && cameFrom !== view ? cameFrom : SECTION_VIEW[section] || 'tools');
+  ld.goBack = (view, section) => setView(backTo(view, section));
 
   /** Asks the main process and never throws: { ok: false, error } when something went wrong. */
   async function ask(name, ...args) {
@@ -157,7 +160,7 @@
       const q = name => root.querySelector(`.tk-${name}`);
       el = { root, title: q('title'), tabs: q('tabs'), tools: q('tools'), field: q('field'), panel: q('panel'), bar: q('bar'), say: q('say') };
       root.addEventListener('click', e => {
-        if (e.target.closest('[data-back]')) { setView(cameFrom && cameFrom !== spec.view ? cameFrom : SECTION_VIEW[app().section] || 'tools'); return; }
+        if (e.target.closest('[data-back]')) { ld.goBack(spec.view, app().section); return; }
         const b = e.target.closest('[data-act]'); if (b && !b.disabled) run(b);
       });
       root.addEventListener('keydown', e => { // a clickable line works with the keyboard as well

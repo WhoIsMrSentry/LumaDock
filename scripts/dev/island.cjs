@@ -33,13 +33,13 @@ async function until(fn, timeoutMs, what) {
   }
 }
 
-async function launch({ boot = 4500, keep = false, prefs = null, files = {} } = {}) {
+async function launch({ boot = 4500, keep = false, prefs = null, files = {}, env: more = {} } = {}) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'lumadock-dev-'));
   const home = path.join(profile, 'home'), userData = path.join(profile, 'userData');
   fs.mkdirSync(home, { recursive: true }); fs.mkdirSync(userData, { recursive: true });
   for (const [name, data] of Object.entries(files)) fs.writeFileSync(path.join(userData, name), JSON.stringify(data)); // what LumaDock kept from before
   const debugPort = await freePort(), hookPort = await freePort(), mainPort = await freePort();
-  const env = { ...process.env, LUMADOCK_USER_DATA: userData, LUMADOCK_HOOK_PORT: String(hookPort), USERPROFILE: home, HOME: home, CODEX_HOME: path.join(home, '.codex') };
+  const env = { ...process.env, LUMADOCK_USER_DATA: userData, LUMADOCK_HOOK_PORT: String(hookPort), USERPROFILE: home, HOME: home, CODEX_HOME: path.join(home, '.codex'), ...more };
   for (const key of ['ELECTRON_RUN_AS_NODE', 'GH_TOKEN', 'GITHUB_TOKEN']) delete env[key];
   // LUMADOCK_APP=<path of a packed LumaDock.exe>: drive that copy, to see that it works installed, too
   const packed = process.env.LUMADOCK_APP;

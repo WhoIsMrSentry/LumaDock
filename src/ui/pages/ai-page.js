@@ -144,7 +144,7 @@
       if (!list.length) return [];
       const when = at => { const d = new Date(at), today = new Date().toDateString() === d.toDateString(); return (today ? '' : d.toLocaleDateString(ctl.loc(), { day: 'numeric', month: 'short' }) + ' · ') + d.toLocaleTimeString(ctl.loc(), { hour: '2-digit', minute: '2-digit' }); };
       const icon = { done: 'check', question: 'chat', error: 'close' };
-      return [raw(html`<div class="ld-caps ai-caps">${t('monitor.recentActivity', { name: p.name })}</div>`), ...list.map(h => raw(html`<div class="ai-past is-${h.result}">${ico(icon[h.result] || 'clock', 13)}<b class="ld-ellipsis">${h.prompt}</b><small>${[when(h.at), h.project, h.files ? tn('monitor.files', h.files) : ''].filter(Boolean).join(' · ')}</small></div>`))];
+      return [raw(html`<div class="ld-caps ai-caps">${t('monitor.recentActivity', { name: p.name })}</div>`), ...list.map(h => raw(html`<div class="ai-past is-${h.result}">${ico(icon[h.result] || 'clock', 13)}<span class="ai-past__text"><b class="ld-ellipsis">${h.prompt}</b>${h.said ? raw(html`<span class="ld-ellipsis">${h.said}</span>`) : ''}</span><small>${[when(h.at), h.project, h.files ? tn('monitor.files', h.files) : ''].filter(Boolean).join(' · ')}</small></div>`))];
     }
     function offline(p) {
       const missing = p.agent === 'codex' && p.available === false;
@@ -332,7 +332,7 @@
 .ai-step.is-done>ld-icon:last-child{color:var(--ld-good)}.ai-step.is-failed>ld-icon:last-child{color:var(--ld-bad)}
 .ai-spin{width:10px;height:10px;border-radius:50%;border:2px solid rgba(255,255,255,.2);border-top-color:var(--ld-accent);animation:ai-spin .8s linear infinite}@keyframes ai-spin{to{transform:rotate(1turn)}}
 .ai-summary{display:flex;flex-wrap:wrap;gap:5px;font-size:var(--ld-fs-xs);color:var(--ld-text-2)}.ai-summary span{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;background:rgba(12,13,15,.6)}.ai-summary code{padding:3px 8px}
-.ai-caps{padding:2px 0}.ai-past{display:flex;align-items:center;gap:8px;padding:6px 11px;border-radius:var(--ld-radius-sm);background:rgba(12,13,15,.6);font-size:var(--ld-fs-sm)}.ai-past b{flex:1;font-weight:var(--ld-fw-medium)}.ai-past small{color:var(--ld-text-3);white-space:nowrap}
+.ai-caps{padding:2px 0}.ai-past{display:flex;align-items:center;gap:8px;padding:6px 11px;border-radius:var(--ld-radius-sm);background:rgba(12,13,15,.6);font-size:var(--ld-fs-sm)}.ai-past__text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.ai-past__text b{font-weight:var(--ld-fw-medium)}.ai-past__text span{color:var(--ld-text-3)}.ai-past small{color:var(--ld-text-3);white-space:nowrap}
 .ai-past.is-done>ld-icon{color:var(--ld-good)}.ai-past.is-error>ld-icon{color:var(--ld-bad)}.ai-past.is-question>ld-icon{color:var(--ld-warn)}
 .ai-requests{display:flex;flex-direction:column;gap:6px;flex:0 1 auto;min-height:0}
 .ai-batch{display:flex;align-items:center;gap:8px;font-size:var(--ld-fs-sm);font-weight:var(--ld-fw-semibold);flex:none}

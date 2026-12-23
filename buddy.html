@@ -41,6 +41,7 @@ let lang = window.__lumadockLang?.() || 'en';
 // ---------- its body: a little spring, so it glides after the mouse and leans into it (P: its middle) ----------
 const FALL = 2600; // px/s²
 const P = { x: -999, y: -999 }, V = { x: 0, y: 0 }, aim = { x: -999, y: -999 };
+let held = false, loose = 0; // the mouse button, as this layer sees it
 let mode = 'hidden', scale = 1, alpha = 0, squashAt = -1, flight = null, letGoSent = false;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -84,8 +85,12 @@ function setLens(what, app) {
 function letGo() { if (mode === 'carry' && !letGoSent) { letGoSent = true; window.buddy.letGo(); } }
 addEventListener('pointermove', e => {
   if (mode !== 'carry') return;
-  aim.x = e.clientX; aim.y = e.clientY;
-  if (e.buttons === 0 && !testing) letGo(); // the button is already up
+  if (e.buttons) { held = true; loose = 0; aim.x = e.clientX; aim.y = e.clientY; return; }
+  // No button: it is already up. But a single move can be an old one, from before you picked it up: only if we saw the button
+  // down here, or if it stays that way. (The window you dragged from has the mouse and tells us itself when you let go.)
+  if (testing) return;
+  loose ||= performance.now();
+  if (held || performance.now() - loose > 600) letGo();
 });
 addEventListener('pointerup', letGo);
 addEventListener('mouseup', letGo);
@@ -95,7 +100,7 @@ const startAt = p => { P.x = p.x; P.y = p.y; V.x = V.y = 0; };
 window.buddy.onDeskState(s => { figure.set(s); });
 window.buddy.onState(s => {
   if (s.lang) lang = window.__lumadockI18n?.setLang?.(s.lang, { persist: false }) || (s.lang === 'tr' ? 'tr' : 'en');
-  letGoSent = false; flight = null; mode = s.state; document.body.classList.toggle('is-carrying', mode === 'carry');
+  letGoSent = false; held = false; loose = 0; flight = null; mode = s.state; document.body.classList.toggle('is-carrying', mode === 'carry');
   if (s.state === 'carry') { alpha = 1; scale = 1; startAt(s.from || s.at); aim.x = s.at.x; aim.y = s.at.y; setLens(null); } // it starts where it was and glides to the mouse
   if (s.state === 'looking') { aim.x = s.at.x; aim.y = s.at.y; squashAt = performance.now(); placeLens(s.lens); setLens('look'); }
   if (s.state === 'home') {

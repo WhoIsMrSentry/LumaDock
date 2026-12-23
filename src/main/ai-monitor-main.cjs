@@ -152,7 +152,7 @@ function setup(electron, options = {}) {
       { provider, name: PROVIDERS[provider].name, state: 'disconnected', connected: false, soon: chatSoon, detail: t(chatSoon ? 'monitor.soon' : 'monitor.connectChat'), question: '', elapsed: 0, canReply: false }),
     ...(hub ? [hub.view('claude'), hub.view('codex'), hub.view('gemini'), hub.view('cursor')] : [])],
     // the last jobs across coding agents, so a quiet page still shows what they did for you
-    history: (hub?.history?.() || []).slice(0, 12).map(h => ({ at: h.at, agent: h.agent, project: h.project, prompt: String(h.prompt || '').slice(0, 300), result: h.result, files: h.files, seconds: h.seconds, tokens: h.tokens, costUsd: h.costUsd })) });
+    history: (hub?.history?.() || []).slice(0, 12).map(h => ({ at: h.at, agent: h.agent, project: h.project, prompt: String(h.prompt || '').slice(0, 300), said: h.said || '', result: h.result, files: h.files, seconds: h.seconds, tokens: h.tokens, costUsd: h.costUsd })) });
   const emit = () => {
     const v = view();
     const asking = (v.providers || []).some(p => p.state === 'question' || p.permission || p.ask || p.plan);

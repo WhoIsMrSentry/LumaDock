@@ -11,11 +11,12 @@ const { app, BrowserWindow, ipcMain, screen, desktopCapturer, clipboard, nativeI
 const path = require('node:path'), fs = require('node:fs'), os = require('node:os');
 const { execFile, spawn } = require('node:child_process');
 const chatgpt = require('./chatgpt-provider');
+const { ollama, words: ollamaWords } = require('./ollama-main.cjs');
 const { t, getLanguage, normalizeLang } = require('../shared/i18n.cjs');
 const { runOcrFromFile } = require('./dev-tools-main.cjs');
 const { darwinWindowAt, darwinCaptureRect } = require('./darwin-helpers.cjs');
 const { nativeFile } = require('./bundled-runtime.cjs');
-let ai = null; // { resolveAIConfig, openAIRequest, extractResponseText } from project-mode-main.js
+let ai = null; // { customAI, openAIRequest, extractResponseText } from project-mode-main.js
 
 let layer = null, layerDisplay = null, follow = null, lang = '';
 let state = 'home';                 // home | carry | looking | flying | falling | desk (it lives on the taskbar: desk-main.cjs)
@@ -149,7 +150,9 @@ function create() {
   // Windows takes a window that catches the mouse for a solid one, and Chromium stops drawing everything it covers: the
   // island froze while you carried the character. A hair less than solid, and nobody counts as covered.
   if (process.platform === 'win32') layer.setOpacity(0.998);
-  layer.setIgnoreMouseEvents(true, { forward: true });
+  // Not with { forward: true }: Windows then sends every move of the mouse here as one without a button, and the moment you
+  // picked the character up that looked like letting go. (It also put a hook on the mouse of the whole computer.)
+  layer.setIgnoreMouseEvents(true);
   layer.loadFile(path.join(ROOT, 'buddy.html'), { query: process.env.BUDDY_DEBUG ? { test: '1' } : {} }); // tests: a fake mouse cannot hold the button
   startEyes(); // ready before the first drag (it takes a second to start)
   early = [];
@@ -249,7 +252,7 @@ function pickUp(at) { // from the taskbar
 async function drop() {
   stopFollow();
   if (!layer || layer.isDestroyed() || state !== 'carry') return;
-  layer.setIgnoreMouseEvents(true, { forward: true });
+  layer.setIgnoreMouseEvents(true);
   toIsland('buddy:dropped');
   const point = screen.getCursorScreenPoint();
   if (inZone(point, homeZone())) return flyHome(); // brought back to the island: he goes home
@@ -278,7 +281,7 @@ let landTimer = null;
 function settle(point) {
   stopFollow(); lookId++;
   if (!layer || layer.isDestroyed()) return stand(point, 0);
-  state = 'falling'; layer.setIgnoreMouseEvents(true, { forward: true }); toIsland('buddy:dropped');
+  state = 'falling'; layer.setIgnoreMouseEvents(true); toIsland('buddy:dropped');
   const floor = desk.floorAt(point);
   toBuddy('buddy:state', { state: 'fall', lang: curLang(), to: local(floor) });
   clearTimeout(landTimer); landTimer = setTimeout(() => landed(floor, 0), 3000); // in case the layer does not answer
@@ -311,7 +314,7 @@ function sendOut(how) {
   if (how === 'start') { stand(null, 0, true); return; }
   create(); desk.prepare();
   const from = islandSpotOnScreen(); if (!from) { stand(null, 0, true); return; }
-  cover(from); layer.setIgnoreMouseEvents(true, { forward: true }); if (!layer.isVisible()) layer.showInactive();
+  cover(from); layer.setIgnoreMouseEvents(true); if (!layer.isVisible()) layer.showInactive();
   state = 'falling'; living = true;
   const begin = () => {
     const floor = desk.floorAt({ x: from.x + 150, y: from.y }); landing = floor;
@@ -332,24 +335,29 @@ function callHome() {
 // ---------- which AI answers ----------
 // Robo's chat talks to the AI you connected in LumaDock → Connections: Claude Code (your Claude account,
 // through the claude program) and/or Codex (your ChatGPT account, through the Codex built into LumaDock).
-// Both connected? You pick one in the chat; that choice is remembered.
-const AGENTS = { claudecode: 'Claude', codex: 'Codex' };
+// Or a model on this computer (Ollama, ollama-main.cjs), or your own API (Settings → AI & Chat).
+// Several connected? You pick one in the chat; that choice is remembered.
+const AGENTS = { claudecode: 'Claude', codex: 'Codex', ollama: 'Ollama', api: 'API' }, CODERS = ['claudecode', 'codex']; // only these can work in the folder of a project
 const choiceFile = () => path.join(app.getPath('userData'), 'robo-chat.json');
 let chosen = null;
 function connectedAgents() {
   const providers = app.lumadockMonitor?.view?.()?.providers || [];
-  return Object.keys(AGENTS).filter(id => providers.find(p => p.provider === id)?.hooksInstalled);
+  const local = ollama.config(), own = ai?.customAI?.() || {};
+  return Object.keys(AGENTS).filter(id => (id === 'ollama' ? local.on && local.model : id === 'api' ? own.chosen && own.ready : providers.find(p => p.provider === id)?.hooksInstalled));
 }
 function currentAgent() {
   if (chosen === null) { try { chosen = JSON.parse(fs.readFileSync(choiceFile(), 'utf8')).agent || ''; } catch { chosen = ''; } }
   const list = connectedAgents(); return list.includes(chosen) ? chosen : list[0] || null;
 }
-function aiInfo() { return { agents: connectedAgents().map(id => ({ id, name: AGENTS[id] })), current: currentAgent() }; }
+const modelOf = id => (id === 'ollama' ? ollama.config().model : id === 'api' ? ai?.customAI?.().model : '') || '';
+const coder = () => { const now = currentAgent(); return CODERS.includes(now) ? now : connectedAgents().find(id => CODERS.includes(id)) || null; };
+function aiInfo() { return { agents: connectedAgents().map(id => ({ id, name: AGENTS[id], model: modelOf(id) })), current: currentAgent(), fixer: coder() && { id: coder(), name: AGENTS[coder()] } }; }
 function useAgent(id) {
   if (!AGENTS[id]) return aiInfo();
   chosen = id; try { fs.writeFileSync(choiceFile(), JSON.stringify({ agent: id })); } catch {}
   return aiInfo();
 }
+app.on('lumadock-ai-chosen', id => useAgent(id)); // just set up in Settings: that one answers now
 
 function friendly(proc, title) {
   const names = { chrome: 'Chrome', 'google chrome': 'Chrome', safari: 'Safari', msedge: 'Edge', 'microsoft edge': 'Edge',
@@ -395,7 +403,7 @@ function flyHome(from = null) {
   stopFollow(); lookId++; clearTimeout(landTimer);
   if (!layer || layer.isDestroyed()) return arrived();
   state = 'flying';
-  layer.setIgnoreMouseEvents(true, { forward: true });
+  layer.setIgnoreMouseEvents(true);
   toIsland('buddy:dropped');
   const langNow = curLang();
   toBuddy('buddy:state', { state: 'home', lang: langNow, to: islandSpot(), from: from ? local(from) : null });
@@ -420,8 +428,20 @@ function openPendingChat() {
 
 // ---------- asking ----------
 function needs(message, fix) { const e = new Error(message); e.fix = fix; return e; }
-async function askAI(prompt, instructions, images = []) {
+let stopping = null, partAt = 0; // the question that is being answered; the last time the chat saw a part of it
+async function askAI(prompt, instructions, images = [], { json = false } = {}) {
   const agent = currentAgent();
+  if (agent === 'ollama') {
+    stopping?.abort(); const mine = stopping = new AbortController(); partAt = 0;
+    const onText = text => { if (!json && Date.now() - partAt > 90) { partAt = Date.now(); toIsland('buddy:part', text.slice(0, 20000)); } };
+    try { return await ollama.answer(prompt, instructions, images, { json, onText, signal: mine.signal, read: file => runOcrFromFile(file, curLang()).then(r => (r.ok ? r.text : '')) }); }
+    catch (error) { throw needs(ollamaWords(error, curLang()), ['off', 'gone', 'missing'].includes(error.code) ? 'connect' : ''); }
+  }
+  if (agent === 'api') {
+    const config = ai.customAI(), pictures = images.map(file => ({ type: 'input_image', image_url: `data:image/png;base64,${fs.readFileSync(file).toString('base64')}` }));
+    const answer = ai.extractResponseText(await ai.openAIRequest(config, '/responses', { model: config.model, instructions, input: [{ role: 'user', content: [{ type: 'input_text', text: prompt }, ...pictures] }] }));
+    if (!String(answer || '').trim()) throw new Error(bt('buddy.errors.apiSilent')); return String(answer).trim();
+  }
   if (!agent) throw needs(bt('buddy.errors.connectFirst'), 'connect');
   if (agent === 'codex') {
     const account = await chatgpt.status().catch(() => null);
@@ -556,8 +576,8 @@ function insideProject(project, file) {
 async function fixIt(question, before) {
   const project = chatTarget?.project;
   if (!project) throw new Error(bt('buddy.errors.unknownProject'));
-  const agent = currentAgent(), shot = chatTarget.shot, images = shot ? [shot.file] : [];
-  if (!agent) throw needs(bt('buddy.errors.connectFirst'), 'connect');
+  const agent = coder(), shot = chatTarget.shot, images = shot ? [shot.file] : [];
+  if (!agent) throw needs(bt('buddy.errors.connectCoder'), 'connect');
   const prompt = before + `User request: ${question}\n\nProject: ${project.name} (${project.cwd}). App on screen: ${chatTarget.app || 'unknown'}.`;
   let raw;
   if (agent === 'codex') {
@@ -620,7 +640,7 @@ async function askWord(kind, question) {
   const text = String(doc.text || '').replace(/\r\n?/g, '\n').slice(0, 120000);
   toBuddy('buddy:progress', bt('buddy.progress.pagesThinking', { pages: doc.pages }));
   if (kind === 'summary' || /summar|özet/i.test(question)) {
-    const answer = await askAI(`Question: ${question}\n\nWord document "${doc.name}" (${doc.pages} pages):\n${text}`, ROBO_RULES(), [], 3000);
+    const answer = await askAI(`Question: ${question}\n\nWord document "${doc.name}" (${doc.pages} pages):\n${text}`, ROBO_RULES());
     return { answer, pages: doc.pages };
   }
   const raw = await askAI(`Question: ${question}\n\nWord document "${doc.name}" (${doc.pages} pages). Each page begins with [page N].\n${text}`,
@@ -628,7 +648,7 @@ async function askWord(kind, question) {
 Check spelling and grammar in the language of the document. Return ONLY valid JSON with no surrounding explanation:
 {"summary":"1 or 2 sentences in ${LANG()} about how the text looks","fixes":[{"page":3,"find":"exact snippet from text containing the mistake","replace":"the same snippet corrected","why":"very short reason in ${LANG()}"}]}
 Rules: "find" must be copied verbatim from the text (exact case and punctuation), 3 to 80 characters, with enough surrounding words to be unique. "replace" fixes only the mistake.
-Only genuine mistakes, no style preferences. At most 80 fixes. If there are no mistakes: "fixes": [].`, [], 12000);
+Only genuine mistakes, no style preferences. At most 80 fixes. If there are no mistakes: "fixes": [].`, [], { json: true });
   const json = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
   fixes = (json.fixes || []).filter(f => f && typeof f.find === 'string' && typeof f.replace === 'string' && f.find !== f.replace).slice(0, 80);
   return { answer: json.summary || '', fixes: fixes.map(f => ({ page: f.page, find: f.find, replace: f.replace, why: f.why || '' })), pages: doc.pages, word: true };
@@ -663,7 +683,6 @@ ipcMain.on('desk:state', (e, s) => { if (!fromIsland(e)) return; const next = de
 ipcMain.on('desk:out', (e, how) => { if (fromIsland(e)) sendOut(how === 'start' ? 'start' : 'fly'); });
 ipcMain.on('desk:home', e => { if (fromIsland(e)) callHome(); });
 ipcMain.on('buddy:landed', (e, speed) => { if (fromLayer(e)) landed(landing, Math.min(4000, Math.max(0, Number(speed) || 0))); });
-ipcMain.on('buddy:interactive', (e, on) => { if (fromLayer(e)) layer.setIgnoreMouseEvents(!on, { forward: true }); });
 ipcMain.on('buddy:let-go', e => { if (fromLayer(e)) drop(); });
 ipcMain.on('buddy:arrived', e => { if (fromLayer(e) && state === 'flying') arrived(); });
 ipcMain.on('buddy:home', e => { if (fromLayer(e)) flyHome(); });
@@ -671,6 +690,7 @@ ipcMain.handle('buddy:ask', (e, payload) => fromLayer(e) || fromIsland(e) ? ask(
 ipcMain.handle('buddy:apply', e => fromLayer(e) || fromIsland(e) ? applyFixes() : null);
 ipcMain.handle('buddy:apply-fix', e => fromIsland(e) ? applyFix() : null); // "yes, change the file"
 ipcMain.on('buddy:cancel-fix', e => { if (fromIsland(e)) pendingFix = null; });
+ipcMain.on('buddy:stop', e => { if (fromIsland(e)) stopping?.abort(); }); // a new chat: nobody waits for that answer any more
 ipcMain.handle('buddy:ai', e => fromIsland(e) ? aiInfo() : null);
 ipcMain.handle('buddy:use-ai', (e, id) => fromIsland(e) ? useAgent(String(id || '')) : null);
 ipcMain.handle('buddy:login', e => fromIsland(e) ? chatgpt.login().then(() => ({ ok: true }), error => ({ ok: false, error: error.message })) : null);

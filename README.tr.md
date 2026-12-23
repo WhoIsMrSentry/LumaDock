@@ -15,6 +15,8 @@ Claude Code, Codex, Gemini CLI ve Cursor'un ne yaptığını görün, soruların
 
 ## Bir şey olana kadar küçük
 
+İlk açılışta kısa bir tur size neyin nerede olduğunu gösterir: parlayan yere basmanız yeterli. Tura **Ayarlar → Ana Sayfa**'dan yeniden ulaşırsınız.
+
 Ada ekranınızın üstünde durur. Şarkı değişince, bir asistan sizi bekleyince veya zamanlayıcı bitince size söyleyecek kadar açılır, sonra yeniden küçülür.
 
 <p align="center"><img src="docs/screenshots/tr/small.webp" width="880" alt="Küçük ada: şarkı sözü, izin sorusu ve biten bir görev"></p>
@@ -25,7 +27,7 @@ Ada ekranınızın üstünde durur. Şarkı değişince, bir asistan sizi bekley
 | --- | --- |
 | **Şimdi** | Karakteriniz sahnede, yanında kendi dizdiğiniz kartlar: müzik, yapay zekâ, odak, hava, sıradaki toplantı, raf, sistem ve **+** ile ekleyeceğiniz her araç. |
 | **Medya** | Akan sözleriyle Spotify, listeler, cihazlar ve her program için ayrı ses ayarı. Sözler videolarda da akar, yeter ki o kayda ait olsunlar. Kulaklık çıkınca müzik durur (Windows). |
-| **AI** | Kodlama asistanlarınızın bütün oturumları, soruları, maliyeti ve kalan kullanım hakkınız. Karakterinizle de burada sohbet edersiniz. |
+| **AI** | Kodlama asistanlarınızın bütün oturumları, soruları, maliyeti ve kalan kullanım hakkınız. Karakterinizle de burada sohbet edersiniz: Claude ile, Codex ile ya da kendi bilgisayarınızdaki bir modelle. |
 | **Raf** | Dosyaları adaya bırakın, ada küçükken de olur. Siz başka yere sürükleyene, ZIP yapana, dönüştürene veya telefonunuza gönderene kadar orada bekler. Pano geçmişi ve notlar da burada. |
 | **Araçlar** | Geri kalan her şey, gruplar hâlinde. `Ctrl + Alt + Space` hepsini bulur. |
 
@@ -45,6 +47,7 @@ Ada ekranınızın üstünde durur. Şarkı değişince, bir asistan sizi bekley
 - **Ayarlar → Bağlantılar** sayfasındaki tek bir anahtarla bağlanır. Şifre veya kod gerekmez.
 - Hangi adımda olduğunu gösterir, izin gerekince adada sorar. Zarar verebilecek komutlara (`rm -rf`, `git push --force`…) izin vermek için düğmeyi basılı tutmanız gerekir.
 - Birden fazla zararsız isteğe birlikte izin verebilirsiniz. Maliyeti ve Claude'un 5 saatlik ve haftalık sınırlarını da görürsünüz.
+- Karakteriniz, kendi bilgisayarınızda çalışan [Ollama](https://ollama.com) modelleriyle de yanıt verebilir: LumaDock onu bulur, başlatır ve sizin için model indirir. Hesap gerekmez, sorularınız sizde kalır.
 - İsterseniz asistanınız karakterin yüzünü değiştirebilir veya adaya kısa bir not bırakabilir (MCP).
 
 ### Araçlar

@@ -14,7 +14,7 @@ test('the character on the taskbar', { timeout: 120000 }, async t => {
   // A cursor of its own: the real one stays yours.
   const cursor = (x, y) => app.main(`${WIN('/desk.html')} globalThis.__cursor = { x: ${x}, y: ${y} }; screen.getCursorScreenPoint = () => ({ ...globalThis.__cursor });`);
   // The real mouse never gets into these windows while the test runs: its button is not down, so moving it would mean "let go".
-  const closed = name => app.main(`${WIN(name)} globalThis.__in ||= []; w.setIgnoreMouseEvents(true); w.setIgnoreMouseEvents = through => { globalThis.__in.push(!through); };`);
+  const closed = name => app.main(`${WIN(name)} globalThis.__in ||= []; w.setIgnoreMouseEvents(true); w.setIgnoreMouseEvents = (through, how) => { globalThis.__in.push(!through); if (how?.forward) globalThis.__forwarded = true; };`);
   const mouse = (type, x, y, more = {}) => app.main(`${WIN('/desk.html')} w.webContents.sendInputEvent(${JSON.stringify({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: type === 'mouseMove' ? 0 : 1, ...more })})`);
   const spot = async () => { const s = await brain('({ x: b.x, y: innerHeight - D.figure.size * 0.45 })'), o = await app.main(`${WIN('/desk.html')} return w.getBounds()`); return { ...s, sx: o.x + s.x, sy: o.y + s.y, o }; };
   await app.until(() => app.eval('return !window.__lumadockHelloBusy()'), 15000, 'the hello over');
@@ -69,7 +69,10 @@ test('the character on the taskbar', { timeout: 120000 }, async t => {
   await t.test('carried to another place on the taskbar', async () => {
     const s = await spot(), to = { x: work.x + work.width * 0.6, y: work.y + work.height - 40 };
     await mouse('mouseDown', s.x, s.y); await mouse('mouseMove', s.x + 20, s.y - 20, { modifiers: ['leftButtonDown'] });
-    await app.until(() => app.main(`${WIN('/buddy.html')} return w.isVisible()`), 2000, 'in your hand'); await cursor(to.x, to.y); await app.sleep(250);
+    await app.until(() => app.main(`${WIN('/buddy.html')} return w.isVisible()`), 2000, 'in your hand');
+    // A move without the button, from before it was picked up, is not letting go. (Windows sent those all the time: you could not carry it.)
+    await app.main(`${WIN('/buddy.html')} w.webContents.sendInputEvent({ type: 'mouseMove', x: 400, y: 400 })`); await cursor(to.x, to.y); await app.sleep(350); assert.equal(await page('mode', '/buddy.html'), 'carry');
+    assert.equal(await app.main('return Boolean(globalThis.__forwarded)'), false);
     await mouse('mouseUp', s.x + 20, s.y - 20);
     await app.until(async () => (await brain('D.shown')) && Math.abs((await spot()).sx - to.x) < 90, 5000, 'standing at the new place');
     await app.until(() => app.main(`${WIN('/buddy.html')} return !w.isVisible()`), 2000, 'the layer gone'); assert.equal(await where(), 'desk');

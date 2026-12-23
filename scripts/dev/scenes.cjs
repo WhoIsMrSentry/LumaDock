@@ -97,6 +97,12 @@ const scenes = [
   { id: 'market', run: open('market') }, { id: 'translate', run: open('translate') }, { id: 'mixer', run: open('mixer') },
   { id: 'relay', run: open('relay', 'relay') }, { id: 'relay-scripts', run: open('relay', 'scripts') }, { id: 'relay-day', run: open('relay', 'day') },
   { id: 'chat', run: open('chat') },
+  // (a new answer shines green for a moment: that is not in the picture)
+  { id: 'chat-answer', moves: 0.03, run: async app => { await app.stub({ 'buddy:ai': { agents: [{ id: 'claudecode', name: 'Claude', model: '' }, { id: 'ollama', name: 'Ollama', model: 'gemma3:4b' }], current: 'ollama', fixer: null }, 'buddy:ask': { ok: true, answer: app.say.answer } });
+    await app.eval("window.__colour = window.__lumadockStateColour; window.__lumadockStateColour = () => null; setView('home')"); await app.sleep(200); await open('chat')(app); await app.click('#lumadock-chat input'); await app.type(app.say.hello); await app.key('Enter'); await app.sleep(2600); await app.eval('document.activeElement.blur()'); }, after: app => app.eval("window.__lumadockStateColour = window.__colour; document.querySelector('#lumadock-chat [data-do=new]').click()") },
+  ...[['guide', 'hello'], ['guide-character', 'character'], ['guide-press', 'media'], ['guide-search', 'search'], ['guide-end', 'end']].map(([id, step], i, all) => ({ id, moves: 0.05, run: async app => { if (!i) { await app.eval('ld.guide.start()'); }
+    for (let n = 0; n < 12 && await app.eval('return ld.guide.step') !== step; n++) { const now = await app.eval('return ld.guide.step'); await app.key('ArrowRight'); await app.until(() => app.eval(`return ld.guide.step !== '${now}'`), 4000, 'the next step'); }
+    await app.sleep(1500); }, after: i === all.length - 1 ? app => app.eval('ld.guide.stop()') : undefined })),
   { id: 'shelf-empty', moves: 0.03, run: open('tray') },
   { id: 'shelf', run: async app => { await shelf(app); await open('tray')(app); } }, { id: 'clips', run: open('clips') }, { id: 'note', run: open('note') },
   { id: 'media-empty', run: open('spotify') },

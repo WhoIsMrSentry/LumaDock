@@ -3,6 +3,7 @@
 //
 // English is compared with the pictures in tests/pictures. When a page is meant to look different now, look at the
 // new pictures in shots/pictures and take them over with: npm run pictures:approve
+// LUMADOCK_SCENES=chat,guide: only these.
 // In both languages no text may be cut off, stick out, or be a key instead of a sentence.
 const test = require('node:test');
 const { describe } = test;
@@ -14,10 +15,11 @@ const { start, scenes, still } = require('../../scripts/dev/scenes.cjs');
 const ROOT = path.join(__dirname, '..', '..');
 const APPROVED = path.join(ROOT, 'tests', 'pictures'), NEW = path.join(ROOT, 'shots', 'pictures');
 const approve = process.env.LUMADOCK_PICTURES === 'approve';
+const only = (process.env.LUMADOCK_SCENES || '').split(',').filter(Boolean);
 const LIMIT = 0.006; // this share of the picture may differ; scenes where something moves say so themselves
 
 /** What a person would call broken, seen from the page itself. */
-const WRONG = `const wrong = [], page = [...document.body.children].find(n => n.matches('.ld-island-page,#lumadock-ai-monitor,#lumadock-chat') && n.getClientRects().length);
+const WRONG = `const wrong = [], seen = [...document.body.children].filter(n => n.getClientRects().length), page = seen.find(n => n.matches('.ld-guide')) || seen.find(n => n.matches('.ld-island-page,#lumadock-ai-monitor,#lumadock-chat'));
   if (!page) return wrong;
   const area = page.getBoundingClientRect(), sections = new Set(${JSON.stringify(Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'src/locales/en.json'), 'utf8'))))});
   const scrolls = n => { for (let x = n; x && x !== page.parentElement; x = x.parentElement) if (/auto|scroll/.test(getComputedStyle(x).overflow)) return true; return false; };
@@ -43,7 +45,7 @@ describe('pictures', { concurrency: 2 }, () => { for (const lang of ['en', 'tr']
     const app = await start(lang);
     t.after(() => app.close());
     fs.mkdirSync(NEW, { recursive: true }); if (approve) fs.mkdirSync(APPROVED, { recursive: true });
-    for (const scene of scenes) await t.test(scene.id, async () => {
+    for (const scene of scenes.filter(s => !only.length || only.includes(s.id))) await t.test(scene.id, async () => {
       await scene.run(app); await still(app); await app.sleep(60);
       try {
         const { data } = await app.send('Page.captureScreenshot', { format: 'png' });

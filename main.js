@@ -15,6 +15,7 @@ require('./src/main/ai-monitor-main.cjs');
 require('./src/main/extras-main.cjs');
 require('./src/main/settings-app-main.cjs'); // LumaDock Settings: settings as their own app
 require('./src/main/updater.cjs').start(); // updates from GitHub releases (electron-updater; old updater on macOS)
+require('./src/main/guide-main.cjs'); // the tour for someone who just installed it
 require('./src/main/license-main.cjs'); // which extra apps are open (all of them)
 
 if (process.platform === 'win32') app.setAppUserModelId('com.lumadock.assistant');

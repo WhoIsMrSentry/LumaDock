@@ -13,7 +13,6 @@ contextBridge.exposeInMainWorld('buddy', {
   ocr: (copy = true) => ipcRenderer.invoke('buddy:ocr', { copy }),
   apply: () => ipcRenderer.invoke('buddy:apply'),
   copy: text => ipcRenderer.send('buddy:copy', text),
-  interactive: on => ipcRenderer.send('buddy:interactive', !!on),
   landed: speed => ipcRenderer.send('buddy:landed', speed),
   letGo: () => ipcRenderer.send('buddy:let-go'),
   arrived: () => ipcRenderer.send('buddy:arrived'),

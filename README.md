@@ -15,6 +15,8 @@ See what Claude Code, Codex, Gemini CLI and Cursor are doing, answer their quest
 
 ## Small until something happens
 
+The first time, a short tour shows you what is where: press what lights up. You find it again in **Settings → Home**.
+
 The island rests at the top of your screen. When a song starts, an assistant needs you or a timer ends, it opens just far enough to tell you, and folds away again.
 
 <p align="center"><img src="docs/screenshots/small.webp" width="880" alt="The small island: a line of lyrics, a permission question and a finished task"></p>
@@ -25,7 +27,7 @@ The island rests at the top of your screen. When a song starts, an assistant nee
 | --- | --- |
 | **Now** | Your character on stage and cards you arrange yourself: music, AI, focus, weather, next meeting, shelf, system, and one for any tool you add with **+**. |
 | **Media** | Spotify with synced lyrics, playlists and devices, and a volume mixer for every program. Lyrics run along with videos too, when they belong to that very recording. When your headphones come off, the music stops (Windows). |
-| **AI** | Every session of your coding assistants, their questions, what they cost and how much of your limit is left. Chat with your character here, too. |
+| **AI** | Every session of your coding assistants, their questions, what they cost and how much of your limit is left. Chat with your character here, too: with Claude, with Codex, or with a model on your own computer. |
 | **Shelf** | Drop files on the island, even while it is small. They wait there until you drag them on, zip them, convert them or send them to your phone. Clipboard history and notes live next door. |
 | **Tools** | Everything else, in groups, and `Ctrl + Alt + Space` finds all of it. |
 
@@ -45,6 +47,7 @@ The island rests at the top of your screen. When a song starts, an assistant nee
 - Connects with one switch in **Settings → Connections**. No keys, no code.
 - Shows the step it is on, and asks you in the island when it needs permission. Commands that can do damage (`rm -rf`, `git push --force`, …) have to be held down to allow them.
 - Allows several harmless requests at once, and shows cost and the 5 hour and weekly limits of Claude.
+- Your character can also answer with [Ollama](https://ollama.com), a model that runs on your own computer: LumaDock finds it, starts it and downloads a model for you. Without an account, and your questions stay with you.
 - If you like, your assistant can change the character's face or leave a short note in the island (MCP).
 
 ### Tools
