@@ -94,11 +94,27 @@ Get the newest version from [Releases](../../releases).
 | Windows, without installing | `LumaDock-Portable-…-x64.exe` or `LumaDock-…-win-x64.zip` | Tells you, you download it |
 | **Linux** | `LumaDock-…-linux-….AppImage` | By itself |
 | Linux packages | `.deb`, `.rpm`, `.pacman`, `.tar.gz` | Tells you, you download it |
-| **macOS** | `LumaDock-…-mac-arm64.dmg` (Apple Silicon) or `…-x64.dmg` (Intel) | Tells you, you download it |
+| **macOS** | `LumaDock-…-mac-arm64.dmg` (Apple Silicon) or `…-x64.dmg` (Intel) | By itself, once it is in Applications |
 
 - **Windows** may show SmartScreen, because the beta is not signed: **More info → Run anyway**.
-- **macOS** builds are not signed by Apple. The first time, open **System Settings → Privacy & Security** and choose **Open Anyway**. macOS gets its own round of work before 2.0 is final.
+- **macOS** builds are not signed by Apple, so macOS stops the first start. See below.
 - Windows 11 has a drag tray of its own at the top of the screen. If it gets in the way of the shelf, LumaDock shows you where to turn it off.
+
+### The first start on a Mac
+
+1. Drag LumaDock onto **Applications** and open it there. macOS says it cannot check it: press **Done**.
+2. Open **System Settings → Privacy & Security**, scroll down and press **Open Anyway**.
+3. Press **Open Anyway** once more and enter your password. After that LumaDock opens like any other app.
+
+Or install it from the Terminal. macOS only stops what a browser downloaded, so there is nothing to confirm:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/WhoIsMrSentry/LumaDock/main/scripts/mac/install.sh | bash
+```
+
+The same line also puts a newer version over an older one. For a beta, add its version: `… | bash -s v2.0.0-beta.1`.
+
+LumaDock asks for a macOS permission (screen, camera, Downloads, …) only when you use something that needs it, and says what for. **Settings → General → Permissions** shows all of them.
 
 ## Keys
 
@@ -143,6 +159,7 @@ npm start
 | `npm run pictures:approve` | Takes the new look over after a change you wanted |
 | `npm run pictures:readme` | Takes the pictures of this page again |
 | `npm run check:windows` | Checks whether the ChatGPT and Claude windows can be read (Windows) |
+| `npm run mac:keys` | Once, before the first macOS release: makes the keys that sign LumaDock and its updates. `-- --upload` gives them to GitHub |
 | `npm run dist` | Builds the Windows files; `dist:linux` and `dist:mac` the others |
 
 There is no build step for the interface: plain JavaScript, Web Components in `src/ui/ds`, one page per file in `src/ui/pages`, the character in `src/ui/character`, and the main process in `src/main`. Texts live in `src/locales`; the tests make sure English and Turkish say the same things.

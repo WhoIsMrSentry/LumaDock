@@ -7,6 +7,7 @@
 //
 // Things outside processes start (the Codex binary behind ChatGPT, the Claude Code hook scripts, the PowerShell helpers) must be real
 // files in app.asar.unpacked. Inside app.asar they work from `npm start` and break in every installed copy.
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { TARGETS, codexExecutable } = require('./prepare-codex-runtime.cjs');
@@ -32,6 +33,14 @@ function verify(resourcesDir, platform, arch) {
   // PowerShell and the other helpers: sound, brightness, windows, text from pictures, chat windows
   for (const helper of fs.readdirSync(path.join(__dirname, '../../src/native'))) {
     if (!fs.existsSync(path.join(unpacked, 'src', 'native', helper))) problems.push(`helper ${helper} is not unpacked`);
+  }
+  if (platform === 'darwin') {
+    for (const file of ['darwin-window.node', 'lumadock-mac-helper']) if (!fs.existsSync(path.join(unpacked, 'src', 'native', 'bin', file))) problems.push(`${file} was not built (npm run build:mac-native)`);
+    if (!fs.existsSync(path.join(resourcesDir, 'tr.lproj', 'InfoPlist.strings'))) problems.push('the Turkish permission texts are missing');
+    if (process.platform === 'darwin') {
+      try { execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', path.resolve(resourcesDir, '..', '..')], { stdio: 'pipe' }); }
+      catch (err) { problems.push(`macOS would call this app damaged: ${String(err.stderr || err.message).trim()}`); }
+    }
   }
   return problems;
 }

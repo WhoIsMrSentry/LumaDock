@@ -94,11 +94,27 @@ En yeni sürümü [Releases](../../releases) sayfasından indirin.
 | Windows, kurulumsuz | `LumaDock-Portable-…-x64.exe` veya `LumaDock-…-win-x64.zip` | Haber verir, siz indirirsiniz |
 | **Linux** | `LumaDock-…-linux-….AppImage` | Kendiliğinden |
 | Linux paketleri | `.deb`, `.rpm`, `.pacman`, `.tar.gz` | Haber verir, siz indirirsiniz |
-| **macOS** | `LumaDock-…-mac-arm64.dmg` (Apple Silicon) veya `…-x64.dmg` (Intel) | Haber verir, siz indirirsiniz |
+| **macOS** | `LumaDock-…-mac-arm64.dmg` (Apple Silicon) veya `…-x64.dmg` (Intel) | Kendiliğinden (Uygulamalar klasöründeyse) |
 
 - Beta imzalı olmadığı için **Windows** SmartScreen uyarısı gösterebilir: **Ek bilgi → Yine de çalıştır**.
-- **macOS** sürümleri Apple tarafından imzalı değildir. İlk açılışta **Sistem Ayarları → Gizlilik ve Güvenlik** sayfasında **Yine de Aç**'ı seçin. macOS, 2.0 tamamlanmadan önce ayrıca ele alınacak.
+- **macOS** sürümleri Apple tarafından imzalı değildir; macOS bu yüzden ilk açılışı durdurur. Yapılacaklar aşağıda.
 - Windows 11, dosya sürüklerken ekranın üstünde kendi kutusunu açar. Rafın önüne geçerse LumaDock nereden kapatacağınızı gösterir.
+
+### Mac'te ilk açılış
+
+1. LumaDock'u **Uygulamalar** (Applications) klasörüne sürükleyip oradan açın. macOS denetleyemediğini söyler: **Bitti**'ye basın.
+2. **Sistem Ayarları → Gizlilik ve Güvenlik** sayfasında aşağı inip **Yine de Aç**'a basın.
+3. Bir kez daha **Yine de Aç**'ı seçip parolanızı girin. Sonrasında LumaDock diğer uygulamalar gibi açılır.
+
+İsterseniz Terminal'den kurun. macOS yalnızca tarayıcıyla indirilenleri durdurduğu için onaylanacak bir şey kalmaz:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/WhoIsMrSentry/LumaDock/main/scripts/mac/install.sh | bash
+```
+
+Aynı satır eski sürümün üstüne yenisini de kurar. Beta için sürümünü ekleyin: `… | bash -s v2.0.0-beta.1`.
+
+LumaDock bir macOS iznini (ekran, kamera, İndirilenler, …) yalnızca ona ihtiyaç duyan bir şeyi kullandığınızda ister ve ne için olduğunu söyler. Hepsi **Ayarlar → Genel → İzinler** bölümünde.
 
 ## Tuşlar
 
@@ -143,6 +159,7 @@ npm start
 | `npm run pictures:approve` | Bilerek yaptığınız bir değişiklikten sonra yeni görünümü onaylar |
 | `npm run pictures:readme` | Bu sayfadaki görselleri yeniden çeker |
 | `npm run check:windows` | ChatGPT ve Claude pencerelerinin okunup okunamadığını denetler (Windows) |
+| `npm run mac:keys` | İlk macOS sürümünden önce bir kez: LumaDock'u ve güncellemelerini imzalayan anahtarları üretir. `-- --upload` onları GitHub'a verir |
 | `npm run dist` | Windows dosyalarını üretir; diğerleri için `dist:linux` ve `dist:mac` |
 
 Arayüzün derleme adımı yoktur: düz JavaScript, `src/ui/ds` içinde Web Components, `src/ui/pages` içinde her sayfa için bir dosya, `src/ui/character` içinde karakter, `src/main` içinde ana süreç. Metinler `src/locales` içindedir; testler İngilizce ile Türkçenin aynı şeyi söylediğini denetler.

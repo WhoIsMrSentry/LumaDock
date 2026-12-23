@@ -38,11 +38,12 @@ jobs:
       - name: Verify macOS native addon & helper binary
         if: matrix.os == 'macos-latest'
         run: |
-          node -e 'const a = require("./src/native/bin/darwin-window.node"); if (typeof a.configureWindow !== "function" || typeof a.getNotchMetrics !== "function" || typeof a.setHitRegions !== "function" || typeof a.triggerHaptic !== "function") process.exit(1); console.log("addon-ok", Object.keys(a)); console.log("metrics", a.getNotchMetrics(0, 0, 1440, 900));'
+          node -e 'const a = require("./src/native/bin/darwin-window.node"); if (typeof a.configureWindow !== "function" || typeof a.getNotchMetrics !== "function" || typeof a.setHitRegions !== "function" || typeof a.triggerHaptic !== "function" || typeof a.pasteboardState !== "function") process.exit(1); console.log("addon-ok", Object.keys(a)); console.log("metrics", a.getNotchMetrics(0, 0, 1440, 900));'
           ./src/native/bin/lumadock-mac-helper notch-info
           ./src/native/bin/lumadock-mac-helper privacy
           ./src/native/bin/lumadock-mac-helper audio-devices
           ./src/native/bin/lumadock-mac-helper media-nowplaying
+          ./src/native/bin/lumadock-mac-helper automation com.spotify.client
       - run: npm test
 
   build-win:
@@ -56,7 +57,7 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
-      - run: npm install --no-save electron-builder
+      - run: npm install --no-save electron-builder@26
       - name: Inject build-time Spotify Client ID
         shell: pwsh
         env:
@@ -85,9 +86,10 @@ jobs:
           name: win-dist
           path: release-win/*
 
+  # Also with "Run workflow": the packages are then under Artifacts, and nothing is published.
   build-mac:
     needs: test
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -96,7 +98,7 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
-      - run: npm install --no-save electron-builder
+      - run: npm install --no-save electron-builder@26
       - name: Build universal macOS native helpers
         run: npm run build:mac-native
       - name: Inject build-time Spotify Client ID
@@ -107,15 +109,31 @@ jobs:
           if [ -n "$SPOTIFY_ID" ]; then
             node -e 'require("fs").writeFileSync("src/main/build-config.json", JSON.stringify({ spotifyClientId: process.env.SPOTIFY_ID.trim() }) + "\n")'
           fi
-      - name: Build macOS installers (arm64 + x64)
-        run: npx electron-builder --mac dmg zip --arm64 --x64 --publish never
+      # One processor per run, as on Linux: each app carries the Codex binary (ChatGPT) for its own.
+      # scripts/ci/sign-mac-app.cjs signs the app with LumaDock's certificate, or "ad-hoc" while the secrets are missing.
+      - name: Build macOS packages (Apple Silicon, then Intel)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          LUMADOCK_MAC_CERT: ${{ secrets.LUMADOCK_MAC_CERT }}
+          LUMADOCK_MAC_CERT_PASSWORD: ${{ secrets.LUMADOCK_MAC_CERT_PASSWORD }}
+        run: |
+          if [ -z "$LUMADOCK_MAC_CERT" ]; then echo "::warning::LUMADOCK_MAC_CERT is not set: macOS asks for its permissions again after every update"; fi
+          for target in arm64:mac-arm64 x64:mac; do
+            arch=${target%%:*}
+            node scripts/ci/prepare-codex-runtime.cjs darwin "$arch"
+            npx electron-builder --mac dmg zip "--$arch" --publish never
+            node scripts/ci/verify-packaged-app.cjs "dist/${target##*:}/LumaDock.app/Contents/Resources" darwin "$arch"
+          done
       - name: Prepare upload directory
         shell: bash
         run: |
           mkdir -p release-mac
           cp dist/*.dmg dist/*.zip release-mac/
+      # The signed list that installed copies look at (src/main/mac-updater.cjs)
+      - name: Write the update list
+        env:
+          LUMADOCK_UPDATE_KEY: ${{ secrets.LUMADOCK_UPDATE_KEY }}
+        run: node scripts/ci/mac-update-manifest.cjs release-mac "$(node -p "require('./package.json').version")"
       - uses: actions/upload-artifact@v4
         with:
           name: mac-dist
@@ -132,7 +150,7 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
-      - run: npm install --no-save electron-builder
+      - run: npm install --no-save electron-builder@26
       - name: Install Linux packagers (RPM + Pacman bsdtar)
         run: |
           sudo apt-get update
