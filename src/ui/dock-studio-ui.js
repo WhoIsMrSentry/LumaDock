@@ -75,7 +75,7 @@
       try {
         const screen = await navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: id } } });
         streams = [screen];
-        if (rec.mic) { try { const mic = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); streams.push(mic); for (const track of mic.getAudioTracks()) screen.addTrack(track); } catch {} } // without a microphone: only the picture
+        if (rec.mic && (api.platform !== 'darwin' || (await api.permissionNeed('microphone').catch(() => null))?.granted)) { try { const mic = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); streams.push(mic); for (const track of mic.getAudioTracks()) screen.addTrack(track); } catch {} } // without a microphone: only the picture
         const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
         chunks = []; recorder = new MediaRecorder(screen, type ? { mimeType: type } : undefined);
         recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data); };

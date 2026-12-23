@@ -1029,7 +1029,6 @@
     "upToDateVersion": "Güncelsiniz: v{version}{hash}",
     "currentUpdating": "Kullandığınız sürüm: v{version}{hash}",
     "releasesOnly": "LumaDock 4 saatte bir yeni sürüm arar ve kapanırken kurar",
-    "updateNowBtn": "Şimdi Güncelle",
     "checkUpdatesBtn": "Güncellemeleri denetle",
     "checkingGithubToast": "GitHub sürümleri kontrol ediliyor…",
     "upToDateToast": "Güncelsiniz: v{version}{hash} doğrulandı.",
@@ -1052,11 +1051,10 @@
       "deb": "deb",
       "rpm": "rpm",
       "pacman": "pacman",
-      "dev": "kaynak kod"
+      "dev": "kaynak kod",
+      "mac": "dmg",
+      "dmg": "dmg"
     },
-    "downloadFailed": "İndirme başarısız: {status}",
-    "checksumUnavailable": "Güncelleme doğrulama toplamı alınamadı.",
-    "checksumMismatch": "İndirilen kurulum dosyasının doğrulama toplamı eşleşmiyor.",
     "openingDownloadPage": "İndirme sayfası açılıyor…",
     "newsError": "Haberler yüklenemedi. İnternete bağlı mısınız?",
     "retry": "Tekrar Dene",
@@ -1165,7 +1163,8 @@
     },
     "guideTitle": "Tanıtım turu",
     "guideText": "Adada neyin nerede olduğunu bir dakikada görün. Parlayan yere basmanız yeterli.",
-    "guideStart": "Turu başlat"
+    "guideStart": "Turu başlat",
+    "moveToApplications": "LumaDock'u Uygulamalar klasörüne taşıyıp oradan açın: o zaman kendini günceller."
   },
   "snip": {
     "hint": "Sürükleyerek alan seçin · Esc iptal",
@@ -1179,7 +1178,8 @@
     "toolUndo": "Geri Al",
     "qrNotFound": "Seçilen alanda QR kod algılanamadı.",
     "qrAdded": "QR koddan 2FA hesabı eklendi ✓",
-    "qrAddedMigration": "{added} Google Authenticator hesabı aktarıldı ({skipped} tekrar atlandı) ✓"
+    "qrAddedMigration": "{added} Google Authenticator hesabı aktarıldı ({skipped} tekrar atlandı) ✓",
+    "notYet": "LumaDock'un ekranınıza bakmaya henüz izni yok."
   },
   "studio": {
     "duckShort": "Müzik kısıldı",
@@ -1736,6 +1736,10 @@
       "sound": {
         "title": "Ses",
         "sub": ""
+      },
+      "permissions": {
+        "title": "İzinler",
+        "sub": "LumaDock bir izni yalnızca ona ihtiyaç duyan bir şeyi kullandığınızda ister. Hepsi isteğe bağlı."
       }
     },
     "items": {
@@ -2032,6 +2036,35 @@
     "screen": {
       "title": "Claude Code bitirdi",
       "sub": "12 dosya · 4 dk"
+    },
+    "permissions": {
+      "granted": "İzin verildi",
+      "allow": "İzin ver…",
+      "open": "Sistem Ayarları'nı aç",
+      "screen": {
+        "title": "Ekran",
+        "sub": "Kesme, renk seçici, kayıt, pencere hakkında soru"
+      },
+      "music": {
+        "title": "Spotify ve Müzik",
+        "sub": "Mikserde ses düzeyi, görüşmede kısık müzik"
+      },
+      "camera": {
+        "title": "Kamera",
+        "sub": "Ayna"
+      },
+      "microphone": {
+        "title": "Mikrofon",
+        "sub": "Ekran kaydında kendi sesiniz"
+      },
+      "downloads": {
+        "title": "İndirilenler klasörü",
+        "sub": "Süren indirmeleri adada gösterir"
+      },
+      "clipboard": {
+        "title": "Kopyalananlar",
+        "sub": "Son on kopyanın listesi"
+      }
     }
   },
   "toolPages": {
@@ -2539,7 +2572,11 @@
       "screen": "Ekran",
       "duck": "Görüşmede müziği kıs",
       "ducked": "Görüşmen için müzik kısıldı",
-      "undo": "Geri aç"
+      "undo": "Geri aç",
+      "locked": "{name} açık",
+      "lockedText": "İzin verirseniz LumaDock ses düzeyini ayarlayabilir.",
+      "unlock": "İzin ver…",
+      "quietMac": "Mac'te Spotify ve Müzik açıkken burada görünür."
     },
     "relay": {
       "title": "Aktarım",
@@ -2581,6 +2618,53 @@
       "files": "Bugün değişen dosyalar",
       "noFiles": "Henüz dosya yok.",
       "copyDay": "Markdown olarak kopyala"
+    },
+    "permission": {
+      "title": "İzin",
+      "continue": "Devam",
+      "notNow": "Şimdi değil",
+      "openSettings": "Sistem Ayarları'nı aç",
+      "restart": "LumaDock'u yeniden başlat",
+      "next": "Şimdi macOS kendi penceresinde soracak. Orada “İzin Ver”i seçin.",
+      "nextScreen": "Şimdi macOS kendi penceresini açacak. LumaDock'u orada açın; ardından yeniden başlaması gerekiyor.",
+      "waiting": "macOS şimdi size soruyor",
+      "waitingText": "Az önce açılan pencerede yanıtlayın.",
+      "waitingScreen": "Az önce açılan pencerede LumaDock'u açın.",
+      "denied": "LumaDock'un buna henüz izni yok",
+      "kinds": {
+        "screen": {
+          "title": "LumaDock ekranınıza bakabilir mi?",
+          "text": "Ekrandan kesmek, renk seçmek, kayıt almak ve bir pencere hakkında soru sormak için gerekli. LumaDock yalnızca bunlardan birini başlattığınızda bakar."
+        },
+        "music": {
+          "title": "LumaDock Spotify ve Müzik'i yönetebilir mi?",
+          "text": "Böylece mikser ses düzeylerini ayarlar, görüşme sırasında da kısar."
+        },
+        "camera": {
+          "title": "LumaDock kamerayı kullanabilir mi?",
+          "text": "Kamera yalnızca ayna açıkken çalışır. Hiçbir şey kaydedilmez veya gönderilmez."
+        },
+        "microphone": {
+          "title": "LumaDock mikrofonu kullanabilir mi?",
+          "text": "Mikrofon yalnızca ekranı kendi sesinizle birlikte kaydederken açıktır."
+        },
+        "downloads": {
+          "title": "LumaDock İndirilenler klasörüne bakabilir mi?",
+          "text": "Böylece ada bir indirmenin ne kadar ilerlediğini gösterir, bitince de açar."
+        },
+        "clipboard": {
+          "title": "LumaDock kopyaladığınız şeyleri okuyabilir mi?",
+          "text": "Son on kopya tek tıkla elinizin altında olur. Bu Mac'ten çıkmazlar."
+        }
+      },
+      "turnOn": {
+        "screen": "Sistem Ayarları → Gizlilik ve Güvenlik → Ekran ve Sistem Sesi Kaydı bölümünde LumaDock'u açın, sonra yeniden başlatın.",
+        "music": "Sistem Ayarları → Gizlilik ve Güvenlik → Otomasyon bölümünde LumaDock'un altındaki Spotify ve Müzik'i açın.",
+        "camera": "Sistem Ayarları → Gizlilik ve Güvenlik → Kamera bölümünde LumaDock'u açın.",
+        "microphone": "Sistem Ayarları → Gizlilik ve Güvenlik → Mikrofon bölümünde LumaDock'u açın.",
+        "downloads": "Sistem Ayarları → Gizlilik ve Güvenlik → Dosyalar ve Klasörler bölümünde LumaDock'un altındaki İndirilenler'i açın.",
+        "clipboard": "Sistem Ayarları → Gizlilik ve Güvenlik bölümünde LumaDock'a izin verin."
+      }
     }
   },
   "appStatus": {

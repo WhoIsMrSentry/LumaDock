@@ -1029,7 +1029,6 @@
     "upToDateVersion": "You are up to date: v{version}{hash}",
     "currentUpdating": "You have v{version}{hash}",
     "releasesOnly": "LumaDock looks for a new version every 4 hours and installs it when it quits",
-    "updateNowBtn": "Update Now",
     "checkUpdatesBtn": "Check for updates",
     "checkingGithubToast": "Checking GitHub releases…",
     "upToDateToast": "You are up to date: v{version}{hash} verified.",
@@ -1052,11 +1051,10 @@
       "deb": "deb",
       "rpm": "rpm",
       "pacman": "pacman",
-      "dev": "source"
+      "dev": "source",
+      "mac": "dmg",
+      "dmg": "dmg"
     },
-    "downloadFailed": "Download failed: {status}",
-    "checksumUnavailable": "Update checksum verification is unavailable.",
-    "checksumMismatch": "Checksum mismatch for downloaded installer.",
     "openingDownloadPage": "Opening download page…",
     "newsError": "The news could not be loaded. Are you online?",
     "retry": "Try again",
@@ -1165,7 +1163,8 @@
     },
     "guideTitle": "Take the tour",
     "guideText": "What is where in the island, in one minute. You press what lights up.",
-    "guideStart": "Start the tour"
+    "guideStart": "Start the tour",
+    "moveToApplications": "Move LumaDock to the Applications folder and open it from there: then it updates itself."
   },
   "snip": {
     "hint": "Drag to select region · Esc cancel",
@@ -1179,7 +1178,8 @@
     "toolUndo": "Undo",
     "qrNotFound": "No QR code detected in selection.",
     "qrAdded": "2FA account added from QR ✓",
-    "qrAddedMigration": "Imported {added} Google Authenticator account(s) ({skipped} duplicates skipped) ✓"
+    "qrAddedMigration": "Imported {added} Google Authenticator account(s) ({skipped} duplicates skipped) ✓",
+    "notYet": "LumaDock may not look at your screen yet."
   },
   "studio": {
     "duckShort": "Music turned down",
@@ -1736,6 +1736,10 @@
       "sound": {
         "title": "Sound",
         "sub": ""
+      },
+      "permissions": {
+        "title": "Permissions",
+        "sub": "LumaDock asks for one only when you use something that needs it. All of them are optional."
       }
     },
     "items": {
@@ -2032,6 +2036,35 @@
     "screen": {
       "title": "Claude Code is done",
       "sub": "12 files · 4 min"
+    },
+    "permissions": {
+      "granted": "Allowed",
+      "allow": "Allow…",
+      "open": "Open System Settings",
+      "screen": {
+        "title": "Screen",
+        "sub": "Cutting out, colour picker, recording, questions about a window"
+      },
+      "music": {
+        "title": "Spotify and Music",
+        "sub": "Volume in the mixer, quieter music during calls"
+      },
+      "camera": {
+        "title": "Camera",
+        "sub": "The mirror"
+      },
+      "microphone": {
+        "title": "Microphone",
+        "sub": "Your voice in screen recordings"
+      },
+      "downloads": {
+        "title": "Downloads folder",
+        "sub": "Shows running downloads on the island"
+      },
+      "clipboard": {
+        "title": "What you copy",
+        "sub": "The list of your last ten copies"
+      }
     }
   },
   "toolPages": {
@@ -2539,7 +2572,11 @@
       "screen": "Screen",
       "duck": "Turn music down in calls",
       "ducked": "Music is turned down for your call",
-      "undo": "Turn it back up"
+      "undo": "Turn it back up",
+      "locked": "{name} is playing",
+      "lockedText": "LumaDock can set how loud it is once you allow that.",
+      "unlock": "Allow…",
+      "quietMac": "On a Mac, Spotify and Music show up here while they are open."
     },
     "relay": {
       "title": "Relay",
@@ -2581,6 +2618,53 @@
       "files": "Files changed today",
       "noFiles": "No files yet.",
       "copyDay": "Copy as Markdown"
+    },
+    "permission": {
+      "title": "Permission",
+      "continue": "Continue",
+      "notNow": "Not now",
+      "openSettings": "Open System Settings",
+      "restart": "Restart LumaDock",
+      "next": "Next, macOS asks you in a window of its own. Choose “Allow” there.",
+      "nextScreen": "Next, macOS opens its own window. Switch LumaDock on there; after that it has to start again.",
+      "waiting": "macOS is asking you now",
+      "waitingText": "Answer in the window that just opened.",
+      "waitingScreen": "Switch LumaDock on in the window that just opened.",
+      "denied": "LumaDock is not allowed to do this yet",
+      "kinds": {
+        "screen": {
+          "title": "May LumaDock look at your screen?",
+          "text": "Cutting out a picture, the colour picker, recording and questions about a window need it. LumaDock only looks when you start one of these."
+        },
+        "music": {
+          "title": "May LumaDock control Spotify and Music?",
+          "text": "The mixer then sets how loud they are, and turns them down while you are in a call."
+        },
+        "camera": {
+          "title": "May LumaDock use the camera?",
+          "text": "It is only on while the mirror is open. Nothing is saved or sent."
+        },
+        "microphone": {
+          "title": "May LumaDock use the microphone?",
+          "text": "It is only on while you record the screen together with your voice."
+        },
+        "downloads": {
+          "title": "May LumaDock look into Downloads?",
+          "text": "The island then shows how far a download is, and opens it when it is done."
+        },
+        "clipboard": {
+          "title": "May LumaDock read what you copy?",
+          "text": "Your last ten copies are then one click away. They stay on this Mac."
+        }
+      },
+      "turnOn": {
+        "screen": "Switch LumaDock on in System Settings → Privacy & Security → Screen & System Audio Recording, then restart it.",
+        "music": "Switch on Spotify and Music under LumaDock in System Settings → Privacy & Security → Automation.",
+        "camera": "Switch LumaDock on in System Settings → Privacy & Security → Camera.",
+        "microphone": "Switch LumaDock on in System Settings → Privacy & Security → Microphone.",
+        "downloads": "Switch on Downloads under LumaDock in System Settings → Privacy & Security → Files & Folders.",
+        "clipboard": "Allow LumaDock in System Settings → Privacy & Security."
+      }
     }
   },
   "appStatus": {

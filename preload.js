@@ -153,6 +153,11 @@
     onOcrResult: callback => subscribe('extras:ocr-result', callback),
     screenSourceGet: () => ipcRenderer.invoke('extras:screen-source-get'),
     screenSourcesList: () => ipcRenderer.invoke('extras:screen-sources-list'),
+    permissionNeed: kind => ipcRenderer.invoke('permissions:need', { kind }), // macOS: { granted }, asks you when it has to
+    permissionAnswer: (id, yes) => ipcRenderer.invoke('permissions:answer', { id, yes: yes === true }),
+    permissionSettings: kind => ipcRenderer.invoke('permissions:settings', { kind }),
+    permissionRestart: () => ipcRenderer.invoke('permissions:restart'),
+    onPermission: callback => subscribe('permissions:show', callback),
     recordingSave: base64 => ipcRenderer.invoke('extras:recording-save', { base64 }),
     pinsClear: () => ipcRenderer.invoke('extras:pins-clear'),
     mediaZip: paths => ipcRenderer.invoke('extras:media-zip', { paths }),

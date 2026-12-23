@@ -8,9 +8,10 @@ const path = require('node:path');
 const i18n = require('../shared/i18n.cjs');
 const { captureLinuxDisplay } = require('./linux-window.cjs');
 const { darwinCaptureRect } = require('./darwin-helpers.cjs');
+const permissions = require('./mac-permissions-main.cjs');
 
 function setupSnipAndPin(electron, deps) {
-  const { app, BrowserWindow, screen, desktopCapturer, clipboard, nativeImage, ipcMain, dialog, systemPreferences } = electron;
+  const { app, BrowserWindow, screen, desktopCapturer, clipboard, nativeImage, ipcMain, dialog } = electron;
   const { handle, send, runOcrFromFile, onAiQuestion } = deps;
 
   const PRELOAD = path.join(__dirname, 'overlay-preload.js');
@@ -92,6 +93,7 @@ function setupSnipAndPin(electron, deps) {
   }
 
   async function captureActiveDisplay() {
+    if (!await permissions.need('screen')) throw new Error(i18n.t('snip.notYet'));
     const pt = screen.getCursorScreenPoint();
     const disp = screen.getDisplayNearestPoint(pt) || screen.getPrimaryDisplay();
     const sf = disp.scaleFactor || 1;
@@ -123,10 +125,7 @@ function setupSnipAndPin(electron, deps) {
     }
     if (!match || match.thumbnail.isEmpty()) {
       try { app.emit('lumadock-temp-hide', false); } catch {}
-      const denied = process.platform === 'darwin' && systemPreferences?.getMediaAccessStatus?.('screen') === 'denied';
-      throw new Error(denied
-        ? 'Screen Recording permission required (System Settings -> Privacy & Security -> Screen Recording).'
-        : 'Screen capture unavailable.');
+      throw new Error('Screen capture unavailable.');
     }
     return { pt, disp, sf, match };
   }
@@ -423,6 +422,7 @@ function setupSnipAndPin(electron, deps) {
     return { ...r, fileName: path.basename(filePath) };
   });
   handle('extras:screen-source-get', async () => {
+    if (!await permissions.need('screen')) throw new Error(i18n.t('snip.notYet'));
     const pt = screen.getCursorScreenPoint();
     const disp = screen.getDisplayNearestPoint(pt) || screen.getPrimaryDisplay();
     const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } });
@@ -431,6 +431,7 @@ function setupSnipAndPin(electron, deps) {
     return { sourceId: match.id, width: disp.bounds.width, height: disp.bounds.height };
   });
   handle('extras:screen-sources-list', async () => {
+    if (!await permissions.may('screen')) return { sources: [] }; // only the list on the page: not worth a question
     const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1, height: 1 } });
     return {
       sources: sources.slice(0, 16).map(s => ({
@@ -443,7 +444,8 @@ function setupSnipAndPin(electron, deps) {
   handle('extras:recording-save', async payload => {
     const b64 = String(payload?.base64 || '');
     if (!b64 || b64.length > 90 * 1024 * 1024) throw new Error(i18n.t('common.error'));
-    const dir = app.getPath('desktop') || app.getPath('videos') || os.homedir();
+    // (on a Mac the desktop is a protected folder, Movies is not)
+    const dir = app.getPath(process.platform === 'darwin' ? 'videos' : 'desktop') || os.homedir();
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const outPath = path.join(dir, `LumaDock-Rec-${stamp}.webm`);
     await fs.promises.writeFile(outPath, Buffer.from(b64, 'base64'));

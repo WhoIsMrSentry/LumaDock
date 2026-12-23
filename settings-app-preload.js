@@ -17,6 +17,11 @@ contextBridge.exposeInMainWorld('settingsApp', {
   connections: () => ipcRenderer.invoke('settings-app:connections'),
   connect: (id, on) => ipcRenderer.invoke('settings-app:connect', { id, on }),
   ollama: req => ipcRenderer.invoke('settings-app:ollama', req), // { do: 'look' | 'start' | 'use' | 'off' | 'pull' | 'stop' | 'address', model, url }
+  permissions: { // macOS
+    list: () => ipcRenderer.invoke('permissions:list'),
+    request: kind => ipcRenderer.invoke('permissions:request', { kind }),
+    openSettings: kind => ipcRenderer.invoke('permissions:settings', { kind })
+  },
   openUrl: url => ipcRenderer.send('settings-app:open-url', url),
   // packs bought on lumadock.app (license-main.cjs)
   license: {

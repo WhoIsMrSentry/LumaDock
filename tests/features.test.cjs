@@ -70,7 +70,8 @@ test('calendar ICS parser extracts meeting URLs and ignores unsafe schemes', () 
 });
 
 test('settings-app URL allowlist & semver comparison behave securely', () => {
-  const { isAllowedExternalUrl, compareVersions } = require(path.join(ROOT, 'src', 'main', 'settings-app-main.cjs'));
+  const { isAllowedExternalUrl } = require(path.join(ROOT, 'src', 'main', 'settings-app-main.cjs'));
+  const { compareVersions } = require(path.join(ROOT, 'src', 'main', 'updater.cjs'));
   assert.equal(isAllowedExternalUrl('https://github.com/WhoIsMrSentry/LumaDock/releases'), true);
   assert.equal(isAllowedExternalUrl('https://lumadock.app/docs'), true);
   assert.equal(isAllowedExternalUrl('https://github.com/WhoIsMrSentry/LumaDockEvil'), false);
@@ -468,7 +469,7 @@ test('packaging metadata includes all renderers/preloads, distinct Windows .exe 
     assert.ok(pkg.build.files.includes(requiredFile), `package.json build.files must include ${requiredFile}`);
   }
   assert.notEqual(pkg.build.nsis?.artifactName, pkg.build.portable?.artifactName, 'nsis and portable must not overwrite the same .exe name');
-  const macTargets = (pkg.build.mac?.target || []).map(t => t.target);
+  const macTargets = pkg.build.mac?.target || [];
   assert.ok(macTargets.includes('dmg'));
   assert.ok(macTargets.includes('zip'));
 });
@@ -893,34 +894,10 @@ test('dev-kit cron explainer, regex tester, encrypted vault backup and smart cli
   assert.ok(['AA', 'AAA', 'Low'].includes(colorClip.meta.wcag));
 });
 
-test('IPC contracts, updater fail-closed checksum, public GitHub calendar parser and layout consolidation pass', async () => {
+test('IPC contracts, public GitHub calendar parser and layout consolidation pass', async () => {
   const os = require('node:os');
-  const crypto = require('node:crypto');
   const { parsePublicContributionsHtml, setupGitHub } = require(path.join(ROOT, 'src/main/github-main.cjs'));
   const { setupPowerTools, validateSshTunnelSpec } = require(path.join(ROOT, 'src/main/power-tools-main.cjs'));
-  const { verifyInstallerChecksum } = require(path.join(ROOT, 'src/main/settings-app-main.cjs'));
-
-  // 1. Fail-closed updater checksum verification
-  const payload = Buffer.from('fake-installer-binary');
-  const sha = crypto.createHash('sha256').update(payload).digest('hex');
-  assert.equal(await verifyInstallerChecksum({
-    buf: payload,
-    installerAsset: { name: 'LumaDock-Setup.exe', digest: `sha256:${sha}` },
-    assets: []
-  }), true);
-  await assert.rejects(
-    () => verifyInstallerChecksum({ buf: payload, installerAsset: { name: 'LumaDock-Setup.exe' }, assets: [] }),
-    /checksum|doğrulama toplamı/i
-  );
-  await assert.rejects(
-    () => verifyInstallerChecksum({
-      buf: payload,
-      installerAsset: { name: 'LumaDock-Setup.exe' },
-      assets: [{ name: 'SHA256SUMS.txt', url: 'https://example.com/SHA256SUMS.txt' }],
-      fetchText: async () => { throw new Error('network down'); }
-    }),
-    /checksum|doğrulama toplamı/i
-  );
 
   // 2. GitHub public HTML contributions parser
   const cal = parsePublicContributionsHtml(

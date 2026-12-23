@@ -22,8 +22,10 @@ const {
   getDarwinVolume,
   applyDarwinVolumeCommand,
   readDarwinBluetooth,
-  readDarwinTelemetrySnapshot
+  readDarwinTelemetrySnapshot,
+  darwinPasteboard
 } = require('./darwin-helpers.cjs');
+const macPermissions = require('./mac-permissions-main.cjs');
 const { normalizeAccelerator } = require('../shared/slash-commands.cjs');
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
@@ -54,6 +56,7 @@ function setup(electron) {
   });
   const send = (channel, ...data) => { for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed() && trusted({ sender: win.webContents })) win.webContents.send(channel, ...data); };
 
+  const permissions = macPermissions.setup(electron, { handle, handleBoth, send, readJson, writeJson });
   const shelf = setupShelf(electron, { handle, send, trusted, readJson, writeJson });
 
   // ---------- settings for calendar, weather and language ----------
@@ -402,7 +405,9 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
       lastActiveTemps = currentTemps;
     } catch {}
   }
-  function startDownloadsWatcher() {
+  /** macOS asks before an app may look into the Downloads folder: it stays closed until you allow it (Settings → General). */
+  async function startDownloadsWatcher() {
+    if (!await permissions.may('downloads')) return;
     try {
       const dir = app.getPath('downloads');
       if (!dir || !fs.existsSync(dir) || dlWatcher) return;
@@ -434,7 +439,14 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
       ? { id: c.id, at: c.at, kind: 'image', thumbUrl: c.thumbUrl, width: c.width, height: c.height, hash: c.hash, ocrText: c.ocrText || '', qrText: c.qrText || '', text: `${c.width}×${c.height}` }
       : { id: c.id, at: c.at, kind: 'text', text: c.text.slice(0, 400), long: c.text.length > 400, badge: c.kindTag || '', pinId: clipPinId(c.text) })
   });
-  let clipReading = false, suppressClipHistoryUntil = 0;
+  let clipReading = false, suppressClipHistoryUntil = 0, macClipCount = null;
+  /** macOS: something new to read? Looked up without reading: newer systems ask you whenever an app reads what you copied. */
+  function macCopied() {
+    const board = darwinPasteboard(); if (!board) return true;
+    const first = macClipCount === null, changed = board.count !== macClipCount; macClipCount = board.count;
+    // "ask": macOS would ask at every copy. It is read again once you chose "Allow" in System Settings.
+    return changed && !first && !board.secret && board.access !== 'ask' && board.access !== 'deny';
+  }
   async function readClipboard(ownerProc = '') {
     if (clipReading) return;
     clipReading = true;
@@ -695,7 +707,8 @@ Get-PnpDevice -Class Bluetooth -Status OK -ErrorAction SilentlyContinue | ForEac
   app.whenReady().then(() => {
     // Only poll clipboard on non-Windows or if volume-watch sequence watcher is inactive
     const pollMs = process.platform === 'darwin' ? 850 : 1800;
-    const poll = setInterval(() => { if (!hasClipSeqWatcher) readClipboard(lastFgProc).catch(() => {}); }, pollMs); poll.unref?.();
+    const poll = setInterval(() => { if (!hasClipSeqWatcher && (process.platform !== 'darwin' || macCopied())) readClipboard(lastFgProc).catch(() => {}); }, pollMs); poll.unref?.();
+    permissions.onGranted(kind => { if (kind === 'downloads') startDownloadsWatcher(); });
     const dlPoll = setInterval(() => { if (lastActiveTemps.size) scanDownloads(); }, 1800); dlPoll.unref?.();
     registerAllShortcuts();
     // Never capture screen video/DXGI desktop frames in background from transparent overlay window

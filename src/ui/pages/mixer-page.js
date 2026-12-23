@@ -22,7 +22,8 @@
   function apps() {
     const a = data.audio; if (!a) return P.loading();
     if (a.unsupported) return P.empty('mixer', P.$('notHere'), P.$('notHereText'));
-    if (!a.sessions?.length) return P.empty('music', P.$('quiet'), P.$('quietText'));
+    if (a.locked?.length && !a.sessions?.length) return P.empty('music', P.$('locked', { name: a.locked.join(' + ') }), P.$('lockedText'), raw(html`<button type="button" class="ld-btn" data-act="unlock">${P.$('unlock')}</button>`));
+    if (!a.sessions?.length) return P.empty('music', P.$('quiet'), P.$(a.macPartialMixer ? 'quietMac' : 'quietText'));
     return P.list(a.sessions.map(s => raw(html`<div class="mx-line${s.muted ? ' is-muted' : ''}">${P.btn('mute', s.muted ? 'mute' : 'speaker', P.$(s.muted ? 'unmute' : 'mute', { name: s.name || s.process }), { id: s.pid })}<span class="ld-ellipsis" title="${s.name || s.process}">${s.name || s.process}</span><ld-slider data-on="volume" data-id="${s.pid}" min="0" max="100" value="${s.volume}" label="${P.$('volumeOf', { name: s.name || s.process })}"></ld-slider><b class="ld-num">${ld.num.pct(s.volume)}</b></div>`)));
   }
   const outputs = () => (data.audio?.devices || []).map(d => raw(html`<button type="button" class="mx-out${d.active ? ' is-on' : ''}" data-act="device" data-id="${d.id}" aria-pressed="${Boolean(d.active)}" title="${d.name}"><ld-icon name="${/head|kulak|buds|phone|airpod/i.test(d.name) ? 'headphones' : 'speaker'}" size="15"></ld-icon><span class="ld-ellipsis">${d.name}</span>${d.active ? raw('<ld-icon name="check" size="14"></ld-icon>') : ''}</button>`));
@@ -45,6 +46,7 @@
     },
     picks: { duck: async on => { const r = await P.get('contextRules', { meetingDuck: on }); if (r?.state) data.set('context', r.state); return Boolean(r); } },
     acts: {
+      unlock: async () => { await P.ask('permissionNeed', 'music'); await data.refresh('audio', true); },
       refresh: () => Promise.all([data.refresh('audio', true), data.refresh('monitors')]),
       mute: async id => { const r = await P.get('audioMuteApp', Number(id), !app(id)?.muted); if (r?.sessions) data.set('audio', r); },
       device: async id => { const r = await P.get('audioSetDevice', id); if (r?.devices) data.set('audio', r); },

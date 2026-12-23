@@ -8,12 +8,14 @@
   // ---------------------------------------------------------------- what the island says, and what you change
   let state = null;            // the island's answer: { options, displays, shortcuts, defaults, badges, hunger, platform }
   let pending = {}, sending = null, changes = 0;
+  let allowed = []; // macOS: what LumaDock may do, [{ kind, state }]
   const value = key => (key === 'theme' ? W.themeMode() : state.options[key]);
   const mac = () => state?.platform === 'darwin';
 
   async function load() {
     const before = changes, r = await get({ kind: 'options' });
     if (r?.ok && before === changes && !sending) state = r; // an answer from before your last click would undo it on the screen
+    if (mac() && W.tab() === 'general') allowed = (await W.S.permissions.list().catch(() => null))?.items || allowed;
   }
   function set(key, next) {
     if (key === 'theme') { W.setTheme(next); W.draw(); return; }
@@ -54,7 +56,7 @@
   const card = rows => h`<div class="card">${rows}</div>`;
 
   function groups(page) {
-    return O.PAGES[page].map(g => {
+    return O.PAGES[page].filter(g => !g.only || g.only.includes(state.platform)).map(g => {
       if (g.custom) return CUSTOM[g.id](g);
       const items = g.items.filter(shown); if (!items.length) return '';
       return block(g.id, o(`groups.${g.id}.title`), o(`groups.${g.id}.sub`), card(items.map(optionRow)));
@@ -62,6 +64,7 @@
   }
 
   // ---------------------------------------------------------------- blocks that are more than a list
+  const PERMISSION_ICONS = { screen: 'monitor', music: 'music', camera: 'camera', microphone: 'mic', downloads: 'download', clipboard: 'clips' };
   const eyes = colour => h`<span class="eyes" style="--c:${colour}"><i></i><i></i></span>`;
   const CUSTOM = {
     lights: g => {
@@ -89,6 +92,8 @@
       return block('shortcuts', o('groups.shortcuts.title'), o('groups.shortcuts.sub'), h`<div class="card">${O.SHORTCUTS.main.map(line)}<details class="more" data-key="more-keys"><summary><span>${o('shortcuts.pages')}</span><ld-icon name="chevronDown"></ld-icon></summary>${O.SHORTCUTS.pages.map(line)}</details></div>`,
         changed && h`<button type="button" class="ld-btn ld-btn--ghost ld-btn--sm" data-act="resetKeys"><ld-icon name="reset"></ld-icon>${o('shortcuts.reset')}</button>`);
     },
+    permissions: () => block('permissions', o('groups.permissions.title'), o('groups.permissions.sub'), card(allowed.map(({ kind, state: now }) => row('allow-' + kind, PERMISSION_ICONS[kind], o(`permissions.${kind}.title`), o(`permissions.${kind}.sub`),
+      h`<div class="row__trail">${now === 'granted' ? h`<span class="allowed"><ld-icon name="check"></ld-icon>${o('permissions.granted')}</span>` : h`<button type="button" class="ld-btn" data-act="allow" data-id="${kind}">${o(now === 'ask' && kind !== 'clipboard' ? 'permissions.allow' : 'permissions.open')}</button>`}</div>`)))),
     tests: g => block('tests', o('tests.title'), o('tests.sub'), h`<div class="card"><div class="tests" data-key="tests">${O.TESTS.map(id => h`<button type="button" class="ld-btn" data-act="test" data-id="${id}">${o(`tests.names.${id}`)}</button>`)}</div>${g.items.filter(shown).map(optionRow)}</div>`),
     more: () => block('more', o('groups.more.title'), '', h`<div class="card">
       ${row('reset', 'reset', o('reset.title'), o('reset.sub'), h`<div class="row__trail"><button type="button" class="ld-btn" data-act="reset">${o('reset.button')}</button></div>`)}
@@ -167,6 +172,12 @@
     record: el => (recording?.id === el.dataset.id ? stop() : record(el.dataset.id)),
     async resetKeys() { for (const id of Object.keys(problems)) delete problems[id]; const r = await get({ kind: 'shortcut', id: 'reset' }); answer(r); if (r?.ok) for (const id of r.failed || []) problems[id] = o('shortcuts.taken'); W.draw(); },
     async reset() { changes++; const r = await get({ kind: 'reset' }); if (r?.options) { state.options = r.options; W.toast(o('reset.done')); } W.draw(); },
+    async allow(el) {
+      const { id } = el.dataset, one = allowed.find(x => x.kind === id); if (!one) return;
+      if (one.state === 'ask' && id !== 'clipboard') one.state = (await W.S.permissions.request(id).catch(() => null))?.state || one.state;
+      else await W.S.permissions.openSettings(id);
+      W.draw();
+    },
     test: el => get({ kind: 'test', id: el.dataset.id }),
     power: el => get({ kind: 'power', id: el.dataset.id })
   };
@@ -187,7 +198,7 @@
 
   const found = page => O.PAGES[page].flatMap(g => g.items).filter(one => !state || shown(one)).map(one => ({ key: one.key, icon: one.icon, title: o(`items.${one.key}.title`), sub: o(`items.${one.key}.sub`), words: one.values ? one.values.map(v => o(`values.${one.key}.${v}`)).join(' ') : '' }));
   const EXTRA = {
-    general: () => [...[...O.SHORTCUTS.main, ...O.SHORTCUTS.pages].map(id => ({ key: 'key-' + id, icon: 'keyboard', title: o(`shortcuts.names.${id}`), sub: o('groups.shortcuts.title') })),
+    general: () => [...allowed.map(({ kind }) => ({ key: 'allow-' + kind, icon: PERMISSION_ICONS[kind], title: o(`permissions.${kind}.title`), sub: o(`permissions.${kind}.sub`) })), ...[...O.SHORTCUTS.main, ...O.SHORTCUTS.pages].map(id => ({ key: 'key-' + id, icon: 'keyboard', title: o(`shortcuts.names.${id}`), sub: o('groups.shortcuts.title') })),
       { key: 'reset', icon: 'reset', title: o('reset.title'), sub: o('reset.sub') }, { key: 'restart', icon: 'refresh', title: o('power.restart') }, { key: 'quit', icon: 'power', title: o('power.quit') }, { key: 'tests', icon: 'flask', title: o('tests.title'), sub: o('tests.sub') }],
     character: () => [{ key: 'block-badges', icon: 'award', title: o('groups.badges.title') }, ...(state?.badges || []).map(b => ({ key: 'badge-' + b.id, icon: b.icon, title: gt(`fun.badges.${b.id}.name`), sub: gt(`fun.badges.${b.id}.how`) }))]
   };

@@ -1,13 +1,13 @@
 const {
   app,
   ipcMain,
-  dialog,
-  safeStorage
+  dialog
 } = require('electron');
 
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const safeStorage = require('./secrets.cjs').vaultFor(require('electron'));
 const chatgpt = require('./chatgpt-provider');
 const { t, getLanguage } = require('../shared/i18n.cjs');
 

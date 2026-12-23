@@ -15,6 +15,7 @@ const { ollama, words: ollamaWords } = require('./ollama-main.cjs');
 const { t, getLanguage, normalizeLang } = require('../shared/i18n.cjs');
 const { runOcrFromFile } = require('./dev-tools-main.cjs');
 const { darwinWindowAt, darwinCaptureRect } = require('./darwin-helpers.cjs');
+const permissions = require('./mac-permissions-main.cjs');
 const { nativeFile } = require('./bundled-runtime.cjs');
 let ai = null; // { customAI, openAIRequest, extractResponseText } from project-mode-main.js
 
@@ -376,6 +377,7 @@ function friendly(proc, title) {
 // A screenshot of the framed area, for the AI. The layer (Robo, the frame) stays on screen: only for this
 // moment it is left out of screen captures, so it still shows up in your own screen recordings.
 async function screenshot(point, area) {
+  if (!await permissions.need('screen')) return null;
   const file = path.join(os.tmpdir(), 'lumadock-buddy.png');
   layer.setContentProtection(true);
   await new Promise(r => setTimeout(r, 30));

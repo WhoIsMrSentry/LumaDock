@@ -1,6 +1,6 @@
 'use strict';
 // LumaDock Power-User Toolkit Backend:
-// Encrypted 2FA (TOTP RFC 6238) & Secrets Vault (DPAPI safeStorage), Hardware Brightness (DDC/CI+WMI),
+// Encrypted 2FA (TOTP RFC 6238) & Secrets Vault (secrets.cjs), Hardware Brightness (DDC/CI+WMI),
 // File Locksmith, Top CPU/RAM Processes, Docker Control, Site Uptime Watchdog,
 // Mini HTTP/API Runner + Local Webhook Catcher, Ping/Speedtest, and App/SSH/Project Launcher.
 const { execFile, spawn } = require('node:child_process');
@@ -13,6 +13,7 @@ const path = require('node:path');
 const { generateQrDataUrl } = require('../shared/qr.cjs');
 const { explainCron, nextCronRuns, testRegex, encryptVaultBackup, decryptVaultBackup } = require('../shared/dev-kit.cjs');
 const { nativeFile } = require('./bundled-runtime.cjs');
+const { vaultFor } = require('./secrets.cjs');
 const {
   readLinuxBrightness,
   setLinuxBrightness,
@@ -313,7 +314,7 @@ function validateSshTunnelSpec(spec = {}) {
 }
 
 function setupPowerTools(electron, deps) {
-  const { app, clipboard, dialog, safeStorage, shell } = electron;
+  const { app, clipboard, dialog, shell } = electron, safeStorage = vaultFor(electron);
   const { handle, send, readJson, writeJson, devTools, suppressClipHistory, onAppQuit } = deps;
 
   let localVaultKey = null;
@@ -1013,7 +1014,11 @@ function setupPowerTools(electron, deps) {
       if (process.platform === 'linux') {
         await launchLinuxSsh(target);
       } else if (process.platform === 'darwin') {
-        execFile('osascript', ['-e', `tell application "Terminal" to do script "ssh ${target}"`, '-e', 'tell application "Terminal" to activate'], () => {});
+        // A small file that Terminal opens: steering Terminal itself would need the Automation permission
+        const file = path.join(app.getPath('temp'), 'lumadock-ssh.command');
+        fs.writeFileSync(file, `#!/bin/sh\nclear\nexec ssh ${target}\n`, { mode: 0o700 });
+        fs.chmodSync(file, 0o700);
+        execFile('open', ['-a', 'Terminal', file], () => {});
       } else {
         execFile('wt.exe', ['new-tab', 'ssh', target], { windowsHide: false }, err => {
           if (err && process.platform === 'win32') {

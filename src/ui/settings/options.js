@@ -15,7 +15,7 @@
   const toggle = (key, icon, more) => ({ key, type: 'toggle', icon, ...more });
   const choice = (key, icon, values, more) => ({ key, type: 'choice', icon, values, ...more });
 
-  /** Page → groups → options. A group with `custom` is drawn by the page itself (shortcuts, tests, badges, …). */
+  /** Page → groups → options. A group with `custom` is drawn by the page itself (shortcuts, tests, badges, …), `only` as above. */
   const PAGES = {
     character: [
       { id: 'lights', custom: true, items: ['lightBusy', 'lightDone', 'lightError'].map(key => ({ key, type: 'colour', icon: 'palette', demo: 'lights' })) },
@@ -32,6 +32,7 @@
         choice('lang', 'translate', ['en', 'tr'], { now: true }), choice('theme', 'sun', ['system', 'light', 'dark'], { store: 'window' }),
         toggle('login', 'power', { store: 'login' })] },
       { id: 'sound', items: [toggle('headphones', 'headphones', { only: ['win32'] })] },
+      { id: 'permissions', custom: true, only: ['darwin'], items: [] },
       { id: 'shortcuts', custom: true, items: [] },
       { id: 'tests', custom: true, items: [toggle('notchSim', 'monitor')] },
       { id: 'more', custom: true, items: [] }
